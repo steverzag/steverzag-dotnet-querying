@@ -165,7 +165,7 @@ public class SignatureResolutionTests
     public void AnAmbiguousCall_IsRejected_NamingTheCandidates()
     {
         const string text = "$FN_TESTSIG_AMBIG(Count)";
-        const string message = "$FN_TESTSIG_AMBIG(Count) is ambiguous between (an Int64) and (a Double).";
+        const string message = "$FN_TESTSIG_AMBIG(Count) is ambiguous between (a long) and (a double).";
 
         var generic = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)text);
         Assert.Equal(message, generic.Detail);
@@ -180,7 +180,7 @@ public class SignatureResolutionTests
     {
         var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)"$FN_TESTSIG_AMBIG(Flag)");
 
-        Assert.Equal("$FN_TESTSIG_AMBIG has no overload for (Boolean): '$FN_TESTSIG_AMBIG(Flag)'. It takes (an Int64) or (a Double).", exception.Detail);
+        Assert.Equal("$FN_TESTSIG_AMBIG has no overload for (bool): '$FN_TESTSIG_AMBIG(Flag)'. It takes (a long) or (a double).", exception.Detail);
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public class SignatureResolutionTests
     {
         var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)"Name|$FN_AGGR_SUM");
 
-        Assert.Equal("$FN_AGGR_SUM must be applied to a collection of numbers, not a String: '$FN_AGGR_SUM'.", exception.Detail);
+        Assert.Equal("$FN_AGGR_SUM must be applied to a collection of numbers, not a string: '$FN_AGGR_SUM'.", exception.Detail);
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public class SignatureResolutionTests
     {
         var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)"Name|$FN_MATH_ROUND(2)");
 
-        Assert.Equal("$FN_MATH_ROUND: the piped value 'Name' must be a number, not a String: 'Name|$FN_MATH_ROUND(2)'.", exception.Detail);
+        Assert.Equal("$FN_MATH_ROUND: the piped value 'Name' must be a number, not a string: 'Name|$FN_MATH_ROUND(2)'.", exception.Detail);
     }
 
     [Theory]

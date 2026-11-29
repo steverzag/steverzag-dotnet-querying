@@ -1,3 +1,4 @@
+using Steverzag.PropertySelectors.MetaData;
 using System.Globalization;
 
 namespace Steverzag.PropertySelectors
@@ -35,7 +36,7 @@ namespace Steverzag.PropertySelectors
 				DateTime dt => Format(dt),
 				DateOnly d => Format(d),
 				TimeOnly t => Format(t),
-				_ => throw new NotSupportedException($"Values of type {value.GetType().Name} have no selector literal.")
+				_ => throw new NotSupportedException($"Values of type {TypeDisplay.Name(value.GetType())} have no selector literal.")
 			};
 		}
 

@@ -90,7 +90,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 		internal static string NonNumericDetail(ArithmeticOperator op, PropertySelector operand, Type type)
 		{
-			var typeName = Nullable.GetUnderlyingType(type) is { } underlying ? underlying.Name + "?" : type.Name;
+			var typeName = MetaData.TypeDisplay.Name(type);
 
 			return op == ArithmeticOperator.Negation
 				? $"'-' needs a numeric operand: '{operand}' is {typeName}."
@@ -119,7 +119,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				if (type == null)
 					continue;
 				if (!IsNumericType(type))
-					throw new ArgumentException($"Type {type.Name} is not numeric");
+					throw new ArgumentException($"Type {MetaData.TypeDisplay.Name(type)} is not numeric");
 				if (wider == null)
 				{
 					wider = type;

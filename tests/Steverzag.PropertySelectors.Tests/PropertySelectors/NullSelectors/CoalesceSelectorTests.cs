@@ -296,12 +296,28 @@ public class CoalesceSelectorTests
     }
 
     [Fact]
-    public void Collection_IsRejected()
+    public void Collection_IsRejected_NamingItsType()
     {
-        Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)$"NullableNumbers|{Coalesce}(0)");
+        var generic = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)$"NullableNumbers|{Coalesce}(0)");
 
         PropertySelector nonGeneric = $"NullableNumbers|{Coalesce}(0)";
-        Assert.Throws<SelectorParseException>(() => Build(nonGeneric, out _));
+        var built = Assert.Throws<SelectorParseException>(() => Build(nonGeneric, out _));
+
+        foreach (var ex in new[] { generic, built })
+        {
+            Assert.Contains("List<int?>", ex.Message);
+            Assert.DoesNotContain("`", ex.Message);
+        }
+    }
+
+    [Fact]
+    public void TypeErrors_UseCSharpTypeNames()
+    {
+        var neverNull = Assert.Throws<SelectorParseException>(() => Build(Parse($"First|{Coalesce}(Quantity, 0)", true), out _));
+        var mismatch = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)$"LastUpdated|{Coalesce}(Name)");
+
+        Assert.Contains("(int) can never be null", neverNull.Message);
+        Assert.Contains("is a string, which doesn't match", mismatch.Message);
     }
 
     [Fact]

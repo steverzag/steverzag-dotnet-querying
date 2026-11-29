@@ -1,3 +1,4 @@
+using Steverzag.PropertySelectors.MetaData;
 using Steverzag.PropertySelectors.ArithmeticSelectors;
 using Steverzag.PropertySelectors.SelectorImplementations;
 using System.Linq.Expressions;
@@ -94,7 +95,7 @@ namespace Steverzag.PropertySelectors.StringSelectors
 					}
 					else
 					{
-						throw new InvalidOperationException($"Parameter {i + 1} must be of type {expectedType.Name} for {methodInfo.Name} string function.");
+						throw new InvalidOperationException($"Parameter {i + 1} must be of type {TypeDisplay.Name(expectedType)} for {methodInfo.Name} string function.");
 					}
 				}
 

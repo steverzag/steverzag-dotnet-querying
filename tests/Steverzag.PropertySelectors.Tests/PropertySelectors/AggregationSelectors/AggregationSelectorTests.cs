@@ -497,7 +497,7 @@ public class AggregationSelectorTests
         {
             PropertySelector<TestOrder> selector = $"Names{Delimiter}{SelectorDefaults.AvgAggregateFunction}";
         });
-        Assert.Equal("$FN_AGGR_AVG must be applied to a collection of numbers, not a List<String>: '$FN_AGGR_AVG'.", exception.Detail);
+        Assert.Equal("$FN_AGGR_AVG must be applied to a collection of numbers, not a List<string>: '$FN_AGGR_AVG'.", exception.Detail);
     }
 
     [Theory]
@@ -532,7 +532,7 @@ public class AggregationSelectorTests
     public void Sum_OnNonNumericElements_IsRejectedInBothForms()
     {
         var text = $"Names{Delimiter}{SelectorDefaults.SumAggregateFunction}";
-        const string expected = "$FN_AGGR_SUM must be applied to a collection of numbers, not a List<String>: '$FN_AGGR_SUM'.";
+        const string expected = "$FN_AGGR_SUM must be applied to a collection of numbers, not a List<string>: '$FN_AGGR_SUM'.";
 
         var generic = Assert.Throws<SelectorParseException>(() => { PropertySelector<TestOrder> selector = text; });
         var nonGeneric = Assert.Throws<SelectorParseException>(() => Evaluate<object>((PropertySelector)text, new TestOrder()));

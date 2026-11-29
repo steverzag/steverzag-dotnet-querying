@@ -1,3 +1,4 @@
+using Steverzag.PropertySelectors.MetaData;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -26,7 +27,7 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 				long l => new LongValueSelector(l),
 				double d => new DoubleValueSelector(d),
 				decimal m => new DecimalValueSelector(m),
-				_ => throw new NotSupportedException($"The literal type '{value.GetType().Name}' is not supported.")
+				_ => throw new NotSupportedException($"The literal type '{TypeDisplay.Name(value.GetType())}' is not supported.")
 			};
 			return true;
 		}
@@ -47,7 +48,7 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 				long l => new LongValueSelector<T>(l),
 				double d => new DoubleValueSelector<T>(d),
 				decimal m => new DecimalValueSelector<T>(m),
-				_ => throw new NotSupportedException($"The literal type '{value.GetType().Name}' is not supported.")
+				_ => throw new NotSupportedException($"The literal type '{TypeDisplay.Name(value.GetType())}' is not supported.")
 			};
 			return true;
 		}

@@ -344,7 +344,7 @@ public class StringSelectorTests
     public void StringIsNullOrEmpty_WithNonStringParameter_IsRejected()
     {
         var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)$"{SelectorDefaults.StringIsNullOrEmpty}(Id)");
-        Assert.Equal("$FN_STR_ISNULLOREMPTY: argument 1 ('Id') must be a string, not an Int32: '$FN_STR_ISNULLOREMPTY(Id)'.", exception.Detail);
+        Assert.Equal("$FN_STR_ISNULLOREMPTY: argument 1 ('Id') must be a string, not an int: '$FN_STR_ISNULLOREMPTY(Id)'.", exception.Detail);
 
         PropertySelector nonGeneric = $"{SelectorDefaults.StringIsNullOrEmpty}(Id)";
         Assert.Throws<SelectorParseException>(() => Evaluate<bool>(nonGeneric, new TestItem { Id = 1 }));
@@ -432,7 +432,7 @@ public class StringSelectorTests
     public void StringJoin_WithNonStringValue_IsRejected()
     {
         var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)$"{SelectorDefaults.StringJoin}(\"-\", Name, Id)");
-        Assert.Equal("$FN_STR_JOIN: argument 3 ('Id') must be a string, not an Int32: '$FN_STR_JOIN(\"-\", Name, Id)'.", exception.Detail);
+        Assert.Equal("$FN_STR_JOIN: argument 3 ('Id') must be a string, not an int: '$FN_STR_JOIN(\"-\", Name, Id)'.", exception.Detail);
 
         PropertySelector nonGeneric = $"{SelectorDefaults.StringJoin}(\"-\", Name, Id)";
         Assert.Throws<SelectorParseException>(() => Evaluate<string>(nonGeneric, new TestItem { Id = 1 }));

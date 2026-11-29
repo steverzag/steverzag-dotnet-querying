@@ -20,7 +20,7 @@ internal static class TypesExtensions
 			.FirstOrDefault(name => name != propertyName && string.Equals(name, propertyName, StringComparison.OrdinalIgnoreCase));
 		var hint = differentlyCased is null ? string.Empty : $" Property names are case-sensitive: '{differentlyCased}'.";
 
-		return new($"Property '{propertyName}' was not found on type '{type.Name}'.{hint}", propertyPath, offset, propertyName, innerException);
+		return new($"Property '{propertyName}' was not found on type '{TypeDisplay.Name(type)}'.{hint}", propertyPath, offset, propertyName, innerException);
 	}
 
 	public static Type GetPropertyType(this Type rootType, PropertySelector propertySelector)

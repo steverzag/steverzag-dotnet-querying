@@ -49,7 +49,7 @@ public class FieldAccessTests
                 data.Add("Inner|Field", "Field", "Inner", generic);
                 data.Add("Items.Field", "Field", "Inner", generic);
                 data.Add("Location.X", "X", "Point", generic);
-                data.Add("Pair.Item1", "Item1", "ValueTuple`2", generic);
+                data.Add("Pair.Item1", "Item1", "ValueTuple<int, string>", generic);
                 data.Add("Inner.Field|$FN_MATH_SQRT", "Field", "Inner", generic);
                 data.Add("Age + Inner.Field", "Field", "Inner", generic);
                 data.Add("$FN_MATH_MAX(Age, Field)", "Field", "Item", generic);

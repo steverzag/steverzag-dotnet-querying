@@ -23,6 +23,13 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 - `MemberFilter.Portable` hides `Guid.Variant`, `Guid.Version` and `decimal.Scale`. No provider translates them, so
   a filter or an order on one failed in EF Core (a 500 through QueryShaper); it is now a hidden member when the
   selector is parsed. A `Guid` or `decimal` property itself is still allowed.
+- Every error message names types the C# way, through `TypeDisplay.Name`: "'*' needs numeric operands: 'Quantity'
+  is IEnumerable<int>." where it said ``IEnumerable`1``, "Property 'Item1' was not found on type
+  'ValueTuple<int, string>'" where it said ``ValueTuple`2``, and `string`, `bool`, `int`, `long`, `double`, `int?`
+  instead of `String`, `Boolean`, `Int32`, `Int64`, `Double`, `Int32?`. This covers arithmetic, `$FN_COALESCE`,
+  function arguments ("must be a number, not a string", "ambiguous between (a long) and (a double)"), unknown
+  members, date and string functions, literals and `MemberRules` (Shapely Shop finding 11). Only the message text
+  changes.
 
 ## [0.1.0-preview] - 2026-11-27
 

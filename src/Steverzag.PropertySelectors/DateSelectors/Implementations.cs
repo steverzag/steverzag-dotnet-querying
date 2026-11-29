@@ -1,3 +1,4 @@
+using Steverzag.PropertySelectors.MetaData;
 using Steverzag.PropertySelectors.ArithmeticSelectors;
 using System.Linq.Expressions;
 
@@ -12,7 +13,7 @@ namespace Steverzag.PropertySelectors.DateSelectors
 			var instanceExpr = target.CreateDateInstanceExpression(parameter, componentName);
 
 			var property = instanceExpr.Type.GetProperty(componentName)
-				?? throw new InvalidOperationException($"{instanceExpr.Type.Name} does not expose the {componentName} component.");
+				?? throw new InvalidOperationException($"{TypeDisplay.Name(instanceExpr.Type)} does not expose the {componentName} component.");
 
 			return Expression.Property(instanceExpr, property);
 		}
@@ -22,7 +23,7 @@ namespace Steverzag.PropertySelectors.DateSelectors
 			var instanceExpr = target.CreateDateInstanceExpression(instanceParameter, methodName);
 
 			var method = FindAddMethod(instanceExpr.Type, methodName)
-				?? throw new InvalidOperationException($"{instanceExpr.Type.Name} does not support the {methodName} function.");
+				?? throw new InvalidOperationException($"{TypeDisplay.Name(instanceExpr.Type)} does not support the {methodName} function.");
 
 			var amountExpr = SelectorExpressions.ResolveArgument(target, amountParameter);
 
@@ -43,7 +44,7 @@ namespace Steverzag.PropertySelectors.DateSelectors
 		internal static ArgumentConstraint DateWith(string methodName)
 		{
 			var types = SupportedDateTypes.Where(type => FindAddMethod(type, methodName) is not null).ToArray();
-			var names = types.Select(type => type.Name).ToArray();
+			var names = types.Select(TypeDisplay.Name).ToArray();
 			var description = names.Length == 1 ? $"a {names[0]}" : $"a {string.Join(", ", names[..^1])} or {names[^1]}";
 			return ArgumentConstraint.Family(description, types.Contains);
 		}

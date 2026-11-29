@@ -130,7 +130,7 @@ public class LiteralPipeTests
     {
         var exception = Assert.Throws<SelectorParseException>(() => Body(Parse("Age + 4|Missing", generic), out _));
 
-        Assert.Equal("Property 'Missing' was not found on type 'Int32'.", exception.Detail);
+        Assert.Equal("Property 'Missing' was not found on type 'int'.", exception.Detail);
         if (generic)
             Assert.Equal(8, exception.Position);
     }

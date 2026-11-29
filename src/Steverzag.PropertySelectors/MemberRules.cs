@@ -1,3 +1,4 @@
+using Steverzag.PropertySelectors.MetaData;
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -91,7 +92,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(members);
 			if (members.Length == 0)
-				throw new ArgumentException($"Name at least one property of {typeof(T).Name}.", nameof(members));
+				throw new ArgumentException($"Name at least one property of {TypeDisplay.Name(typeof(T))}.", nameof(members));
 
 			return [.. members.Select(PropertyName)];
 		}
@@ -108,11 +109,11 @@ namespace Steverzag.PropertySelectors
 				return property.Name;
 
 			var hint = body is MemberExpression { Expression: MemberExpression { Member: PropertyInfo inner } }
-				? $" To hide a member of a nested type, use For<{inner.PropertyType.Name}>."
+				? $" To hide a member of a nested type, use For<{TypeDisplay.Name(inner.PropertyType)}>."
 				: string.Empty;
 
 			throw new ArgumentException(
-				$"Expected a property of {typeof(T).Name}, like 'x => x.Name': '{member}'.{hint}", nameof(member));
+				$"Expected a property of {TypeDisplay.Name(typeof(T))}, like 'x => x.Name': '{member}'.{hint}", nameof(member));
 		}
 	}
 }

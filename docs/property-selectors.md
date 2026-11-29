@@ -394,7 +394,8 @@ Anything wrong with the selector text is a `SelectorParseException`, which deriv
   argument count and type errors, ambiguous overloads and rejected pipes.
 - **Positions** point at the token for syntax, property and arithmetic errors, at the argument for errors inside an
   argument, at the function for count and type errors, and at the operator for a non-numeric operand.
-- **A non-numeric arithmetic operand** is "'+' needs numeric operands: '"a"' is String." (or "'-' needs a numeric
+- **A non-numeric arithmetic operand** is "'+' needs numeric operands: '"a"' is string." (C# type names, so a collection reads
+  `IEnumerable<int>`) (or "'-' needs a numeric
   operand: …" for negation), at the operator. It's found when the selector is parsed whenever the operand's type is
   known there: always for literals, and for every operand in the generic form (`Name + 1`, `Created * 2`,
   `Deleted + 1` → `DateTime?`).
@@ -491,9 +492,9 @@ expression is built (the non-generic form with an untyped argument).
 
 **Error messages.** A wrong count says which counts are accepted ("$FN_MATH_ROUND can't be called with 3 arguments:
 '$FN_MATH_ROUND(1, 2, 3)'. It takes 1 or 2 arguments."). A wrong type names the argument, what it is, and what was
-expected ("$FN_MATH_SQRT: argument 1 ('Name') must be a number, not a String: '$FN_MATH_SQRT(Name)'."), the piped
+expected ("$FN_MATH_SQRT: argument 1 ('Name') must be a number, not a string: '$FN_MATH_SQRT(Name)'."), the piped
 value ("the piped value 'Name' must be a number") or the target ("$FN_AGGR_SUM must be applied to a collection of
-numbers, not a String"). Both are `SelectorParseException`s when the selector is parsed (see "Errors"). In the
+numbers, not a string"). Both are `SelectorParseException`s when the selector is parsed (see "Errors"). In the
 non-generic form, where a type is unknown until the expression is built, the signature is resolved again then with
 the built types, so a type error found only then is a `SelectorParseException` with the same detail.
 

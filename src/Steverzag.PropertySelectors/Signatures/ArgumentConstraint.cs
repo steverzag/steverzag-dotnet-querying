@@ -168,14 +168,7 @@ namespace Steverzag.PropertySelectors
 
 		internal static string Describe(Type type)
 		{
-			if (Nullable.GetUnderlyingType(type) is { } underlying)
-				return Describe(underlying) + "?";
-
-			if (!type.IsGenericType)
-				return type.Name;
-
-			var name = type.Name[..type.Name.IndexOf('`')];
-			return $"{name}<{string.Join(", ", type.GetGenericArguments().Select(Describe))}>";
+			return MetaData.TypeDisplay.Name(type);
 		}
 	}
 }

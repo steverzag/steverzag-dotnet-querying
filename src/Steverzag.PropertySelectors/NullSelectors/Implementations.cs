@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Steverzag.PropertySelectors.ArithmeticSelectors;
+using Steverzag.PropertySelectors.MetaData;
 
 namespace Steverzag.PropertySelectors.NullSelectors
 {
@@ -39,11 +40,11 @@ namespace Steverzag.PropertySelectors.NullSelectors
 
 				if (SelectorExpressions.TryGetEnumerableElementType(type, out _))
 					throw new InvalidOperationException(
-						$"{SelectorDefaults.Coalesce} can't be applied to collections: {DescribeOperand(i)} is a {type.Name}.");
+						$"{SelectorDefaults.Coalesce} can't be applied to collections: {DescribeOperand(i)} is a {TypeDisplay.Name(type)}.");
 
 				if (i < operandTypes.Count - 1 && !CanBeNull(type))
 					throw new InvalidOperationException(
-						$"{SelectorDefaults.Coalesce}: {DescribeOperand(i)} ({type.Name}) can never be null, so the operands after it are never used.");
+						$"{SelectorDefaults.Coalesce}: {DescribeOperand(i)} ({TypeDisplay.Name(type)}) can never be null, so the operands after it are never used.");
 			}
 
 			if (operandTypes.Any(t => t is null))
@@ -62,7 +63,7 @@ namespace Steverzag.PropertySelectors.NullSelectors
 				var mismatch = underlyingTypes.FindIndex(t => t != unified);
 				if (mismatch >= 0)
 					throw new InvalidOperationException(
-						$"{SelectorDefaults.Coalesce}: {DescribeOperand(mismatch)} is a {underlyingTypes[mismatch].Name}, which doesn't match {DescribeOperand(0)} ({unified.Name}).");
+						$"{SelectorDefaults.Coalesce}: {DescribeOperand(mismatch)} is a {TypeDisplay.Name(underlyingTypes[mismatch])}, which doesn't match {DescribeOperand(0)} ({TypeDisplay.Name(unified)}).");
 			}
 
 			var last = operandTypes[^1]!;
