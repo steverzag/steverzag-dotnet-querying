@@ -692,9 +692,28 @@ filter.Next<Product>("");          // the root's members
 - A member is listed only when the prefix with it parses under the filter, so a rule that depends on the source
   (`MemberContext.Source`) gives the same answer as a request. `Text` is what to write (`@True` for a name that reads as
   a literal); `MemberType` is the property's own type, `ChainType` the type of the whole chain with it.
-- A prefix that doesn't parse throws `SelectorParseException`; a hidden member in it reads as "not found". Text that
-  ends inside function arguments, a string literal or arithmetic throws `ArgumentException`: completion there isn't
-  supported yet.
+- A prefix that doesn't parse throws `SelectorParseException`; a hidden member in it reads as "not found".
+- **Inside arguments, arithmetic and groups** (decision 069), the selector being completed is the one the text ends
+  in: the current argument (after the last `(` or `,`) or operand (after the last `+ - * /`), split as above.
+  - An operand, or a group's content, is read against the root.
+  - An argument is read against the function's argument scope: the root for most functions, the elements of the
+    piped collection for the ordering and aggregate functions.
+  - `Argument` names the innermost function: its descriptor, the argument's `Index` as written, the `ScopeType`, and
+    the `Constraints` at that position (the piped value counted).
+  - Where only a literal fits (`Reviews|$FN_ELM_ATINDEX(`), or the scope isn't known (`Price|$FN_AGGR_SUM(`), nothing
+    is offered.
+  - Only the selector being completed, and each open function and its piped value, are parsed. Earlier arguments
+    are checked when the whole selector is.
+
+  ```csharp
+  var next = filter.Next<Product>("Reviews|$FN_ORDER_DESC(Cre");
+  // next.Partial "Cre"; next.Members Stars, CreatedAt, …;
+  // next.Argument.Function.Token "$FN_ORDER_DESC", Index 0, ScopeType ProductReview
+  filter.Next<Product>("Reviews|$FN_AGGR_SUM(Stars * Cr");       // the review's members again
+  filter.Next<Product>("(Price + 1)|");                          // functions after a decimal
+  ```
+- **Inside a string literal**, `InStringLiteral` is `true`, `Partial` is the text after the quote, and nothing is
+  offered; `Argument` still names the function, so a UI can offer a date picker inside `$FN_DT_DATETIME("`.
 - `filter.Next(Type root, prefix)` is the same for a root known only at run time. `MemberFilter.All.Next<T>` is
   unfiltered.
 

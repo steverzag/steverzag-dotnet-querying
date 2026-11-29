@@ -178,16 +178,6 @@ public class SelectorCompletionTests
         Assert.Empty(next.Functions);
     }
 
-    [Theory]
-    [InlineData("Reviews|$FN_ORDER_DESC(Cre")]
-    [InlineData("Name|$FN_STR_CONTAINS(\"ab")]
-    [InlineData("Price * Pri")]
-    public void TextEndingInsideArgumentsLiteralsOrArithmetic_IsNotSupportedYet(string prefix)
-    {
-        var e = Assert.Throws<ArgumentException>(() => MemberFilter.All.Next<Product>(prefix));
-        Assert.Equal("prefix", e.ParamName);
-    }
-
     [Fact]
     public void TheNonGenericForm_GivesTheSameAnswer()
     {

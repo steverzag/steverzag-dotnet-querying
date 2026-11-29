@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
+using Steverzag.PropertySelectors.Registration;
 
 namespace Steverzag.PropertySelectors.MetaData
 {
@@ -17,13 +19,21 @@ namespace Steverzag.PropertySelectors.MetaData
 	}
 
 	/// <summary>What can be written next in a selector, as <see cref="MemberFilter.Next{T}(string)"/> returns it.</summary>
-	/// <param name="Prefix">The text before the last top-level separator, as written, or an empty string at the start.</param>
+	/// <remarks>
+	/// The text being completed is the selector at the end of the typed text: the whole text, or the current function
+	/// argument or arithmetic operand. <see cref="Argument"/> says which function argument it is, if any.
+	/// </remarks>
+	/// <param name="Prefix">
+	/// The text before the last separator of the selector being completed, as written, or an empty string at its start.
+	/// </param>
 	/// <param name="Separator">The separator after <paramref name="Prefix"/>.</param>
 	/// <param name="Partial">
 	/// The text after the separator, as written. It doesn't narrow the lists; a UI matches it against the candidates' names
 	/// and replaces it with the chosen <see cref="MemberContinuation.Text"/> or token.
 	/// </param>
-	/// <param name="ChainType">The type <paramref name="Prefix"/> builds, or <see langword="null"/> at the start.</param>
+	/// <param name="ChainType">
+	/// The type <paramref name="Prefix"/> builds, or <see langword="null"/> at the start and wherever nothing can be offered.
+	/// </param>
 	/// <param name="Members">The members that can follow, each of which parses after the prefix under the filter.</param>
 	/// <param name="Functions">The functions that can follow after a <c>|</c>; empty after a <c>.</c> and at the start.</param>
 	public sealed record SelectorContinuations(
@@ -34,12 +44,37 @@ namespace Steverzag.PropertySelectors.MetaData
 		IReadOnlyList<MemberContinuation> Members,
 		IReadOnlyList<FunctionMatch> Functions)
 	{
+		/// <summary>
+		/// The innermost function whose arguments the text ends in, or <see langword="null"/> outside function arguments.
+		/// </summary>
+		public SelectorArgument? Argument { get; init; }
+
+		/// <summary>
+		/// Whether the text ends inside a string literal. Nothing is offered then, and <see cref="Partial"/> is the text after
+		/// the opening quote.
+		/// </summary>
+		public bool InStringLiteral { get; init; }
+
 		/// <summary>The element type when <see cref="ChainType"/> is a collection, or <see langword="null"/>.</summary>
 		public Type? ElementType => ChainType is null ? null : MemberContinuation.ElementOf(ChainType);
 
 		/// <summary>Whether <see cref="ChainType"/> is a collection, which is where aggregates apply.</summary>
 		public bool IsCollection => ElementType is not null;
 	}
+
+	/// <summary>The function argument the text being completed is in, as <see cref="SelectorContinuations.Argument"/> reports it.</summary>
+	/// <param name="Function">The function.</param>
+	/// <param name="Index">The argument's 0-based position as written, not counting a piped value.</param>
+	/// <param name="ScopeType">
+	/// The type the argument's members are read on: the scope root, or the element of the function's target for a
+	/// function whose arguments read the elements (<see cref="Registration.ArgumentScope.TargetElement"/>).
+	/// <see langword="null"/> when it isn't known, and nothing is offered then.
+	/// </param>
+	/// <param name="Constraints">
+	/// What the argument may be at this position, across the function's overloads. When every one is a literal
+	/// (<see cref="ArgumentConstraint.IsLiteral"/>), no members or functions are offered.
+	/// </param>
+	public sealed record SelectorArgument(FunctionDescriptor Function, int Index, Type? ScopeType, IReadOnlyList<ArgumentConstraint> Constraints);
 
 	/// <summary>A member that can follow a selector prefix, as <see cref="SelectorContinuations.Members"/> lists it.</summary>
 	/// <param name="Name">The property's name.</param>
@@ -63,44 +98,150 @@ namespace Steverzag.PropertySelectors.MetaData
 
 	internal static class SelectorCompletion
 	{
-		private static readonly MethodInfo NextOfMethod =
-			typeof(SelectorCompletion).GetMethod(nameof(NextOf), BindingFlags.NonPublic | BindingFlags.Static)!;
+		private static readonly MethodInfo ParseAsMethod =
+			typeof(SelectorCompletion).GetMethod(nameof(ParseAs), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+		private static readonly ConcurrentDictionary<Type, Func<MemberFilter, string, PropertySelector>> Parsers = new();
+
+		private sealed class Level
+		{
+			internal int Start;
+			internal string? Token;
+			internal int TokenStart;
+			internal int ParentStart;
+			internal int Index;
+		}
 
 		internal static SelectorContinuations Next(MemberFilter filter, Type root, string prefix)
 		{
 			ArgumentNullException.ThrowIfNull(root);
 			ArgumentNullException.ThrowIfNull(prefix);
 
-			try
-			{
-				return (SelectorContinuations)NextOfMethod.MakeGenericMethod(root).Invoke(null, [filter, prefix])!;
-			}
-			catch (TargetInvocationException e) when (e.InnerException is not null)
-			{
-				System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(e.InnerException);
-				throw;
-			}
+			return Complete(filter, root, prefix);
 		}
 
 		internal static SelectorContinuations NextOf<T>(MemberFilter filter, string prefix)
 		{
 			ArgumentNullException.ThrowIfNull(prefix);
 
-			var (head, separator, partial) = Split(prefix);
+			return Complete(filter, typeof(T), prefix);
+		}
+
+		private static SelectorContinuations Complete(MemberFilter filter, Type root, string text)
+		{
+			var levels = new List<Level> { new() };
+			int? openQuote = null;
+
+			for (var i = 0; i < text.Length; i++)
+			{
+				var level = levels[^1];
+				switch (text[i])
+				{
+					case '"':
+						var end = text.IndexOf('"', i + 1);
+						if (end < 0)
+						{
+							openQuote = i;
+							i = text.Length;
+						}
+						else
+							i = end;
+						break;
+					case '(':
+						var tokenStart = TokenStart(text, level.Start, i);
+						levels.Add(new Level
+						{
+							Start = i + 1,
+							Token = tokenStart is { } start ? text[start..i] : null,
+							TokenStart = tokenStart ?? i,
+							ParentStart = level.Start,
+						});
+						break;
+					case ')':
+						if (levels.Count > 1)
+							levels.RemoveAt(levels.Count - 1);
+						break;
+					case ',':
+						if (level.Token is not null)
+						{
+							level.Index++;
+							level.Start = i + 1;
+						}
+						break;
+					case '+' or '-' or '*' or '/':
+						if (!IsExponentSign(text, i))
+							level.Start = i + 1;
+						break;
+				}
+			}
+
+			Type? scope = root;
+			SelectorArgument? argument = null;
+			foreach (var level in levels.Skip(1).Where(level => level.Token is not null))
+			{
+				argument = ArgumentOf(filter, scope, text, level);
+				scope = argument.ScopeType;
+			}
+
+			if (openQuote is { } quote)
+				return new(string.Empty, SelectorSeparator.None, text[(quote + 1)..], null, [], []) { Argument = argument, InStringLiteral = true };
+
+			var segment = text[levels[^1].Start..].TrimStart();
+			if (scope is null || argument is { Constraints: { Count: > 0 } constraints } && constraints.All(c => c.IsLiteral))
+			{
+				var (head, separator, partial) = Split(segment);
+				return new(head, separator, partial, null, [], []) { Argument = argument };
+			}
+
+			return Chain(filter, scope, segment) with { Argument = argument };
+		}
+
+		private static SelectorContinuations Chain(MemberFilter filter, Type root, string text)
+		{
+			var (head, separator, partial) = Split(text);
 
 			if (separator == SelectorSeparator.None)
-				return new(string.Empty, separator, partial, null, Members<T>(filter, typeof(T), string.Empty, null), []);
+				return new(string.Empty, separator, partial, null, Members(filter, root, root, string.Empty, null), []);
 
-			var chainType = TypeOf(filter.Parse<T>(head));
+			var chainType = TypeOf(root, Parse(filter, root, head));
 			var functions = separator == SelectorSeparator.Pipe
 				? FunctionCatalog.After(chainType).Where(match => match.Function.HasGenericForm).ToList()
 				: [];
 
 			var separatorText = separator == SelectorSeparator.Pipe ? SelectorDefaults.PropertyDelimiter : ".";
-			return new(head, separator, partial, chainType, Members<T>(filter, chainType, head, separatorText), functions);
+			return new(head, separator, partial, chainType, Members(filter, root, chainType, head, separatorText), functions);
 		}
 
-		private static List<MemberContinuation> Members<T>(MemberFilter filter, Type chainType, string head, string? separator)
+		private static SelectorArgument ArgumentOf(MemberFilter filter, Type? scope, string text, Level level)
+		{
+			var token = level.Token!;
+			var function = FunctionCatalog.Find(token) ?? throw PropertySelectorUtils.UnknownFunction(token);
+
+			var before = text[level.ParentStart..level.TokenStart].TrimEnd();
+			var piped = before.EndsWith(SelectorDefaults.PropertyDelimiter, StringComparison.Ordinal);
+			var target = scope;
+			if (piped && scope is not null)
+				target = TypeOf(scope, Parse(filter, scope, before[..^SelectorDefaults.PropertyDelimiter.Length]));
+			else if (before.Trim().Length > 0 && scope is not null)
+				Parse(filter, scope, before + token);
+
+			var argumentScope = !function.HasGenericForm ? null : function.Arguments switch
+			{
+				ArgumentScope.TargetElement => target is null ? null : MemberContinuation.ElementOf(target),
+				_ => scope,
+			};
+
+			var position = level.Index + (piped && function.Piped == PipedForm.FirstArgument ? 1 : 0);
+			var constraints = function.Signatures
+				.Where(signature => position < signature.Parameters.Count || signature.Rest is not null)
+				.Select(signature => signature.ConstraintAt(position))
+				.DistinctBy(constraint => constraint.Description)
+				.ToList();
+
+			return new SelectorArgument(function, level.Index, argumentScope, constraints);
+		}
+
+		private static List<MemberContinuation> Members(MemberFilter filter, Type root, Type chainType, string head, string? separator)
 		{
 			var membersType = chainType;
 			if (MemberContinuation.ElementOf(membersType) is { } element)
@@ -114,62 +255,80 @@ namespace Steverzag.PropertySelectors.MetaData
 					continue;
 
 				var text = bool.TryParse(property.Name, out _) ? $"{SelectorDefaults.PropertyNameEscape}{property.Name}" : property.Name;
-				PropertySelector<T> selector;
+				PropertySelector selector;
 				try
 				{
-					selector = filter.Parse<T>(head + separator + text);
+					selector = Parse(filter, root, head + separator + text);
 				}
 				catch (SelectorParseException)
 				{
 					continue;
 				}
 
-				members.Add(new MemberContinuation(property.Name, text, property.PropertyType, TypeOf(selector)));
+				members.Add(new MemberContinuation(property.Name, text, property.PropertyType, TypeOf(root, selector)));
 			}
 
 			return members;
 		}
 
-		private static Type TypeOf<T>(PropertySelector<T> selector) =>
-			selector.Type ?? SelectorExpressions.CreateMemberAccess(Expression.Parameter(typeof(T), "x"), selector).Type;
+		private static PropertySelector Parse(MemberFilter filter, Type root, string text) =>
+			Parsers.GetOrAdd(root, static type =>
+				ParseAsMethod.MakeGenericMethod(type).CreateDelegate<Func<MemberFilter, string, PropertySelector>>())(filter, text);
 
-		private static (string Head, SelectorSeparator Separator, string Partial) Split(string prefix)
+		private static PropertySelector ParseAs<T>(MemberFilter filter, string text) => filter.Parse<T>(text);
+
+		private static Type TypeOf(Type root, PropertySelector selector) =>
+			selector.Type ?? SelectorExpressions.CreateMemberAccess(Expression.Parameter(root, "x"), selector).Type;
+
+		private static int? TokenStart(string text, int from, int paren)
+		{
+			var start = paren;
+			while (start > from && !IsTokenDelimiter(text[start - 1]))
+				start--;
+
+			return start < paren && text[start] == SelectorDefaults.ComplexSelectorStart[0] ? start : null;
+		}
+
+		private static bool IsTokenDelimiter(char c) =>
+			char.IsWhiteSpace(c) || c is '|' or '.' or '(' or ')' or ',' or '"' or '+' or '-' or '*' or '/';
+
+		private static bool IsExponentSign(string text, int i)
+		{
+			if (text[i] is not ('+' or '-') || i < 2 || text[i - 1] is not ('e' or 'E'))
+				return false;
+
+			var start = i - 2;
+			while (start >= 0 && (char.IsAsciiDigit(text[start]) || text[start] == '.'))
+				start--;
+
+			return start < i - 2 && (start < 0 || !(char.IsLetterOrDigit(text[start]) || text[start] is '_' or '@'));
+		}
+
+		private static (string Head, SelectorSeparator Separator, string Partial) Split(string text)
 		{
 			var depth = 0;
 			var last = -1;
-			for (var i = 0; i < prefix.Length; i++)
+			for (var i = 0; i < text.Length; i++)
 			{
-				var c = prefix[i];
+				var c = text[i];
 				if (c == '"')
 				{
-					var end = prefix.IndexOf('"', i + 1);
-					if (end < 0)
-						throw Unsupported(prefix, "inside a string literal");
-					i = end;
-					continue;
+					var end = text.IndexOf('"', i + 1);
+					i = end < 0 ? text.Length : end;
 				}
-
-				if (c == '(')
+				else if (c == '(')
 					depth++;
 				else if (c == ')')
 					depth--;
-				else if (depth == 0 && c is '+' or '-' or '*' or '/')
-					throw Unsupported(prefix, "in arithmetic");
 				else if (depth == 0 && (c == SelectorDefaults.PropertyDelimiter[0] || c == '.'))
 					last = i;
 			}
 
-			if (depth > 0)
-				throw Unsupported(prefix, "inside function arguments");
-
 			if (last < 0)
-				return (string.Empty, SelectorSeparator.None, prefix);
+				return (string.Empty, SelectorSeparator.None, text);
 
-			var separator = prefix[last] == '.' ? SelectorSeparator.Dot : SelectorSeparator.Pipe;
-			return (prefix[..last], separator, prefix[(last + 1)..]);
+			var separator = text[last] == '.' ? SelectorSeparator.Dot : SelectorSeparator.Pipe;
+			return (text[..last], separator, text[(last + 1)..]);
 		}
-
-		private static ArgumentException Unsupported(string prefix, string where) =>
-			new($"Completion {where} isn't supported yet: '{prefix}'.", nameof(prefix));
 	}
 }

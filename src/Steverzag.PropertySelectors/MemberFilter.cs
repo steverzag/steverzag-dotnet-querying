@@ -238,17 +238,20 @@ namespace Steverzag.PropertySelectors
 		/// functions, that can follow it, under this filter.
 		/// </summary>
 		/// <remarks>
-		/// The text is split at its last <c>|</c> or <c>.</c> outside parentheses. The part before it is parsed as
-		/// <see cref="Parse{T}(string)"/> would, and its built type decides what follows; the part after it is returned as
-		/// <see cref="SelectorContinuations.Partial"/> without narrowing the lists. A member is listed only when the prefix
-		/// with that member parses under this filter. Use <see cref="All"/> for the unfiltered answer.
+		/// The selector being completed is the one the text ends in: the whole text, or the current function argument or
+		/// arithmetic operand, read against the root or, for an argument, against the function's argument scope
+		/// (<see cref="SelectorContinuations.Argument"/>). It is split at its last <c>|</c> or <c>.</c> outside
+		/// parentheses. The part before it is parsed as <see cref="Parse{T}(string)"/> would, and its built type decides
+		/// what follows; the part after it is returned as <see cref="SelectorContinuations.Partial"/> without narrowing the
+		/// lists. A member is listed only when the prefix with that member parses under this filter. Inside a string
+		/// literal nothing is offered. Use <see cref="All"/> for the unfiltered answer.
 		/// </remarks>
 		/// <typeparam name="T">The type the selector starts from.</typeparam>
-		/// <param name="prefix">The text typed so far, such as <c>Reviews|$FN_ELM_FIRST|</c>.</param>
+		/// <param name="prefix">The text typed so far, such as <c>Reviews|$FN_ELM_FIRST|</c> or <c>Reviews|$FN_ORDER_DESC(Cre</c>.</param>
 		/// <returns>What can follow the prefix.</returns>
-		/// <exception cref="SelectorParseException">The part before the last separator isn't a valid selector under this filter.</exception>
-		/// <exception cref="ArgumentException">
-		/// The text ends inside function arguments, a string literal or arithmetic, which completion doesn't cover yet.
+		/// <exception cref="SelectorParseException">
+		/// The part before the last separator isn't a valid selector under this filter, or a function the text is inside of,
+		/// or its piped value, isn't valid.
 		/// </exception>
 		/// <example>
 		/// <code>
@@ -262,8 +265,7 @@ namespace Steverzag.PropertySelectors
 		/// <param name="root">The type the selector starts from.</param>
 		/// <param name="prefix">The text typed so far.</param>
 		/// <returns>What can follow the prefix.</returns>
-		/// <exception cref="SelectorParseException">The part before the last separator isn't a valid selector under this filter.</exception>
-		/// <exception cref="ArgumentException">The text ends where completion isn't supported yet.</exception>
+		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this filter.</exception>
 		public SelectorContinuations Next(Type root, string prefix) => SelectorCompletion.Next(this, root, prefix);
 
 		internal static bool IsActive => _active is not null;

@@ -51,7 +51,9 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   the filter. It lists the members (with `MemberType` and the whole chain's `ChainType`) and, after a `|`, the
   functions that follow, including members after a function that returns an object (`Reviews|$FN_ELM_FIRST|`).
   New types `SelectorContinuations`, `MemberContinuation` and `SelectorSeparator` (decision 057, Shapely Shop
-  finding 18).
+  finding 18). It also completes inside function arguments, arithmetic operands and groups, against the argument's
+  scope, and reports the function as `SelectorContinuations.Argument` (`SelectorArgument`); inside a string literal it
+  sets `InStringLiteral` and offers nothing. Those cases threw `ArgumentException` before (decision 069).
 
 ### Fixed
 
