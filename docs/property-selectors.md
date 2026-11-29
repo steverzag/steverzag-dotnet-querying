@@ -238,10 +238,12 @@ form, and when built in the non-generic form.
 
 **Math result types.** `ROUND`, `CEILING`, `FLOOR` and `TRUNCATE` use the `Math` overload for the operand type when
 there is one, and `double` otherwise (`CEILING` on an `int` → `double`). **On a `decimal` they are exact** and return
-`decimal` (decision 024): `Price|$FN_MATH_ROUND(3)` on `0.5015m` is `0.502m`. They translate exactly on SQL Server and
-PostgreSQL. EF's SQLite provider can't translate them; register QueryShaper's `UseDecimalMathAsDouble()` there (see
-`query-shaper.md`), which runs them through `REAL`. The other math functions return `double`, and `SIGN` returns
-`int`.
+`decimal` (decision 024): `Price|$FN_MATH_ROUND(3)` on `0.5015m` is `0.502m`. The other math functions return
+`double`, and `SIGN` returns `int`. What each provider translates (measured, see `query-shaper.md` → "Math functions
+per provider"): SQL Server translates every math function on every numeric type. SQLite can't translate the four on a
+`decimal`; register `UseDecimalMathAsDouble()` there. PostgreSQL can't translate `ROUND` with digits on anything but
+a `decimal` (`Reviews.Stars|$FN_AGGR_AVG|$FN_MATH_ROUND(2)`, since the average of an `int` is a `double`), because it
+has no `round(double precision, int)`; register `UseDoubleRoundingAsDecimal()` there.
 
 **`MAX` and `MIN`** (decision 025) pick the larger or smaller of two values in the same row. For the largest value
 across a collection, use `AGGR_MAX`/`AGGR_MIN`. They're built as a conditional (`a >= b ? a : b`), not as a call to
