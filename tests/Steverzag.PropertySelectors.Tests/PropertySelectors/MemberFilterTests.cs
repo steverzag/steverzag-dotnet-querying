@@ -194,6 +194,8 @@ public class MemberFilterTests
         Assert.Empty(Allowed(typeof(DateTimeOffset)));
         Assert.Empty(Allowed(typeof(TimeOnly)));
         Assert.Empty(Allowed(typeof(TimeSpan)));
+        Assert.Empty(Allowed(typeof(Guid)));
+        Assert.Empty(Allowed(typeof(decimal)));
     }
 
     [Fact]

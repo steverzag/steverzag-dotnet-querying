@@ -18,6 +18,12 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   New types `SelectorContinuations`, `MemberContinuation` and `SelectorSeparator` (decision 057, Shapely Shop
   finding 18).
 
+### Fixed
+
+- `MemberFilter.Portable` hides `Guid.Variant`, `Guid.Version` and `decimal.Scale`. No provider translates them, so
+  a filter or an order on one failed in EF Core (a 500 through QueryShaper); it is now a hidden member when the
+  selector is parsed. A `Guid` or `decimal` property itself is still allowed.
+
 ## [0.1.0-preview] - 2026-11-27
 
 First preview. Targets `net9.0`, which is out of support; the targets move to every supported .NET at 1.0

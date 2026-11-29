@@ -610,10 +610,11 @@ filter.Parse<Person>("Created.Ticks");                               // Selector
 ```
 
 - `MemberFilter.All` allows everything. It's the default everywhere, so the tree and parsing are unchanged without a filter.
-- `MemberFilter.Portable` only restricts the framework date and time types, and only to the members that filter
-  correctly on SQLite, SQL Server and PostgreSQL. `DateTime`: `Year`, `Month`, `Day`, `Hour`, `Minute`, `Date`,
-  `DayOfYear`. `DateOnly`: `Year`, `Month`, `Day`, `DayOfYear`. `DateTimeOffset`, `TimeOnly` and `TimeSpan`: none, since
-  SQLite translates none of their members. Your own types are left alone. The list comes from a probe against the
+- `MemberFilter.Portable` only restricts the framework date and time types, `Guid` and `decimal`, and only to the
+  members that filter correctly on SQLite, SQL Server and PostgreSQL. `DateTime`: `Year`, `Month`, `Day`, `Hour`,
+  `Minute`, `Date`, `DayOfYear`. `DateOnly`: `Year`, `Month`, `Day`, `DayOfYear`. `DateTimeOffset`, `TimeOnly` and
+  `TimeSpan`: none, since SQLite translates none of their members. `Guid` (`Variant`, `Version`) and `decimal` (`Scale`):
+  none, since no provider translates them. Your own types are left alone. The list comes from a probe against the
   three providers (`tests/Steverzag.ProviderTests`).
   - **One date/time member deep** (decision 044): a date/time member can't be read from a value that another date/time
     member produced. `CreatedAt.Date` is allowed; `CreatedAt.Date.Hour`, `CreatedAt.Date|Year` and

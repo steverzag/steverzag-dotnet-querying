@@ -56,13 +56,14 @@ namespace Steverzag.PropertySelectors
 		public static MemberFilter All { get; } = new(_ => true, isAll: true);
 
 		/// <summary>
-		/// A filter that restricts only the framework date and time types, to the members that filter correctly on SQLite,
-		/// SQL Server and PostgreSQL. Your own types are left alone.
+		/// A filter that restricts only the framework date and time types, <see cref="Guid"/> and <see cref="decimal"/>, to the
+		/// members that filter correctly on SQLite, SQL Server and PostgreSQL. Your own types are left alone.
 		/// </summary>
 		/// <remarks>
 		/// <see cref="DateTime"/> allows <c>Year</c>, <c>Month</c>, <c>Day</c>, <c>Hour</c>, <c>Minute</c>, <c>Date</c> and
 		/// <c>DayOfYear</c>; <see cref="DateOnly"/> allows <c>Year</c>, <c>Month</c>, <c>Day</c> and <c>DayOfYear</c>;
-		/// <see cref="DateTimeOffset"/>, <see cref="TimeOnly"/> and <see cref="TimeSpan"/> allow none. A date or time member
+		/// <see cref="DateTimeOffset"/>, <see cref="TimeOnly"/> and <see cref="TimeSpan"/> allow none, nor do <see cref="Guid"/>
+		/// (<c>Variant</c>, <c>Version</c>) and <see cref="decimal"/> (<c>Scale</c>), which no provider translates. A date or time member
 		/// can't be read from a value another one produced, so <c>CreatedAt.Date</c> is allowed but
 		/// <c>CreatedAt.Date.Hour</c> isn't.
 		/// </remarks>
@@ -317,6 +318,8 @@ namespace Steverzag.PropertySelectors
 			[typeof(DateOnly)] = [nameof(DateOnly.Year), nameof(DateOnly.Month), nameof(DateOnly.Day), nameof(DateOnly.DayOfYear)],
 			[typeof(TimeOnly)] = [],
 			[typeof(TimeSpan)] = [],
+			[typeof(Guid)] = [],
+			[typeof(decimal)] = [],
 		};
 
 		internal static IReadOnlyDictionary<Type, HashSet<string>> AllowedMembers => Members;
