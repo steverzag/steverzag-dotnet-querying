@@ -190,7 +190,7 @@ public class DateSelectorTests
 
         var result = Evaluate<DateTime>(selector, new TestItem());
 
-        Assert.Equal(typeof(DateTime), selector.SelectorType);
+        Assert.Equal(typeof(DateTime), selector.PartType);
         Assert.Equal(new DateTime(2024, 3, 15, 10, 30, 45), result);
     }
 
@@ -201,7 +201,7 @@ public class DateSelectorTests
 
         var result = Evaluate<DateOnly>(selector, new TestItem());
 
-        Assert.Equal(typeof(DateOnly), selector.SelectorType);
+        Assert.Equal(typeof(DateOnly), selector.PartType);
         Assert.Equal(new DateOnly(2024, 3, 15), result);
     }
 
@@ -212,7 +212,7 @@ public class DateSelectorTests
 
         var result = Evaluate<TimeOnly>(selector, new TestItem());
 
-        Assert.Equal(typeof(TimeOnly), selector.SelectorType);
+        Assert.Equal(typeof(TimeOnly), selector.PartType);
         Assert.Equal(new TimeOnly(10, 30, 45), result);
     }
 
@@ -338,7 +338,7 @@ public class DateSelectorTests
         PropertySelector<TestItem> generic = text;
         PropertySelector nonGeneric = text;
 
-        Assert.Equal(expected.GetType(), generic.SelectorType);
+        Assert.Equal(expected.GetType(), generic.PartType);
         Assert.Equal(expected, EvaluateBoxed(generic, item));
         Assert.Equal(expected, EvaluateBoxed(nonGeneric, item));
     }
@@ -361,7 +361,7 @@ public class DateSelectorTests
         var withValue = new TestItem { UpdatedAt = SampleDateTime };
         var withNull = new TestItem { UpdatedAt = null };
 
-        Assert.Equal(declared, generic.SelectorType);
+        Assert.Equal(declared, generic.PartType);
         Assert.Equal(expected, EvaluateBoxed(generic, withValue));
         Assert.Equal(expected, EvaluateBoxed(nonGeneric, withValue));
         Assert.Null(EvaluateBoxed(generic, withNull));
@@ -384,7 +384,7 @@ public class DateSelectorTests
         var body = SelectorExpressions.CreateMemberAccess(parameter, nonGeneric);
         var result = Expression.Lambda<Func<Parent, IEnumerable<int?>>>(body, parameter).Compile()(parent);
 
-        Assert.Equal(typeof(IEnumerable<int?>), generic.SelectorType);
+        Assert.Equal(typeof(IEnumerable<int?>), generic.PartType);
         Assert.Equal([2024, null], result);
     }
 
@@ -410,7 +410,7 @@ public class DateSelectorTests
         PropertySelector nonGeneric = text;
         var parameter = Expression.Parameter(typeof(TestItem), "x");
 
-        Assert.Equal(declared, generic.SelectorType);
+        Assert.Equal(declared, generic.PartType);
         Assert.Equal(declared, SelectorExpressions.CreateMemberAccess(parameter, nonGeneric).Type);
     }
 
@@ -430,7 +430,7 @@ public class DateSelectorTests
     {
         PropertySelector<TestItem> selector = "UpdatedAt.Value.Year";
 
-        Assert.Equal(typeof(int), selector.SelectorType);
+        Assert.Equal(typeof(int), selector.PartType);
         Assert.Throws<InvalidOperationException>(() => EvaluateBoxed(selector, new TestItem { UpdatedAt = null }));
     }
 }

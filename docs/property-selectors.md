@@ -266,6 +266,10 @@ and `Quantity|$FN_MATH_MAX(Views)` declares `long` on a `long` `Views`. In the n
 until the expression is built, so anything that depends on one declares `null`. `ToGeneric<T>()` reparses the text
 and gives you the types.
 
+`Type` is the whole chain's type. Each part of the chain (the selector itself, then each `ChildSelector` after a `|`)
+also has a `PartType`: the type that part alone declares. In `Phones|$FN_AGGR_COUNT` the first part's `PartType` is
+`List<Phone>` and `Type` is `int`. Use `Type` unless you are walking the parts yourself.
+
 **Typed function arguments (decision 018).** In the generic form, each argument is parsed in the generic form against
 its scope type:
 - **The scope root** for almost every function. In `PropertySelector<Order>`, the `Views` in `Quantity|$FN_MATH_MAX(Views)` is read on
@@ -528,7 +532,7 @@ which a front end can use to offer column/field pickers. It lists what a selecto
 rules:
 
 - Each node has its `Path` (the selector text, `""` for the root, with `@` added to a name that reads as a literal,
-  such as `Phones.@True`) and its `SelectorType`, which is the type that path declares: `Deleted.Year` is `int?` and
+  such as `Phones.@True`) and its `Type`, which is the type that path declares: `Deleted.Year` is `int?` and
   `Phones.Number` is `IEnumerable<string>`.
 - Under a collection the children are the element's properties (`Phones.Number`), never the collection's own
   (`Count`, `Capacity`). Under a nullable value they are the underlying type's (`Deleted.Year`, not `HasValue`).
@@ -549,7 +553,7 @@ it includes functions registered from other assemblies:
   `Rest`, without the piped one) and the `ResultType` (with `ResultTypeName`). The result type is `null` when it depends on an argument,
   as for `MATH_MAX`. Functions that reject the pipe (`DT_NOW`, `STR_JOIN`) are never listed.
 
-A UI combines the two: pick a node from the tree, ask `After(node.SelectorType)`, and repeat with the result type.
+A UI combines the two: pick a node from the tree, ask `After(node.Type)`, and repeat with the result type.
 To offer values for an argument, filter the properties with `match.Parameters[i].Accepts(property type)`. A literal-only
 argument (`IsLiteral`, as the index of `ELM_ATINDEX`) accepts no type: the UI asks for a literal instead.
 

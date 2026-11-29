@@ -129,7 +129,7 @@ public class FirstElementSelectorTests
         var selector = new FirstElementSelector<IEnumerable<int>>();
 
         // Assert
-        Assert.Equal(typeof(int), selector.SelectorType);
+        Assert.Equal(typeof(int), selector.PartType);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public class FirstElementSelectorTests
         var selector = new FirstElementSelector<List<string>>();
 
         // Assert
-        Assert.Equal(typeof(string), selector.SelectorType);
+        Assert.Equal(typeof(string), selector.PartType);
     }
 
     [Fact]

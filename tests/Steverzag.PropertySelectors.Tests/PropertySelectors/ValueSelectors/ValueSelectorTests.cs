@@ -48,7 +48,7 @@ public class ValueSelectorTests
 
         var constant = BuildConstant(selector);
 
-        Assert.Equal(typeof(int), selector.SelectorType);
+        Assert.Equal(typeof(int), selector.PartType);
         Assert.Equal(typeof(int), constant.Type);
         Assert.Equal(42, constant.Value);
         Assert.Equal(42, selector.Value);
@@ -62,7 +62,7 @@ public class ValueSelectorTests
 
         var constant = BuildConstant(selector);
 
-        Assert.Equal(typeof(int), selector.SelectorType);
+        Assert.Equal(typeof(int), selector.PartType);
         Assert.Equal(typeof(int), constant.Type);
         Assert.Equal(42, Evaluate<int>(selector));
     }
@@ -108,7 +108,7 @@ public class ValueSelectorTests
 
         var constant = BuildConstant(selector);
 
-        Assert.Equal(typeof(double), selector.SelectorType);
+        Assert.Equal(typeof(double), selector.PartType);
         Assert.Equal(typeof(double), constant.Type);
         Assert.Equal(1.5, selector.Value);
         Assert.Equal(1.5, Evaluate<double>(selector));
@@ -121,7 +121,7 @@ public class ValueSelectorTests
 
         var constant = BuildConstant(selector);
 
-        Assert.Equal(typeof(double), selector.SelectorType);
+        Assert.Equal(typeof(double), selector.PartType);
         Assert.Equal(typeof(double), constant.Type);
         Assert.Equal(1.5, Evaluate<double>(selector));
     }
@@ -182,7 +182,7 @@ public class ValueSelectorTests
 
         var constant = BuildConstant(selector);
 
-        Assert.Equal(typeof(bool), selector.SelectorType);
+        Assert.Equal(typeof(bool), selector.PartType);
         Assert.Equal(typeof(bool), constant.Type);
         Assert.Equal(value, selector.Value);
         Assert.Equal(value, Evaluate<bool>(selector));
@@ -197,7 +197,7 @@ public class ValueSelectorTests
 
         BuildConstant(selector);
 
-        Assert.Equal(typeof(bool), selector.SelectorType);
+        Assert.Equal(typeof(bool), selector.PartType);
         Assert.Equal(value, Evaluate<bool>(selector));
     }
 
@@ -218,7 +218,7 @@ public class ValueSelectorTests
 
         var constant = BuildConstant(selector);
 
-        Assert.Equal(typeof(string), selector.SelectorType);
+        Assert.Equal(typeof(string), selector.PartType);
         Assert.Equal(typeof(string), constant.Type);
         Assert.Equal("hello", selector.Value);
         Assert.Equal("hello", Evaluate<string>(selector));
@@ -231,7 +231,7 @@ public class ValueSelectorTests
 
         var constant = BuildConstant(selector);
 
-        Assert.Equal(typeof(string), selector.SelectorType);
+        Assert.Equal(typeof(string), selector.PartType);
         Assert.Equal(typeof(string), constant.Type);
         Assert.Equal("hello", Evaluate<string>(selector));
     }
@@ -271,7 +271,7 @@ public class ValueSelectorTests
     {
         var selector = new IntegerValueSelector<TestItem>(42);
 
-        Assert.Equal(typeof(int), selector.SelectorType);
+        Assert.Equal(typeof(int), selector.PartType);
         Assert.Null(selector.ChildSelector);
         Assert.Equal(typeof(int), selector.Type);
     }
@@ -310,8 +310,8 @@ public class ValueSelectorTests
         PropertySelector<TestItem> generic = text;
         PropertySelector nonGeneric = text;
 
-        Assert.Equal(expectedType, generic.SelectorType);
-        Assert.Equal(expectedType, nonGeneric.SelectorType);
+        Assert.Equal(expectedType, generic.PartType);
+        Assert.Equal(expectedType, nonGeneric.PartType);
         Assert.Equal(expected, EvaluateBoxed(generic));
         Assert.Equal(expected, EvaluateBoxed(nonGeneric));
     }
@@ -325,7 +325,7 @@ public class ValueSelectorTests
     {
         PropertySelector<TestItem> selector = text;
 
-        Assert.Equal(typeof(decimal), selector.SelectorType);
+        Assert.Equal(typeof(decimal), selector.PartType);
         Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), Evaluate<decimal>(selector));
     }
 
@@ -374,7 +374,7 @@ public class ValueSelectorTests
     {
         PropertySelector<TestItem> selector = text;
 
-        Assert.Equal(expectedType, selector.SelectorType);
+        Assert.Equal(expectedType, selector.PartType);
     }
 
     // ── Parsing: strings ────────────────────────────────────────────────────
@@ -416,7 +416,7 @@ public class ValueSelectorTests
         PropertySelector<TestItem> selector = "Name";
 
         Assert.IsType<PropertySelector<TestItem>>(selector);
-        Assert.Equal(typeof(string), selector.SelectorType);
+        Assert.Equal(typeof(string), selector.PartType);
     }
 
     [Theory]

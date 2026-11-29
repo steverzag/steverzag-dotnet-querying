@@ -95,7 +95,7 @@ public class SelectorRegistryDispatchTests
         Assert.Single(orderSelector.Parameters);
     }
 
-    // MathPowSelector and MathSqrtSelector are internal, so they are asserted through PlainValue and SelectorType.
+    // MathPowSelector and MathSqrtSelector are internal, so they are asserted through PlainValue and PartType.
 
     [Fact]
     public void ImplicitOperator_MathPowWithParameters_ResolvesFromRegistry()
@@ -105,7 +105,7 @@ public class SelectorRegistryDispatchTests
 
         // Assert
         Assert.StartsWith(SelectorDefaults.MathPower, selector.PlainValue);
-        Assert.Equal(typeof(double), selector.SelectorType);
+        Assert.Equal(typeof(double), selector.PartType);
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public class SelectorRegistryDispatchTests
 
         // Assert
         Assert.StartsWith(SelectorDefaults.MathSqrt, selector.PlainValue);
-        Assert.Equal(typeof(double), selector.SelectorType);
+        Assert.Equal(typeof(double), selector.PartType);
     }
 
     [Fact]
@@ -212,7 +212,7 @@ public class SelectorRegistryDispatchTests
 
         // Assert
         Assert.StartsWith(SelectorDefaults.MathPower, selector.PlainValue);
-        Assert.Equal(typeof(double), selector.SelectorType);
+        Assert.Equal(typeof(double), selector.PartType);
     }
 
     // ── Evaluation of the resolved selectors ────────────────────────────────

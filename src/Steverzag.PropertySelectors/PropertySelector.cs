@@ -29,18 +29,18 @@ namespace Steverzag.PropertySelectors
 		/// <summary>Initializes a selector with no text, for derived selectors such as functions.</summary>
 		protected PropertySelector() : base()
 		{
-			SelectorType = InitSelectorTypeToApply();
+			PartType = InitPartType();
 		}
 
 		internal PropertySelector(string plainValue) : base(plainValue)
 		{
-			if (SelectorType is not null)
+			if (PartType is not null)
 				return;
 
-			SelectorType = InitSelectorTypeToApply();
+			PartType = InitPartType();
 		}
 
-		internal override Type? InitSelectorTypeToApply()
+		internal override Type? InitPartType()
 		{
 			return typeof(T).GetPropertyType(this);
 		}
@@ -105,7 +105,7 @@ namespace Steverzag.PropertySelectors
 					current.ChildSelector = propertySelector;
 				}
 
-				currentIterationType = propertySelector.SelectorType!;
+				currentIterationType = propertySelector.PartType!;
 				pipedText = pipedText is null ? selectorPart : pipedText + SelectorDefaults.PropertyDelimiter + selectorPart;
 			}
 
@@ -135,24 +135,26 @@ namespace Steverzag.PropertySelectors
 		public string PlainValue { get; internal init; } = string.Empty;
 
 		/// <summary>
-		/// The type this part declares, or <see langword="null"/> when it isn't known yet: in the non-generic form, or for a
-		/// function whose result depends on an argument that isn't typed.
+		/// The type this part alone declares, or <see langword="null"/> when it isn't known yet: in the non-generic form, or
+		/// for a function whose result depends on an argument that isn't typed. In <c>Phones|$FN_AGGR_COUNT</c> the first
+		/// part's is <c>List&lt;Phone&gt;</c>; <see cref="Type"/> is <c>int</c>.
 		/// </summary>
-		public virtual Type? SelectorType { get; internal init; }
+		public virtual Type? PartType { get; internal init; }
 
 		/// <summary>
 		/// The type of the whole chain from this part on, which is the type its last part declares, or
-		/// <see langword="null"/> when that isn't known.
+		/// <see langword="null"/> when that isn't known. This is the type a selector produces; <see cref="PartType"/> is
+		/// one part's.
 		/// </summary>
 		public Type? Type
 		{
 			get
 			{
-				var t = SelectorType;
+				var t = PartType;
 				var child = ChildSelector;
 				while (child != null)
 				{ 
-					t = child.SelectorType;
+					t = child.PartType;
 					child = child.ChildSelector;
 				}
 				return t;
@@ -166,7 +168,7 @@ namespace Steverzag.PropertySelectors
 		/// <see cref="SelectorExpressions.CreateMemberAccess"/>, which also applies every <see cref="ChildSelector"/>.
 		/// </summary>
 		public Func<Expression?, Expression> PropertyAccess { get; internal init; } = null!; // assigned by every PropertySelector constructor
-		internal abstract Type? InitSelectorTypeToApply();
+		internal abstract Type? InitPartType();
 	}
 
 	/// <summary>
@@ -179,9 +181,9 @@ namespace Steverzag.PropertySelectors
 	/// </remarks>
 	public record PropertySelector : SelectorBase
 	{
-		internal override Type? InitSelectorTypeToApply()
+		internal override Type? InitPartType()
 		{
-			return SelectorType;
+			return PartType;
 		}
 
 		/// <summary>Initializes a selector with no text, for derived selectors such as functions.</summary>

@@ -52,7 +52,7 @@ public class PropertiesExplorerTests
     {
         Assert.Equal("Root", Tree.Name);
         Assert.Equal("", Tree.Path);
-        Assert.Equal(typeof(Person), Tree.SelectorType);
+        Assert.Equal(typeof(Person), Tree.Type);
         Assert.False(Tree.IsCollection);
     }
 
@@ -89,7 +89,7 @@ public class PropertiesExplorerTests
     [InlineData("Orders.Shipped.Year", typeof(IEnumerable<int?>))]
     public void ANode_DeclaresTheTypeOfTheSelectorItsPathMakes(string path, Type expected)
     {
-        Assert.Equal(expected, Node(path).SelectorType);
+        Assert.Equal(expected, Node(path).Type);
     }
 
     [Theory]
@@ -165,12 +165,12 @@ public class PropertiesExplorerTests
         foreach (var node in Nodes(Tree))
         {
             var generic = (PropertySelector<Person>)node.Path;
-            Assert.True(node.SelectorType == generic.Type, $"{node.Path}: the tree says {node.SelectorType}, parsing declares {generic.Type}.");
+            Assert.True(node.Type == generic.Type, $"{node.Path}: the tree says {node.Type}, parsing declares {generic.Type}.");
 
             foreach (PropertySelector selector in new[] { generic, (PropertySelector)node.Path })
             {
                 var built = SelectorExpressions.CreateMemberAccess(parameter, selector).Type;
-                Assert.True(node.SelectorType == built, $"{node.Path}: the tree says {node.SelectorType}, building gives {built}.");
+                Assert.True(node.Type == built, $"{node.Path}: the tree says {node.Type}, building gives {built}.");
             }
         }
     }
@@ -179,7 +179,7 @@ public class PropertiesExplorerTests
     public void ACollectionNode_IsOfferedTheAggregates()
     {
         foreach (var node in Nodes(Tree).Where(n => n.IsCollection))
-            Assert.Contains(FunctionCatalog.After(node.SelectorType), m => m.Function.Token == "$FN_AGGR_COUNT");
+            Assert.Contains(FunctionCatalog.After(node.Type), m => m.Function.Token == "$FN_AGGR_COUNT");
     }
 
     [Fact]

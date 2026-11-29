@@ -145,10 +145,10 @@ public class AggregationSelectorTests
     }
 
     [Fact]
-    public void LongCount_EmitsALongCountThatMatchesTheDeclaredSelectorType()
+    public void LongCount_EmitsALongCountThatMatchesTheDeclaredPartType()
     {
         // Regression guard: the implementation used to bind Enumerable.Count, so the compiled
-        // expression yielded an int while SelectorType declared long.
+        // expression yielded an int while PartType declared long.
         PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.LongCountAggregateFunction}";
 
         var parameter = Expression.Parameter(typeof(TestOrder), "x");

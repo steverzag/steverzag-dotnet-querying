@@ -6,14 +6,14 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		public PropertySelector LeftExpression { get; init; } = null!;
 		public PropertySelector? RightExpression { get; init; }
 		public ArithmeticOperator Operator { get; set; }
-		public override Type? SelectorType => ArithmeticUtils.DeclaredType(this);
+		public override Type? PartType => ArithmeticUtils.DeclaredType(this);
 
 		public ArithmeticOperationSelector() : base(SelectorDefaults.ArithmeticOperation)
 		{
 			PropertyAccess = (target) => target.CreateArithmeticOperationExpression(this);
 		}
 
-		internal override Type? InitSelectorTypeToApply() => null;
+		internal override Type? InitPartType() => null;
 
 		private protected override string SegmentToString() => ArithmeticOperationFormatter.FormatSegment(this, ChildSelector);
 	}
@@ -23,7 +23,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		public PropertySelector LeftExpression { get; init; } = null!;
 		public PropertySelector? RightExpression { get; init; }
 		public ArithmeticOperator Operator { get; set; }
-		public override Type? SelectorType => ArithmeticUtils.DeclaredType(this);
+		public override Type? PartType => ArithmeticUtils.DeclaredType(this);
 
 		public ArithmeticOperationSelector() : base(SelectorDefaults.ArithmeticOperation)
 		{

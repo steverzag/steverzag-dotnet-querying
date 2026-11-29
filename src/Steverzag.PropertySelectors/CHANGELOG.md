@@ -10,6 +10,14 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+### Breaking
+
+- `SelectorBase.SelectorType` is renamed `PartType`, and `SelectorsMetaDataTree.SelectorType` is renamed `Type`
+  (Shapely Shop finding 16, decision 061). A selector's `SelectorType` was the type of its first part only, while
+  `Type` is the whole chain's, and a tree node's `SelectorType` was the whole path's, so the same name meant two
+  things and was easy to mistake for `Type`. Code that read `selector.SelectorType` to get what a selector produces
+  wanted `selector.Type`; the meaning of `selector.Type` is unchanged.
+
 ### API
 
 - `MemberFilter.Next<T>(prefix)` and `Next(Type, prefix)`: what can be written next in a selector being typed, under

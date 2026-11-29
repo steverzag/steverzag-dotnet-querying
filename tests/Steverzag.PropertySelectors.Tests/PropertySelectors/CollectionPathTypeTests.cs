@@ -80,7 +80,7 @@ public class CollectionPathTypeTests
         PropertySelector nonGeneric = text;
         var parameter = Expression.Parameter(typeof(Root), "r");
 
-        Assert.Equal(expected, generic.SelectorType);
+        Assert.Equal(expected, generic.PartType);
         Assert.Equal(expected, SelectorExpressions.CreateMemberAccess(parameter, generic).Type);
         Assert.Equal(expected, SelectorExpressions.CreateMemberAccess(parameter, nonGeneric).Type);
     }

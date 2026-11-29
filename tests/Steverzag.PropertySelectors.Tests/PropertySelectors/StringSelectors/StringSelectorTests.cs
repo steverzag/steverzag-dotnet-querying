@@ -495,7 +495,7 @@ public class StringSelectorTests
 
         var result = Evaluate<string>(selector, new TestItem());
 
-        Assert.Equal(typeof(string), selector.SelectorType);
+        Assert.Equal(typeof(string), selector.PartType);
         Assert.Equal("hello", result);
     }
 }
