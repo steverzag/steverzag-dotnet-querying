@@ -13,8 +13,9 @@ namespace Steverzag.PropertySelectors.Registration
 	/// <remarks>
 	/// The built-in functions are registered automatically. To add your own, derive from
 	/// <see cref="FunctionPropertySelector{T}"/> and <see cref="FunctionPropertySelector"/>, mark both with
-	/// <see cref="SelectorTokenAttribute"/>, and call <see cref="RegisterAssembly"/> once at startup. Use a vendor-scoped
-	/// token, such as <c>$FN_ACME_DISTANCE</c>, since a duplicate token is rejected.
+	/// <see cref="SelectorTokenAttribute"/>, and call <see cref="RegisterAssembly"/> once at startup; or pass just the
+	/// table of overloads to <see cref="Register(string, IReadOnlyList{FunctionSignature}, FunctionOptions?)"/>. Use a
+	/// vendor-scoped token, such as <c>$FN_ACME_DISTANCE</c>, since a duplicate token is rejected.
 	/// </remarks>
 	public static class SelectorRegistry
 	{
@@ -23,6 +24,8 @@ namespace Steverzag.PropertySelectors.Registration
 		private static readonly ConcurrentDictionary<(Type OpenGenericType, Type ElementType), SelectorFactories> GenericFactoryCache = new();
 		private static readonly ConcurrentDictionary<Type, SelectorFactories> NonGenericFactoryCache = new();
 		private static readonly ConcurrentDictionary<Type, Func<string, PropertySelector>> GenericArgumentParserCache = new();
+		private static readonly ConcurrentDictionary<(string Token, FunctionTable Table, Type? ElementType), SelectorFactories> TableFactoryCache = new();
+		private static readonly ConcurrentDictionary<Type, Func<string, List<PropertySelector>, FunctionTable, PropertySelector>> TableConstructors = new();
 
 		private static readonly Lazy<bool> OwnAssemblyScan = new(() =>
 		{
@@ -63,8 +66,7 @@ namespace Steverzag.PropertySelectors.Registration
 		/// </exception>
 		public static void Register(string token, Type? openGenericSelectorType, Type? nonGenericSelectorType)
 		{
-			if (string.IsNullOrWhiteSpace(token) || !token.StartsWith(SelectorDefaults.FunctionStart))
-				throw new ArgumentException($"Selector tokens must start with '{SelectorDefaults.FunctionStart}'. Token: '{token}'.", nameof(token));
+			ValidateToken(token);
 
 			if (openGenericSelectorType is not null
 				&& (!openGenericSelectorType.IsGenericTypeDefinition || openGenericSelectorType.GetGenericArguments().Length != 1))
@@ -81,9 +83,49 @@ namespace Steverzag.PropertySelectors.Registration
 
 			Entries.AddOrUpdate(token,
 				_ => new SelectorRegistration(openGenericSelectorType, nonGenericSelectorType),
-				(_, existing) => new SelectorRegistration(
-					MergeSlot(token, existing.OpenGenericSelectorType, openGenericSelectorType),
-					MergeSlot(token, existing.NonGenericSelectorType, nonGenericSelectorType)));
+				(_, existing) => existing.Table is not null
+					? throw new InvalidOperationException($"The token '{token}' is already registered from a table of signatures and cannot be re-registered to a selector type.")
+					: new SelectorRegistration(
+						MergeSlot(token, existing.OpenGenericSelectorType, openGenericSelectorType),
+						MergeSlot(token, existing.NonGenericSelectorType, nonGenericSelectorType)));
+		}
+
+		/// <summary>
+		/// Registers a function from its table of overloads alone, without writing selector types. It parses in both the
+		/// generic and the non-generic form.
+		/// </summary>
+		/// <remarks>
+		/// Call it once at startup. Registering the same token again with equal signatures and options does nothing.
+		/// See "Extending: custom functions" in <c>docs/property-selectors.md</c>.
+		/// </remarks>
+		/// <param name="token">The token, such as <c>$FN_ACME_PERCENT</c>. It must start with <see cref="SelectorDefaults.FunctionStart"/>.</param>
+		/// <param name="signatures">The function's overloads. The list is copied.</param>
+		/// <param name="options">How the function treats a piped value, what its arguments are typed against, and its category. Defaults when <see langword="null"/>.</param>
+		/// <exception cref="ArgumentException">The token doesn't start with <see cref="SelectorDefaults.FunctionStart"/>, or there are no signatures.</exception>
+		/// <exception cref="InvalidOperationException">The token is already registered to selector types, or to different signatures or options.</exception>
+		public static void Register(string token, IReadOnlyList<FunctionSignature> signatures, FunctionOptions? options = null)
+		{
+			ValidateToken(token);
+			ArgumentNullException.ThrowIfNull(signatures);
+
+			if (signatures.Count == 0 || signatures.Any(s => s is null))
+				throw new ArgumentException($"A function needs at least one signature, and none may be null. Token: '{token}'.", nameof(signatures));
+
+			var table = new FunctionTable([.. signatures], options ?? new FunctionOptions());
+
+			Entries.AddOrUpdate(token,
+				_ => new SelectorRegistration(null, null, table),
+				(_, existing) => existing.Table is { } current && current.SameAs(table)
+					? existing
+					: throw new InvalidOperationException(existing.Table is null
+						? $"The token '{token}' is already registered to {(existing.NonGenericSelectorType ?? existing.OpenGenericSelectorType)!.FullName} and cannot be re-registered from a table of signatures."
+						: $"The token '{token}' is already registered with different signatures or options."));
+		}
+
+		private static void ValidateToken(string token)
+		{
+			if (string.IsNullOrWhiteSpace(token) || !token.StartsWith(SelectorDefaults.FunctionStart))
+				throw new ArgumentException($"Selector tokens must start with '{SelectorDefaults.FunctionStart}'. Token: '{token}'.", nameof(token));
 		}
 
 		/// <summary>
@@ -111,12 +153,14 @@ namespace Steverzag.PropertySelectors.Registration
 		internal static bool TryResolveGeneric(string selectorPart, Type currentIterationType, Type rootType, string? pipedText, [NotNullWhen(true)] out PropertySelector? selector)
 		{
 			selector = null;
-			if (!TryGetEntry(selectorPart, out var entry) || entry.OpenGenericSelectorType is null)
+			if (!TryGetEntry(selectorPart, out var entry) || entry.Table is null && entry.OpenGenericSelectorType is null)
 				return false;
 
-			var factories = GenericFactoryCache.GetOrAdd(
-				(entry.OpenGenericSelectorType, currentIterationType),
-				static key => BuildFactories(key.OpenGenericType.MakeGenericType(key.ElementType)));
+			var factories = entry.Table is { } table
+				? TableFactories(TokenName(selectorPart), table, currentIterationType)
+				: GenericFactoryCache.GetOrAdd(
+					(entry.OpenGenericSelectorType!, currentIterationType),
+					static key => BuildFactories(key.OpenGenericType.MakeGenericType(key.ElementType)));
 
 			var argumentScopeType = factories.Arguments switch
 			{
@@ -150,10 +194,12 @@ namespace Steverzag.PropertySelectors.Registration
 		internal static bool TryResolveNonGeneric(string selectorPart, string? pipedText, [NotNullWhen(true)] out PropertySelector? selector)
 		{
 			selector = null;
-			if (!TryGetEntry(selectorPart, out var entry) || entry.NonGenericSelectorType is null)
+			if (!TryGetEntry(selectorPart, out var entry) || entry.Table is null && entry.NonGenericSelectorType is null)
 				return false;
 
-			var factories = NonGenericFactoryCache.GetOrAdd(entry.NonGenericSelectorType, static type => BuildFactories(type));
+			var factories = entry.Table is { } table
+				? TableFactories(TokenName(selectorPart), table, null)
+				: NonGenericFactoryCache.GetOrAdd(entry.NonGenericSelectorType!, static type => BuildFactories(type));
 
 			var parameters = ParseParameters(selectorPart, ParseNonGeneric);
 
@@ -208,6 +254,31 @@ namespace Steverzag.PropertySelectors.Registration
 
 			return new SelectorFactories(createParameterless, createWithParameters,
 				attribute?.Piped ?? PipedForm.Target, attribute?.PipedHint, attribute?.Arguments ?? ArgumentScope.Root);
+		}
+
+		private static SelectorFactories TableFactories(string token, FunctionTable table, Type? elementType) =>
+			TableFactoryCache.GetOrAdd((token, table, elementType), static key =>
+			{
+				var (token, table, elementType) = key;
+				var create = elementType is null
+					? (string t, List<PropertySelector> p, FunctionTable f) => new TableFunctionSelector(t, p, f)
+					: TableConstructors.GetOrAdd(elementType, static type => BuildTableConstructor(type));
+				var options = table.Options;
+
+				return new SelectorFactories(() => create(token, [], table), parameters => create(token, parameters, table),
+					options.Piped, options.PipedHint, options.Arguments);
+			});
+
+		private static Func<string, List<PropertySelector>, FunctionTable, PropertySelector> BuildTableConstructor(Type elementType)
+		{
+			var constructor = typeof(TableFunctionSelector<>).MakeGenericType(elementType).GetConstructor(
+				BindingFlags.NonPublic | BindingFlags.Instance, [typeof(string), typeof(List<PropertySelector>), typeof(FunctionTable)])!;
+			var token = Expression.Parameter(typeof(string), "token");
+			var parameters = Expression.Parameter(typeof(List<PropertySelector>), "parameters");
+			var table = Expression.Parameter(typeof(FunctionTable), "table");
+
+			return Expression.Lambda<Func<string, List<PropertySelector>, FunctionTable, PropertySelector>>(
+				Expression.New(constructor, token, parameters, table), token, parameters, table).Compile();
 		}
 
 		private static PropertySelector CreateSelector(string selectorPart, List<PropertySelector> parameters, SelectorFactories factories, bool piped)

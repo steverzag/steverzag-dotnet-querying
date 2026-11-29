@@ -39,6 +39,9 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ### API
 
+- `SelectorRegistry.Register(token, signatures, options)` and `FunctionOptions`: register a custom function from its
+  table of overloads alone, without writing the generic and non-generic selector records (decision 068, Shapely Shop
+  finding 6). It parses in both forms and shows in `FunctionCatalog`. Additive.
 - `SelectorDefaults.DateDiffDays`, `DateDiffHours`, `DateDiffMinutes`, `DateDiffSeconds`, `DateNowOffset` and
   `DateUtcNowOffset`, the new tokens (decision 065). `DateDiffWeeks`, `DateDiffMonths` and `DateDiffYears` (decision 066).
 - Subtracting two dates (`ShippedAt - CreatedAt`) is still rejected, since arithmetic is numeric (decision 027), and the

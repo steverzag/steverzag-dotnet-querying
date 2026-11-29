@@ -1,16 +1,12 @@
-using System.Collections.Concurrent;
 using System.Linq.Expressions;
-using System.Reflection;
 using Steverzag.PropertySelectors.Registration;
 
 namespace Steverzag.PropertySelectors
 {
 	internal sealed record FunctionCall(FunctionSignature? Signature, Type? DeclaredType, Func<Expression?, Expression> PropertyAccess)
 	{
-		private static readonly ConcurrentDictionary<Type, ArgumentScope> Scopes = new();
-
 		internal static FunctionCall Resolve(string token, IReadOnlyList<FunctionSignature> signatures,
-			IReadOnlyList<PropertySelector> arguments, Type? targetType, Type selectorType)
+			IReadOnlyList<PropertySelector> arguments, Type? targetType, ArgumentScope scope)
 		{
 			var argumentTypes = arguments.Select(a => a.Type).ToList();
 			var signature = SignatureResolver.Resolve(token, signatures, arguments, targetType, argumentTypes);
@@ -18,7 +14,6 @@ namespace Steverzag.PropertySelectors
 			if (signature is not null && SignatureResolver.IsFullyKnown(signature, arguments, targetType, argumentTypes))
 				return new(signature, signature.ResultType(targetType, argumentTypes), signature.Bind(arguments));
 
-			var scope = Scopes.GetOrAdd(selectorType, static type => type.GetCustomAttribute<SelectorTokenAttribute>()?.Arguments ?? ArgumentScope.Root);
 			var parsedBinding = signature?.Bind(arguments);
 
 			return new(signature, signature?.ResultType(targetType, argumentTypes), target =>

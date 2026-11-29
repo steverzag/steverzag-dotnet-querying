@@ -1,3 +1,5 @@
+using Steverzag.PropertySelectors.Registration;
+
 namespace Steverzag.PropertySelectors
 {
 	internal interface IPipeableFunctionSelector
@@ -53,12 +55,19 @@ namespace Steverzag.PropertySelectors
 		/// <param name="PlainValue">The function's token, such as <c>$FN_ACME_CLAMP</c>.</param>
 		/// <param name="parameters">The arguments, as parsed.</param>
 		/// <exception cref="SelectorParseException">No overload fits the arguments, or more than one fits equally well.</exception>
-		protected FunctionPropertySelector(string PlainValue, List<PropertySelector>? parameters = null) : base()
+		protected FunctionPropertySelector(string PlainValue, List<PropertySelector>? parameters = null)
+			: this(PlainValue, parameters, null, null)
+		{
+		}
+
+		private protected FunctionPropertySelector(string PlainValue, List<PropertySelector>? parameters,
+			IReadOnlyList<FunctionSignature>? signatures, ArgumentScope? scope) : base()
 		{
 			Parameters = parameters ?? [];
 			this.PlainValue = $"{PlainValue}({string.Join(",", Parameters.Select(p => p.PlainValue))})";
 
-			var call = FunctionCall.Resolve(PlainValue, FunctionSignatures.Of(GetType()), Parameters, typeof(T), GetType());
+			var call = FunctionCall.Resolve(PlainValue, signatures ?? FunctionSignatures.Of(GetType()), Parameters, typeof(T),
+				scope ?? FunctionSignatures.ScopeOf(GetType()));
 			Signature = call.Signature;
 			_declaredType = call.DeclaredType;
 			PropertyAccess = call.PropertyAccess;
@@ -92,12 +101,19 @@ namespace Steverzag.PropertySelectors
 		/// <param name="PlainValue">The function's token, such as <c>$FN_ACME_CLAMP</c>.</param>
 		/// <param name="parameters">The arguments, as parsed.</param>
 		/// <exception cref="SelectorParseException">No overload fits the arguments, or more than one fits equally well.</exception>
-		protected FunctionPropertySelector(string PlainValue, List<PropertySelector>? parameters = null) : base()
+		protected FunctionPropertySelector(string PlainValue, List<PropertySelector>? parameters = null)
+			: this(PlainValue, parameters, null, null)
+		{
+		}
+
+		private protected FunctionPropertySelector(string PlainValue, List<PropertySelector>? parameters,
+			IReadOnlyList<FunctionSignature>? signatures, ArgumentScope? scope) : base()
 		{
 			Parameters = parameters ?? [];
 			this.PlainValue = $"{PlainValue}({string.Join(",", Parameters.Select(p => p.PlainValue))})";
 
-			var call = FunctionCall.Resolve(PlainValue, FunctionSignatures.Of(GetType()), Parameters, null, GetType());
+			var call = FunctionCall.Resolve(PlainValue, signatures ?? FunctionSignatures.Of(GetType()), Parameters, null,
+				scope ?? FunctionSignatures.ScopeOf(GetType()));
 			Signature = call.Signature;
 			_declaredType = call.DeclaredType;
 			PropertyAccess = call.PropertyAccess;

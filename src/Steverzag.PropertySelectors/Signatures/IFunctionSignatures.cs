@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using Steverzag.PropertySelectors.Registration;
 
 namespace Steverzag.PropertySelectors
 {
@@ -16,6 +17,7 @@ namespace Steverzag.PropertySelectors
 	internal static class FunctionSignatures
 	{
 		private static readonly ConcurrentDictionary<Type, IReadOnlyList<FunctionSignature>> Tables = new();
+		private static readonly ConcurrentDictionary<Type, ArgumentScope> Scopes = new();
 
 		private static readonly MethodInfo ReadMethod =
 			typeof(FunctionSignatures).GetMethod(nameof(Read), BindingFlags.NonPublic | BindingFlags.Static)!;
@@ -28,6 +30,9 @@ namespace Steverzag.PropertySelectors
 				? (IReadOnlyList<FunctionSignature>)ReadMethod.MakeGenericMethod(type).Invoke(null, null)!
 				: throw new InvalidOperationException(
 					$"{type.FullName} declares no signatures. A function selector must implement {nameof(IFunctionSignatures)}."));
+
+		internal static ArgumentScope ScopeOf(Type selectorType) =>
+			Scopes.GetOrAdd(selectorType, static type => type.GetCustomAttribute<SelectorTokenAttribute>()?.Arguments ?? ArgumentScope.Root);
 
 		private static IReadOnlyList<FunctionSignature> Read<TSelector>() where TSelector : IFunctionSignatures =>
 			TSelector.Signatures;

@@ -520,25 +520,58 @@ normalized, not echoed:
 
 ## Extending: custom functions
 
-1. Inherit `FunctionPropertySelector<T>` (and the non-generic `FunctionPropertySelector`).
-2. Expose public constructors `()` and `(List<PropertySelector>)`.
-3. Decorate both with `[SelectorToken("$FN_ACME_MYFUNC")]`, using a vendor-scoped name. Set `Category` so UIs can group it.
-4. Declare the overloads in one static table, and implement `IFunctionSignatures` in both records with a static
-   `Signatures` property that returns it (decisions 019 and 034). The registry rejects a function without it.
-5. At startup, call `SelectorRegistry.RegisterAssembly(typeof(MyFunc<>).Assembly)`.
+A function is a table of overloads (decisions 019 and 034) registered under a token. Use a vendor-scoped token such as
+`$FN_ACME_PERCENT`, since a duplicate is rejected. The quickest way is one call at startup (decision 068):
 
 ```csharp
-internal static readonly IReadOnlyList<FunctionSignature> Table =
-[
-    // $FN_ACME_CLAMP(value, max)
-    new([ArgumentConstraint.Numeric, ArgumentConstraint.Numeric],
-        (target, args) => args[0],                          // declared type, from the argument types
-        p => target => Clamp(SelectorExpressions.ResolveArgument(target, p[0]),
-                             SelectorExpressions.ResolveArgument(target, p[1]))),
-    // $FN_ACME_CLAMP(value, min, max)
-    new([ArgumentConstraint.Numeric, ArgumentConstraint.Numeric, ArgumentConstraint.Numeric], …),
-];
+using System.Linq.Expressions;
+using Steverzag.PropertySelectors;
+using Steverzag.PropertySelectors.Registration;
+
+public static class AcmeFunctions
+{
+    public const string Percent = "$FN_ACME_PERCENT";
+
+    // $FN_ACME_PERCENT(Discount, Total), or piped: Discount|$FN_ACME_PERCENT(Total)
+    public static readonly IReadOnlyList<FunctionSignature> PercentTable =
+    [
+        new([ArgumentConstraint.Numeric, ArgumentConstraint.Numeric],
+            // The result type, from the argument types. A type is null while it isn't known yet.
+            (_, args) => args.Any(a => a is not null && Nullable.GetUnderlyingType(a) is not null) ? typeof(double?) : typeof(double),
+            // The arguments, then the target: build the expression.
+            p => target => BuildPercent(SelectorExpressions.ResolveArgument(target, p[0]),
+                                        SelectorExpressions.ResolveArgument(target, p[1]))),
+    ];
+
+    public static void Register() =>
+        SelectorRegistry.Register(Percent, PercentTable,
+            new FunctionOptions { Piped = PipedForm.FirstArgument, Category = FunctionCategory.Math });
+
+    private static Expression BuildPercent(Expression value, Expression total)
+    {
+        var nullable = Nullable.GetUnderlyingType(value.Type) is not null || Nullable.GetUnderlyingType(total.Type) is not null;
+        var type = nullable ? typeof(double?) : typeof(double);
+
+        return Expression.Divide(
+            Expression.Multiply(Expression.Convert(value, type), Expression.Constant(100d, type)),
+            Expression.Convert(total, type));
+    }
+}
 ```
+
+`Register(token, signatures, options)` copies the table and makes the function parse in both the generic and the
+non-generic form. Calling it again with equal signatures and options does nothing; a different table, or a token
+already registered as selector types, throws. `FunctionOptions` holds what the attribute below holds: `Piped`,
+`PipedHint`, `Arguments` and `Category`. The test `TableRegistrationTests` registers this same function.
+
+A function can also be written as selector types, which is how the built-in ones are written:
+
+1. Inherit `FunctionPropertySelector<T>` and the non-generic `FunctionPropertySelector`.
+2. Expose public constructors `()` and `(List<PropertySelector>)`.
+3. Decorate both with `[SelectorToken("$FN_ACME_PERCENT")]`. Set `Category` so UIs can group it.
+4. Implement `IFunctionSignatures` in both records, with a static `Signatures` property that returns the table. The
+   registry rejects a function without it.
+5. At startup, call `SelectorRegistry.RegisterAssembly(typeof(MyFunc<>).Assembly)`.
 
 A signature has:
 - **Parameter constraints:** `Any`, `Numeric`, `Integer`, `String`, `Bool`, `DateLike`, `Collection`, `Of(type)`, and

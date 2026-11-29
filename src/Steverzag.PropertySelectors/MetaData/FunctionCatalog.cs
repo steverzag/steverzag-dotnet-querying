@@ -130,6 +130,13 @@ namespace Steverzag.PropertySelectors.MetaData
 			Descriptors.GetOrAdd((token, registration), static key =>
 			{
 				var (token, registration) = key;
+				if (registration.Table is { } table)
+				{
+					var options = table.Options;
+					return new FunctionDescriptor(token, options.Category, options.Piped, options.PipedHint, options.Arguments,
+						true, true, table.Signatures);
+				}
+
 				var selectorType = registration.NonGenericSelectorType
 					?? registration.OpenGenericSelectorType!.MakeGenericType(typeof(object));
 				var attribute = (registration.NonGenericSelectorType ?? registration.OpenGenericSelectorType)!
