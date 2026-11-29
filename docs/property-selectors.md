@@ -563,6 +563,38 @@ reports. The
 categories are `Aggregation`, `Element`, `Ordering`, `Math`, `String`, `Date` and `Null`, set with
 `[SelectorToken(…, Category = FunctionCategory.Math)]`. A custom function that doesn't set one is `Other`.
 
+### Completing a selector as it's typed
+
+The tree starts at the root and `After` knows only a type, so neither says what follows a function whose result is
+an object (`Reviews|$FN_ELM_FIRST|`). `filter.Next<T>(prefix)` answers that for any text typed so far, under a member
+filter (decision 057). It answers one step: what can be written next.
+
+```csharp
+var next = filter.Next<Product>("Reviews|$FN_ELM_FIRST|St");
+// next.Prefix    "Reviews|$FN_ELM_FIRST"   (parsed under the filter)
+// next.Separator SelectorSeparator.Pipe
+// next.Partial   "St"                      (not used to narrow: match it against Members[i].Name in the UI)
+// next.ChainType ProductReview
+// next.Members   Stars (MemberType int, ChainType int), Customer, CreatedAt, …
+// next.Functions $FN_COALESCE, …           (FunctionMatch, as After returns them)
+
+filter.Next<Product>("Reviews.");  // Stars: MemberType int, ChainType IEnumerable<int>, IsCollection; no functions
+filter.Next<Product>("");          // the root's members
+```
+
+- The text is split at its last `|` or `.` outside parentheses and string literals. After `|` come members and
+  functions, after `.` members only, and with no separator the root's members.
+- The chain's type comes from parsing the prefix, so it's known even when a function's catalog `ResultType` is
+  `null`: after `Deleted|$FN_COALESCE(Created)|` the members of `DateTime` follow.
+- A member is listed only when the prefix with it parses under the filter, so a rule that depends on the source
+  (`MemberContext.Source`) gives the same answer as a request. `Text` is what to write (`@True` for a name that reads as
+  a literal); `MemberType` is the property's own type, `ChainType` the type of the whole chain with it.
+- A prefix that doesn't parse throws `SelectorParseException`; a hidden member in it reads as "not found". Text that
+  ends inside function arguments, a string literal or arithmetic throws `ArgumentException`: completion there isn't
+  supported yet.
+- `filter.Next(Type root, prefix)` is the same for a root known only at run time. `MemberFilter.All.Next<T>` is
+  unfiltered.
+
 ### Member filters
 
 The tree lists everything the grammar can reach. A database can't translate all of it (`DateTime.Ticks`,

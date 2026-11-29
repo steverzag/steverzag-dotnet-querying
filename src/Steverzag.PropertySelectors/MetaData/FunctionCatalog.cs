@@ -47,7 +47,8 @@ namespace Steverzag.PropertySelectors.MetaData
 	/// </summary>
 	/// <remarks>
 	/// Combine it with <see cref="PropertiesExplorer{T}"/>: pick a property from the tree, ask <see cref="After"/> what can
-	/// follow its type, and repeat with the result type.
+	/// follow its type, and repeat with the result type. To complete text as it is typed, including members after a function, use
+	/// <see cref="MemberFilter.Next{T}(string)"/>.
 	/// </remarks>
 	public static class FunctionCatalog
 	{

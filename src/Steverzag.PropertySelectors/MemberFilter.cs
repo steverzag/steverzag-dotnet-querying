@@ -232,6 +232,39 @@ namespace Steverzag.PropertySelectors
 			}
 		}
 
+		/// <summary>
+		/// Answers "what can be written next?" for selector text being typed: the members, and after a <c>|</c> the
+		/// functions, that can follow it, under this filter.
+		/// </summary>
+		/// <remarks>
+		/// The text is split at its last <c>|</c> or <c>.</c> outside parentheses. The part before it is parsed as
+		/// <see cref="Parse{T}(string)"/> would, and its built type decides what follows; the part after it is returned as
+		/// <see cref="SelectorContinuations.Partial"/> without narrowing the lists. A member is listed only when the prefix
+		/// with that member parses under this filter. Use <see cref="All"/> for the unfiltered answer.
+		/// </remarks>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <param name="prefix">The text typed so far, such as <c>Reviews|$FN_ELM_FIRST|</c>.</param>
+		/// <returns>What can follow the prefix.</returns>
+		/// <exception cref="SelectorParseException">The part before the last separator isn't a valid selector under this filter.</exception>
+		/// <exception cref="ArgumentException">
+		/// The text ends inside function arguments, a string literal or arithmetic, which completion doesn't cover yet.
+		/// </exception>
+		/// <example>
+		/// <code>
+		/// var next = filter.Next&lt;Product&gt;("Reviews|$FN_ELM_FIRST|");
+		/// // next.ChainType is ProductReview; next.Members has Stars, Customer, …; next.Functions has $FN_COALESCE.
+		/// </code>
+		/// </example>
+		public SelectorContinuations Next<T>(string prefix) => SelectorCompletion.NextOf<T>(this, prefix);
+
+		/// <summary>The non-generic form of <see cref="Next{T}(string)"/>, for a root type known only at run time.</summary>
+		/// <param name="root">The type the selector starts from.</param>
+		/// <param name="prefix">The text typed so far.</param>
+		/// <returns>What can follow the prefix.</returns>
+		/// <exception cref="SelectorParseException">The part before the last separator isn't a valid selector under this filter.</exception>
+		/// <exception cref="ArgumentException">The text ends where completion isn't supported yet.</exception>
+		public SelectorContinuations Next(Type root, string prefix) => SelectorCompletion.Next(this, root, prefix);
+
 		internal static bool IsActive => _active is not null;
 
 		internal static void PipeFrom(PropertySelector? previous)

@@ -9,7 +9,8 @@ namespace Steverzag.PropertySelectors.MetaData
 	/// <remarks>
 	/// The tree follows the parser's rules: under a collection it lists the element's properties, under a nullable value
 	/// the underlying type's, and it leaves out indexers and fields. A type already on the way down from the root ends as a
-	/// leaf. For the functions that can follow a node, see <see cref="FunctionCatalog.After"/>.
+	/// leaf. For the functions that can follow a node, see <see cref="FunctionCatalog.After"/>; for one step at a time from any
+	/// selector text, see <see cref="MemberFilter.Next{T}(string)"/>.
 	/// </remarks>
 	/// <typeparam name="T">The root type.</typeparam>
 	public sealed class PropertiesExplorer<T> where T : class

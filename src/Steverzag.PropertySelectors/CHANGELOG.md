@@ -8,6 +8,16 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
+## [Unreleased]
+
+### API
+
+- `MemberFilter.Next<T>(prefix)` and `Next(Type, prefix)`: what can be written next in a selector being typed, under
+  the filter. It lists the members (with `MemberType` and the whole chain's `ChainType`) and, after a `|`, the
+  functions that follow, including members after a function that returns an object (`Reviews|$FN_ELM_FIRST|`).
+  New types `SelectorContinuations`, `MemberContinuation` and `SelectorSeparator` (decision 057, Shapely Shop
+  finding 18).
+
 ## [0.1.0-preview] - 2026-11-27
 
 First preview. Targets `net9.0`, which is out of support; the targets move to every supported .NET at 1.0
