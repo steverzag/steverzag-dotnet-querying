@@ -236,6 +236,25 @@ written: "$FN_AGGR_AVG must be applied to a collection of numbers, not a List<Ti
 `List<TimeSpan?>` for a nullable element). It's a `SelectorParseException` in both forms: when parsed in the generic
 form, and when built in the non-generic form.
 
+**An aggregate of a per-element value (decision 063).** `AGGR_SUM`, `AGGR_AVG`, `AGGR_MIN` and `AGGR_MAX` also take one
+argument, computed on each element and then aggregated, so the value doesn't have to be a property:
+
+```text
+Lines|$FN_AGGR_SUM(Quantity * UnitPrice)                 an order's total
+Lines|$FN_AGGR_MAX(UnitPrice * 1.21)                     its most expensive line, with tax
+Shipments|$FN_AGGR_AVG(Weight|$FN_MATH_CEILING)          a function per element
+$FN_AGGR_SUM(Quantity * UnitPrice)|$FN_MATH_ROUND(2)     on a group of lines (QueryShaper's ApplySelect)
+```
+
+The argument is read on the element, like an ordering key, and the target can be any collection. It builds
+`Lines.Select(x => x.Quantity * x.UnitPrice).Sum()`, which EF Core translates to one SQL aggregate (checked on SQLite,
+SQL Server and PostgreSQL). The result type follows the table above with the argument's type in place of the element
+type: `Sum` of an `int` expression is an `int`, `Avg` of one a `double?`, and `MIN`/`MAX` lift it to nullable, so an empty
+collection still sums to 0 and gives `null` otherwise. `AGGR_SUM` and `AGGR_AVG` need the argument to be an `int`,
+`long`, `float`, `double` or `decimal` (or nullable), the types `Enumerable.Sum` takes; a `short` property can be
+widened with arithmetic (`Stock * 1`). `AGGR_MIN` and `AGGR_MAX` take any value. Without an argument the four functions
+are unchanged, and `AGGR_COUNT` takes none (a "count where" is a different function).
+
 **Math result types.** `ROUND`, `CEILING`, `FLOOR` and `TRUNCATE` use the `Math` overload for the operand type when
 there is one, and `double` otherwise (`CEILING` on an `int` → `double`). **On a `decimal` they are exact** and return
 `decimal` (decision 024): `Price|$FN_MATH_ROUND(3)` on `0.5015m` is `0.502m`. The other math functions return
@@ -274,8 +293,9 @@ also has a `PartType`: the type that part alone declares. In `Phones|$FN_AGGR_CO
 its scope type:
 - **The scope root** for almost every function. In `PropertySelector<Order>`, the `Views` in `Quantity|$FN_MATH_MAX(Views)` is read on
   `Order`, the same place it is resolved when the expression is built.
-- **The element of the target** for the ordering functions. In `Lines|$FN_ORDER_ASC(Weight)`, `Weight` is read on a
-  line. Functions nested inside that argument resolve against the line too.
+- **The element of the target** for the ordering functions and for `AGGR_SUM`, `AGGR_AVG`, `AGGR_MIN` and `AGGR_MAX`
+  with an argument. In `Lines|$FN_ORDER_ASC(Weight)` and `Lines|$FN_AGGR_SUM(Quantity * UnitPrice)`, the argument is
+  read on a line. Functions nested inside that argument resolve against the line too.
 
 So an unknown property inside an argument fails **when the selector is parsed** in the generic form ("Property
 'Missing' was not found on type 'Order'"). In the non-generic form it still fails when the expression is built.

@@ -163,10 +163,10 @@ public class SelectorRegistryDispatchTests
     [Fact]
     public void ImplicitOperator_FunctionWithUnsupportedParameterCount_ThrowsSelectorParseException()
     {
-        // Aggregation selectors only define a parameterless constructor.
+        // COUNT takes no arguments.
 
         // Act & Assert
-        Assert.Throws<SelectorParseException>(() => (PropertySelector)(SelectorDefaults.SumAggregateFunction + "(Id)"));
+        Assert.Throws<SelectorParseException>(() => (PropertySelector)(SelectorDefaults.CountAggregateFunction + "(Id)"));
     }
 
     [Fact]

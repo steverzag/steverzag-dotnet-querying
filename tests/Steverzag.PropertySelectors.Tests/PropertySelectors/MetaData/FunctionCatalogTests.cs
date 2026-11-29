@@ -169,13 +169,17 @@ public class FunctionCatalogTests
     }
 
     [Fact]
-    public void After_ACollectionOfStrings_LeavesOutTheNumericAggregates()
+    public void After_ACollectionOfStrings_OffersTheNumericAggregatesOnlyWithAnArgument()
     {
-        var tokens = TokensAfter(typeof(List<string>));
+        var matches = FunctionCatalog.After(typeof(List<string>));
 
-        Assert.Contains("$FN_AGGR_MAX", tokens);
-        Assert.DoesNotContain("$FN_AGGR_SUM", tokens);
-        Assert.DoesNotContain("$FN_AGGR_AVG", tokens);
+        Assert.Contains(matches, m => m.Function.Token == "$FN_AGGR_MAX" && m.Parameters.Count == 0);
+        foreach (var token in new[] { "$FN_AGGR_SUM", "$FN_AGGR_AVG" })
+        {
+            var match = Assert.Single(matches, m => m.Function.Token == token);
+            Assert.Equal("an int, long, float, double or decimal", Assert.Single(match.Parameters).Description);
+            Assert.Null(match.ResultType);
+        }
     }
 
     [Fact]

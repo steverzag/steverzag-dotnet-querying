@@ -57,31 +57,53 @@ namespace Steverzag.PropertySelectors.AggregationSelectors
 		internal static MethodCallExpression CreateAggregateSumFunction(this Expression target)
 			=> CallAggregate(target, nameof(Enumerable.Sum));
 
+		internal static MethodCallExpression CreateAggregateSumFunction(this Expression target, PropertySelector value)
+			=> CallAggregate(target, nameof(Enumerable.Sum), value: value);
+
 		internal static MethodCallExpression CreateAggregateMinFunction(this Expression target)
 			=> CallAggregate(target, nameof(Enumerable.Min), liftToNullable: true);
+
+		internal static MethodCallExpression CreateAggregateMinFunction(this Expression target, PropertySelector value)
+			=> CallAggregate(target, nameof(Enumerable.Min), liftToNullable: true, value: value);
 
 		internal static MethodCallExpression CreateAggregateMaxFunction(this Expression target)
 			=> CallAggregate(target, nameof(Enumerable.Max), liftToNullable: true);
 
+		internal static MethodCallExpression CreateAggregateMaxFunction(this Expression target, PropertySelector value)
+			=> CallAggregate(target, nameof(Enumerable.Max), liftToNullable: true, value: value);
+
 		internal static MethodCallExpression CreateAggregateAvgFunction(this Expression target)
 			=> CallAggregate(target, nameof(Enumerable.Average), liftToNullable: true);
 
-		private static MethodCallExpression CallAggregate(Expression target, string methodName, bool liftToNullable = false)
+		internal static MethodCallExpression CreateAggregateAvgFunction(this Expression target, PropertySelector value)
+			=> CallAggregate(target, nameof(Enumerable.Average), liftToNullable: true, value: value);
+
+		internal static ArgumentConstraint SummableValue { get; } = ArgumentConstraint.Family(
+			"an int, long, float, double or decimal",
+			type => type == typeof(int) || type == typeof(long) || type == typeof(float) || type == typeof(double) || type == typeof(decimal));
+
+		private static MethodCallExpression CallAggregate(Expression target, string methodName, bool liftToNullable = false, PropertySelector? value = null)
 		{
 			if (!SelectorExpressions.TryGetEnumerableElementType(target.Type, out var elementType) || elementType is null)
 			{
 				throw new InvalidOperationException("Target is not an enumerable type.");
 			}
 
-			var lifted = liftToNullable ? LiftedElementType(elementType) : elementType;
-			if (lifted != elementType)
+			var item = Expression.Parameter(elementType, "x");
+			Expression body = value is null ? item : SelectorExpressions.CreateMemberAccess(item, value);
+			var valueType = body.Type;
+			var lifted = liftToNullable ? LiftedElementType(valueType) : valueType;
+
+			if (value is not null || lifted != elementType)
 			{
-				var item = Expression.Parameter(elementType, "x");
-				var lift = Expression.Lambda(Expression.Convert(item, lifted), item);
-				target = Expression.Call(MethodInfos.SelectMethodInfo.MakeGenericMethod(elementType, lifted), target, lift);
+				if (lifted != valueType)
+				{
+					body = Expression.Convert(body, lifted);
+				}
+				target = Expression.Call(MethodInfos.SelectMethodInfo.MakeGenericMethod(elementType, lifted), target, Expression.Lambda(body, item));
 			}
 
-			return Expression.Call(GetAggregateMethod(methodName, lifted, elementType), target);
+			return Expression.Call(GetAggregateMethod(methodName, lifted, valueType), target);
 		}
 
 		internal static Type LiftedElementType(Type elementType)

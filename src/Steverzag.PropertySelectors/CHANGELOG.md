@@ -18,6 +18,16 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   things and was easy to mistake for `Type`. Code that read `selector.SelectorType` to get what a selector produces
   wanted `selector.Type`; the meaning of `selector.Type` is unchanged.
 
+### Grammar
+
+- `$FN_AGGR_SUM`, `$FN_AGGR_AVG`, `$FN_AGGR_MIN` and `$FN_AGGR_MAX` take an optional argument computed on each element
+  of the collection, then aggregated: `Lines|$FN_AGGR_SUM(Quantity * UnitPrice)`, or
+  `$FN_AGGR_SUM(Quantity * UnitPrice)` on a group. The argument is read on the element, like an ordering key
+  (`ArgumentScope.TargetElement`). It translates to one SQL aggregate on SQLite, SQL Server and PostgreSQL. Additive:
+  that text was rejected before, and the forms without an argument are unchanged (decision 063, Shapely Shop
+  finding 11). `FunctionCatalog.After` now also lists `AGGR_SUM` and `AGGR_AVG` with an argument after a collection of
+  non-numbers (`List<string>`), since the argument can be numeric.
+
 ### API
 
 - `MemberFilter.Next<T>(prefix)` and `Next(Type, prefix)`: what can be written next in a selector being typed, under
