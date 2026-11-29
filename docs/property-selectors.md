@@ -209,13 +209,58 @@ All tokens are constants on `SelectorDefaults`. Prefer those constants to string
 | Ordering | `ORDER_ASC`, `ORDER_DESC`, `THEN_ORDER_ASC`, `THEN_ORDER_DESC` |
 | Math | `MATH_CEILING`, `FLOOR`, `ROUND`, `TRUNCATE`, `SIGN`, `POW`, `SQRT`, `EXP`, `LOG`, `LOG10`, `SIN`, `COS`, `TAN`, `ASIN`, `ACOS`, `ATAN`, `ATAN2`, `MAX`, `MIN` |
 | String | `STR_LENGTH`, `TOUPPER`, `TOLOWER`, `TRIM`, `TRIMSTART`, `TRIMEND`, `SUBSTRING`, `INDEXOF`, `REPLACE`, `CONTAINS`, `STARTSWITH`, `ENDSWITH`, `CONCAT`, `JOIN`, `COMPARE`, `ISNULLOREMPTY`, `ISNULLORWHITESPACE` |
-| Date | `DT_DATETIME`, `DATEONLY`, `TIMEONLY` (literals), `DT_ADDYEARS`, `ADDMONTHS`, `ADDDAYS`, `ADDHOURS`, `ADDMINUTES`, `ADDSECONDS`, `ADDMILLISECONDS`, `NOW`, `UTCNOW`, `TODAY`. The family is meant to grow (decision 017.9; roadmap). |
+| Date | `DT_DATETIME`, `DATEONLY`, `TIMEONLY` (literals), `DT_ADDYEARS`, `ADDMONTHS`, `ADDDAYS`, `ADDHOURS`, `ADDMINUTES`, `ADDSECONDS`, `ADDMILLISECONDS`, `DT_DIFFYEARS`, `DIFFMONTHS`, `DIFFWEEKS`, `DIFFDAYS`, `DIFFHOURS`, `DIFFMINUTES`, `DIFFSECONDS`, `NOW`, `UTCNOW`, `NOWOFFSET`, `UTCNOWOFFSET`, `TODAY`. The family is meant to grow (decision 017.9; roadmap). |
 | Null handling | `COALESCE` |
 
 Each `DT_ADD*` accepts only the date types that have that method: `ADDYEARS`, `ADDMONTHS` and `ADDDAYS` take `DateTime`,
 `DateTimeOffset` and `DateOnly`; `ADDHOURS` and `ADDMINUTES` take `DateTime`, `DateTimeOffset` and `TimeOnly`;
 `ADDSECONDS` and `ADDMILLISECONDS` take `DateTime` and `DateTimeOffset`. `THEN_ORDER_*` needs an ordered collection, so
 it follows `ORDER_ASC` or `ORDER_DESC`. Both are checked when the selector is parsed (decision 035).
+
+**Date differences** (decision 065). `DT_DIFFDAYS`, `DT_DIFFHOURS`, `DT_DIFFMINUTES` and `DT_DIFFSECONDS` give the
+time elapsed from a start to an end, as a `double`, fractions included: `ShippedAt|$FN_DT_DIFFDAYS(CreatedAt)` is
+`(ShippedAt - CreatedAt).TotalDays`, the same as `$FN_DT_DIFFDAYS(ShippedAt, CreatedAt)`, and is negative when the
+end comes first. Both sides must be the same type: two `DateTime`, two `DateTimeOffset` (compared as instants,
+whatever their offsets) or two `DateOnly` (whole days, through `DayNumber`). `TimeOnly` isn't accepted, since a time
+of day has no direction across midnight. If either side is nullable the result is `double?`, `null` when either is.
+Arithmetic stays numeric (decision 027), so `ShippedAt - CreatedAt` is rejected with a pointer to these functions.
+For an age, start from now: `$FN_DT_UTCNOW|$FN_DT_DIFFDAYS(CreatedAt)` on a `DateTime`, and
+`$FN_DT_UTCNOWOFFSET|$FN_DT_DIFFDAYS(CreatedAt)` on a `DateTimeOffset`. `NOWOFFSET` and `UTCNOWOFFSET` are
+`DateTimeOffset.Now` and `DateTimeOffset.UtcNow`.
+
+```csharp
+PropertySelector<Shipment> transit = "DeliveredAt|$FN_DT_DIFFHOURS(ShippedAt)";   // double? if DeliveredAt is nullable
+PropertySelector<Order> age = "$FN_DT_UTCNOWOFFSET|$FN_DT_DIFFDAYS(CreatedAt)";   // CreatedAt is a DateTimeOffset
+```
+
+`DT_DIFFWEEKS` is the same, divided by 7.
+
+**Complete months and years** (decision 066). `DT_DIFFMONTHS` and `DT_DIFFYEARS` count whole units, as an `int`
+(`int?` with a nullable side): the calendar months from start to end, less one while the end's day of the month and
+time of day haven't reached the start's. Years are complete months / 12. So an age or a tenure reads as people
+expect, and a negative span counts toward zero:
+
+| Start → end | `DIFFMONTHS` | `DIFFYEARS` |
+|---|---|---|
+| 2025-01-15 10:00 → 2025-03-15 10:00 | 2 | 0 |
+| 2025-01-15 10:00 → 2025-03-15 09:59 | 1 | 0 |
+| 2025-01-31 → 2025-02-28 (day 31 not reached) | 0 | 0 |
+| 2000-06-10 → 2026-06-09 / 2026-06-10 | 311 / 312 | 25 / 26 |
+| 2024-02-29 → 2025-02-28 / 2025-03-01 | 11 / 12 | 0 / 1 |
+| 2025-03-15 10:00 → 2025-01-15 10:00 | -2 | 0 |
+
+A Feb 29 start completes its year on Mar 1 in a non-leap year, as PostgreSQL's `age()` does; .NET's `AddYears` would
+land on Feb 28. A `DateOnly` has no time of day, so only the day counts. A `DateTimeOffset` is read in UTC, so two
+values in different offsets are compared on one calendar.
+
+```csharp
+PropertySelector<Customer> age = "$FN_DT_TODAY|$FN_DT_DIFFYEARS(BirthDate)";        // BirthDate is a DateTime
+PropertySelector<Subscription> tenure = "$FN_DT_UTCNOWOFFSET|$FN_DT_DIFFMONTHS(StartedAt)";
+```
+
+Only PostgreSQL translates a date subtraction. SQL Server and SQLite need `UseDateDifferenceTranslation()` from the
+EF add-on. Even with it, SQLite has no difference of any unit on a `DateTimeOffset`, and only months and years on a
+`DateOnly`. Complete months and years are built from date parts, so on a `DateOnly` they need no fallback anywhere. See `query-shaper.md` → "Date differences per provider".
 
 **Aggregate result types** follow `Enumerable`'s overload for the element type, and the selector's `Type` matches
 the expression it builds. `AGGR_MIN`, `AGGR_MAX` and `AGGR_AVG` first lift a non-nullable value element to its

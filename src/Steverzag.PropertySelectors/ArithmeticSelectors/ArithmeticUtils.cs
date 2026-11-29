@@ -88,13 +88,24 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			return null;
 		}
 
-		internal static string NonNumericDetail(ArithmeticOperator op, PropertySelector operand, Type type)
+		internal static string NonNumericDetail(ArithmeticOperator op, PropertySelector operand, Type type, PropertySelector left, Type? leftType, PropertySelector? right, Type? rightType)
 		{
 			var typeName = MetaData.TypeDisplay.Name(type);
 
-			return op == ArithmeticOperator.Negation
-				? $"'-' needs a numeric operand: '{operand}' is {typeName}."
-				: $"'{ArithmeticOperationFormatter.Symbol(op)}' needs numeric operands: '{operand}' is {typeName}.";
+			if (op == ArithmeticOperator.Negation)
+				return $"'-' needs a numeric operand: '{operand}' is {typeName}.";
+
+			var detail = $"'{ArithmeticOperationFormatter.Symbol(op)}' needs numeric operands: '{operand}' is {typeName}.";
+			if (op == ArithmeticOperator.Subtraction && right is not null && IsDateDifferenceType(leftType) && IsDateDifferenceType(rightType))
+				detail += $" For the time between two dates, use '{SelectorDefaults.DateDiffDays}({left}, {right})' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).";
+
+			return detail;
+		}
+
+		private static bool IsDateDifferenceType(Type? type)
+		{
+			var underlying = type is null ? null : Nullable.GetUnderlyingType(type) ?? type;
+			return underlying == typeof(DateTime) || underlying == typeof(DateTimeOffset) || underlying == typeof(DateOnly);
 		}
 
 		internal static void RequireNumericOperands(IArithmeticOperationSelector operation, Expression left, Expression? right)
@@ -103,7 +114,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				return;
 
 			throw new SelectorParseException(
-				NonNumericDetail(operation.Operator, bad.Operand, bad.Type),
+				NonNumericDetail(operation.Operator, bad.Operand, bad.Type, operation.LeftExpression, left.Type, operation.RightExpression, right?.Type),
 				ArithmeticOperationFormatter.Format(operation),
 				ArithmeticOperationFormatter.OperatorPosition(operation),
 				operation.Operator == ArithmeticOperator.Negation ? "-" : ArithmeticOperationFormatter.Symbol(operation.Operator).ToString());

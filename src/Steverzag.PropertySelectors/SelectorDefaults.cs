@@ -152,6 +152,31 @@ namespace Steverzag.PropertySelectors
 		public const string DateNow = FunctionStart + "DT_NOW";
 		/// <summary><c>$FN_DT_UTCNOW</c>: the current UTC date and time. It takes no piped value.</summary>
 		public const string DateUtcNow = FunctionStart + "DT_UTCNOW";
+		/// <summary><c>$FN_DT_NOWOFFSET</c>: the current local date and time as a <see cref="DateTimeOffset"/>. It takes no piped value.</summary>
+		public const string DateNowOffset = FunctionStart + "DT_NOWOFFSET";
+		/// <summary><c>$FN_DT_UTCNOWOFFSET</c>: the current UTC date and time as a <see cref="DateTimeOffset"/>. It takes no piped value.</summary>
+		public const string DateUtcNowOffset = FunctionStart + "DT_UTCNOWOFFSET";
+		/// <summary>
+		/// <c>$FN_DT_DIFFDAYS</c>: the days elapsed from a start to an end, as a <see cref="double"/> (<c>End|$FN_DT_DIFFDAYS(Start)</c>).
+		/// Takes two <see cref="DateTime"/>, <see cref="DateTimeOffset"/> or <see cref="DateOnly"/> values of the same type.
+		/// </summary>
+		public const string DateDiffDays = FunctionStart + "DT_DIFFDAYS";
+		/// <summary><c>$FN_DT_DIFFHOURS</c>: the hours elapsed from a start to an end, as a <see cref="double"/>. Takes the same types as <see cref="DateDiffDays"/>.</summary>
+		public const string DateDiffHours = FunctionStart + "DT_DIFFHOURS";
+		/// <summary><c>$FN_DT_DIFFMINUTES</c>: the minutes elapsed from a start to an end, as a <see cref="double"/>. Takes the same types as <see cref="DateDiffDays"/>.</summary>
+		public const string DateDiffMinutes = FunctionStart + "DT_DIFFMINUTES";
+		/// <summary><c>$FN_DT_DIFFSECONDS</c>: the seconds elapsed from a start to an end, as a <see cref="double"/>. Takes the same types as <see cref="DateDiffDays"/>.</summary>
+		public const string DateDiffSeconds = FunctionStart + "DT_DIFFSECONDS";
+		/// <summary><c>$FN_DT_DIFFWEEKS</c>: the weeks elapsed from a start to an end, as a <see cref="double"/> (days / 7). Takes the same types as <see cref="DateDiffDays"/>.</summary>
+		public const string DateDiffWeeks = FunctionStart + "DT_DIFFWEEKS";
+		/// <summary>
+		/// <c>$FN_DT_DIFFMONTHS</c>: the complete months from a start to an end, as an <see cref="int"/>: a month counts once the
+		/// end's day of the month and time of day have reached the start's (a <see cref="DateTimeOffset"/> is read in UTC).
+		/// Takes the same types as <see cref="DateDiffDays"/>.
+		/// </summary>
+		public const string DateDiffMonths = FunctionStart + "DT_DIFFMONTHS";
+		/// <summary><c>$FN_DT_DIFFYEARS</c>: the complete years from a start to an end, as an <see cref="int"/> (complete months / 12), such as an age. Takes the same types as <see cref="DateDiffDays"/>.</summary>
+		public const string DateDiffYears = FunctionStart + "DT_DIFFYEARS";
 		/// <summary><c>$FN_DT_TODAY</c>: the current local date, at midnight. It takes no piped value.</summary>
 		public const string DateToday = FunctionStart + "DT_TODAY";
 		/// <summary><c>$FN_DT_DATETIME</c>: a <see cref="DateTime"/> literal from a quoted string, read in the invariant culture, such as <c>"2024-01-31T08:30:00Z"</c>.</summary>

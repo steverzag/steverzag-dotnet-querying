@@ -20,7 +20,16 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ### Grammar
 
-- `$FN_AGGR_SUM`, `$FN_AGGR_AVG`, `$FN_AGGR_MIN` and `$FN_AGGR_MAX` take an optional argument computed on each element
+- Date differences: `$FN_DT_DIFFDAYS`, `$FN_DT_DIFFHOURS`, `$FN_DT_DIFFMINUTES` and `$FN_DT_DIFFSECONDS` give the time
+  elapsed from a start to an end as a `double` (`ShippedAt|$FN_DT_DIFFDAYS(CreatedAt)`, or
+  `$FN_DT_DIFFDAYS(ShippedAt, CreatedAt)`), on two `DateTime`, two `DateTimeOffset` or two `DateOnly` values; `double?`
+  if either side is nullable. And `$FN_DT_NOWOFFSET` / `$FN_DT_UTCNOWOFFSET`, the current time as a `DateTimeOffset`.
+  Additive: the tokens were unknown before (decision 065, Shapely Shop finding 6). Only PostgreSQL translates a date
+  subtraction; SQL Server and SQLite need the EF add-on's `UseDateDifferenceTranslation()`.
+- `$FN_DT_DIFFWEEKS` (days / 7, a `double`), and `$FN_DT_DIFFMONTHS` and `$FN_DT_DIFFYEARS`: complete months and years as an
+  `int`, counted once the end's day of the month and time of day reach the start's (an age: 2000-06-10 to 2026-06-09
+  is 25 years), on the same three types, with a `DateTimeOffset` read in UTC. Built from date parts, so on PostgreSQL,
+  and on a `DateOnly` everywhere, they need no fallback. Additive (decision 066).- `$FN_AGGR_SUM`, `$FN_AGGR_AVG`, `$FN_AGGR_MIN` and `$FN_AGGR_MAX` take an optional argument computed on each element
   of the collection, then aggregated: `Lines|$FN_AGGR_SUM(Quantity * UnitPrice)`, or
   `$FN_AGGR_SUM(Quantity * UnitPrice)` on a group. The argument is read on the element, like an ordering key
   (`ArgumentScope.TargetElement`). It translates to one SQL aggregate on SQLite, SQL Server and PostgreSQL. Additive:
@@ -30,6 +39,11 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ### API
 
+- `SelectorDefaults.DateDiffDays`, `DateDiffHours`, `DateDiffMinutes`, `DateDiffSeconds`, `DateNowOffset` and
+  `DateUtcNowOffset`, the new tokens (decision 065). `DateDiffWeeks`, `DateDiffMonths` and `DateDiffYears` (decision 066).
+- Subtracting two dates (`ShippedAt - CreatedAt`) is still rejected, since arithmetic is numeric (decision 027), and the
+  message now names the function to use: "… For the time between two dates, use '$FN_DT_DIFFDAYS(ShippedAt,
+  CreatedAt)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS)."
 - `MemberFilter.Next<T>(prefix)` and `Next(Type, prefix)`: what can be written next in a selector being typed, under
   the filter. It lists the members (with `MemberType` and the whole chain's `ChainType`) and, after a `|`, the
   functions that follow, including members after a function that returns an object (`Reviews|$FN_ELM_FIRST|`).
