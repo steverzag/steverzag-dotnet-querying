@@ -21,7 +21,14 @@ namespace Steverzag.PropertySelectors.MetaData
 		ArgumentScope Arguments,
 		bool HasGenericForm,
 		bool HasNonGenericForm,
-		IReadOnlyList<FunctionSignature> Signatures);
+		IReadOnlyList<FunctionSignature> Signatures)
+	{
+		/// <summary>
+		/// Whether the function deals with a null piped value itself. When it doesn't, a null piped value gives null and a
+		/// value result type is made nullable, as <see cref="FunctionCatalog.After"/> reports.
+		/// </summary>
+		public bool HandlesNull { get; init; }
+	}
 
 	/// <summary>One overload of a function that accepts a piped value of a given type, as <see cref="FunctionCatalog.After"/> returns it.</summary>
 	/// <param name="Function">The function.</param>
@@ -95,6 +102,10 @@ namespace Steverzag.PropertySelectors.MetaData
 
 		private static FunctionMatch? Match(FunctionDescriptor function, FunctionSignature signature, Type pipedType)
 		{
+			var liftsNull = !function.HandlesNull && NullPropagation.Propagates(pipedType, mayBeNull: false);
+			if (liftsNull)
+				pipedType = NullPropagation.Unwrap(pipedType);
+
 			if (function.Piped == PipedForm.Rejected || !signature.Target.Accepts(pipedType))
 				return null;
 
@@ -117,6 +128,8 @@ namespace Steverzag.PropertySelectors.MetaData
 			try
 			{
 				resultType = signature.ResultType(pipedType, argumentTypes);
+				if (liftsNull && resultType is { IsValueType: true })
+					resultType = SelectorExpressions.LiftToNullable(resultType);
 			}
 			catch (Exception e) when (e is ArgumentException or InvalidOperationException or NotSupportedException)
 			{
@@ -134,7 +147,7 @@ namespace Steverzag.PropertySelectors.MetaData
 				{
 					var options = table.Options;
 					return new FunctionDescriptor(token, options.Category, options.Piped, options.PipedHint, options.Arguments,
-						true, true, table.Signatures);
+						true, true, table.Signatures) { HandlesNull = options.HandlesNull };
 				}
 
 				var selectorType = registration.NonGenericSelectorType
@@ -150,7 +163,7 @@ namespace Steverzag.PropertySelectors.MetaData
 					attribute?.Arguments ?? ArgumentScope.Root,
 					registration.OpenGenericSelectorType is not null,
 					registration.NonGenericSelectorType is not null,
-					FunctionSignatures.Of(selectorType));
+					FunctionSignatures.Of(selectorType)) { HandlesNull = attribute?.HandlesNull ?? false };
 			});
 	}
 }

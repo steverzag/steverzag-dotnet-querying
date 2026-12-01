@@ -28,8 +28,9 @@ Expression body = avgId.PropertyAccess(parameter);
 
 ## Grammar
 
-This section is the specification of the selector language, **grammar 0.2**, shipped with PropertySelectors
-`0.2.0-preview`. What it promises across versions is set by decision 032: for any selector that parses, whether it
+This section is the specification of the selector language, **grammar 0.3**, for the next PropertySelectors release
+(grammar 0.2 shipped with `0.2.0-preview`; 0.3 changes declared and built types through
+[null propagation](#null-propagation)). What it promises across versions is set by decision 032: for any selector that parses, whether it
 parses, its value, its declared and built types, its `ToString()` round trip and the type and position of its errors
 are contract; new functions and new meanings for text that's rejected today are additive. Both forms (generic and
 non-generic) follow the same grammar.
@@ -138,7 +139,7 @@ A path is checked when the selector is parsed, in both forms, before any propert
 
 | Construct | Form | Example |
 |---|---|---|
-| Property path | `Name(.Name)*`. Any public instance property works, including properties of value types, so date parts are plain paths. Fields are not members, in either form, so a `ValueTuple`'s `Item1` or a struct's public field can't be selected. On a nullable struct, a member that `Nullable<T>` doesn't have is read from `T` and the result is lifted to nullable: `Deleted.Year` is `int?`, and it's null when `Deleted` is (it builds `x.Deleted == null ? null : (int?)x.Deleted.Value.Year`). `Value` and `HasValue` keep their usual meaning. | `Address.City`, `Created.Year`, `Deleted.Year` |
+| Property path | `Name(.Name)*`. Any public instance property works, including properties of value types, so date parts are plain paths. Fields are not members, in either form, so a `ValueTuple`'s `Item1` or a struct's public field can't be selected. On a nullable struct, a member that `Nullable<T>` doesn't have is read from `T` and the result is lifted to nullable: `Deleted.Year` is `int?`, and it's null when `Deleted` is (it builds `x.Deleted == null ? null : (int?)x.Deleted.Value.Year`). `Value` and `HasValue` keep their usual meaning. Through a nullable navigation (`Category? Parent`), a value is lifted the same way: `Category.Parent.Id` is `int?` (see [Null propagation](#null-propagation)). | `Address.City`, `Created.Year`, `Deleted.Year` |
 | Pipe / chain | `part\|part\|…`. A pipe separates two selectors. Each part applies to the previous result: it's resolved against the piped value's type exactly as if that type were the root. A property after a function goes after a pipe, because `.` is only for navigation inside a path. See [Dot and pipe](#dot-and-pipe). | `Phones.Id\|$FN_AGGR_SUM`, `Phones\|$FN_ELM_FIRST\|Number`, `Created\|$FN_DT_ADDDAYS(3)\|Year` |
 | Function | `$FN_<NAME>` or `$FN_<NAME>(arg, …)`. Arguments are selectors themselves, resolved against the scope root. A function gets its subject from the pipe or from its first argument; see [Piped and static forms](#piped-and-static-forms). | `$FN_STR_SUBSTRING(0, 3)`, `Price\|$FN_MATH_ROUND(2)` |
 | Number literal | Read with the invariant culture on every machine (decision 017). An integer is `int`, or `long` if it doesn't fit. A `.` or an exponent makes it `double`. The suffix `L` gives `long` and `m` gives `decimal`. A minus sign in front of a number is part of it. A number that doesn't fit its type is rejected. | `55`, `-3`, `1.5`, `1e-3`, `5L`, `9.99m` |
@@ -426,6 +427,39 @@ PropertySelector<Item>    first   = "First|$FN_COALESCE(Second, Third, 0)";     
 - Coalesce works inside arithmetic (`A|$FN_COALESCE(0) + 1`). A quoted default can hold any character, with `"`
   written as `""` (`Nickname|$FN_COALESCE("n/a")`), and a date default is a date literal
   (`DeletedAt|$FN_COALESCE($FN_DT_DATETIME("2024-01-01"))`).
+
+## Null propagation
+
+Null propagates through a chain like C#'s `?.` (decision 076, Shapely Shop findings N4 and N6). When a step's input can
+be null, the step gives null instead of failing, and a value result becomes nullable. SQL already behaves this way, so
+the declared type, the built type, the value in memory and the value from the database agree:
+
+| Selector | Type | When the input is null |
+|---|---|---|
+| `MaybeAverage\|$FN_MATH_ROUND(2)` (a `double?`) | `double?` | null |
+| `Deleted\|$FN_DT_ADDDAYS(1)` (a `DateTime?`) | `DateTime?` | null |
+| `$FN_MATH_POW(MaybeQuantity, 2)`, `Created\|$FN_DT_ADDDAYS(MaybeDays)` | `double?`, `DateTime?` | null if any operand is |
+| `Description\|$FN_STR_LENGTH` (a `string?`) | `int?` | null |
+| `Category.Parent.Id` (`Category? Parent`) | `int?` | null when there's no parent |
+| `Reviews\|$FN_ELM_FIRST\|Stars` | `int?` | null when there are no reviews |
+
+- **What can be null:** a `Nullable<T>` value; a property declared with a nullable reference type (`Category? Parent`,
+  `string? Description`), read from the C# nullable annotations; anything read through one of those; and the result of
+  `ELM_FIRST`, `ELM_LAST` or `ELM_AT` on a collection of objects, which is null when there's no such element. Code
+  compiled without nullable annotations is read as not null, as before.
+- **What isn't:** a required navigation (`Category Category`), a non-nullable string, a collection, and a value read
+  element by element inside a collection unless its own path can be null (`Parts.Next.Id` is `IEnumerable<int?>`).
+  `ELM_FIRST` on a collection of values (`Numbers|$FN_ELM_FIRST`) gives the type's default, as `FirstOrDefault` does.
+- **Functions that handle null themselves** are called with it, and keep their types: `COALESCE`,
+  `STR_ISNULLOREMPTY`, `STR_ISNULLORWHITESPACE`, `STR_CONCAT`, `STR_COMPARE`, `MATH_MAX`, `MATH_MIN` and the `DT_DIFF*`
+  family (which already gave a nullable result). A custom function says so with `HandlesNull = true` on
+  `SelectorTokenAttribute` or `FunctionOptions`; by default a null piped value gives null without calling it.
+- **How it's built:** a null check in front of the step, `x.Optional == null ? null : (int?)x.Optional.Id`. EF Core
+  translates it on SQLite, SQL Server and PostgreSQL.
+- `MemberFilter.Next`, `FunctionCatalog.After` and QueryShaper's descriptions report the nullable types, so a UI
+  offers `IsEmpty` on these values, and QueryShaper's `OrderNulls` moves them.
+- Not covered: an argument that can be null in the string functions (`Name|$FN_STR_SUBSTRING(MaybeIndex)`) still
+  throws in memory.
 
 ## Generic vs non-generic
 

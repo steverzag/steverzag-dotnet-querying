@@ -16,7 +16,7 @@ internal record MathAcosSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table =
 	[
-		new([ArgumentConstraint.Numeric], ResultTypes.Fixed(typeof(double)),
+		new([ArgumentConstraint.Numeric], ResultTypes.FixedLiftedByArguments(typeof(double)),
 			p => target => target.CreateUnaryMathFunction(MethodInfos.MathAcosMethodInfo, p[0])),
 	];
 

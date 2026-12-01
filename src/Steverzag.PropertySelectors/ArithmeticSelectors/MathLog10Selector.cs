@@ -16,7 +16,7 @@ internal record MathLog10Selector : FunctionPropertySelector, IFunctionSignature
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table =
 	[
-		new([ArgumentConstraint.Numeric], ResultTypes.Fixed(typeof(double)),
+		new([ArgumentConstraint.Numeric], ResultTypes.FixedLiftedByArguments(typeof(double)),
 			p => target => target.CreateUnaryMathFunction(MethodInfos.MathLog10MethodInfo, p[0])),
 	];
 

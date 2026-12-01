@@ -114,10 +114,15 @@ namespace Steverzag.PropertySelectors
 				var temp = selector;
 
 				Expression memberAccess = target!;
+				var first = true;
 				while (temp is not null)
 				{
-					memberAccess = temp.PropertyAccess(memberAccess);
+					var part = temp;
+					memberAccess = !first && GuardsNull(part, memberAccess)
+						? NullPropagation.Guard(memberAccess, input => part.PropertyAccess(input))
+						: part.PropertyAccess(memberAccess);
 					temp = temp.ChildSelector;
+					first = false;
 				}
 
 				return memberAccess;
@@ -127,6 +132,22 @@ namespace Steverzag.PropertySelectors
 				_scopeRoot = previousRoot;
 			}
 		}
+
+		private static bool GuardsNull(PropertySelector part, Expression input)
+		{
+			if (NullPropagation.IsCollection(input.Type) || !NullPropagation.CanBeNull(input))
+				return false;
+
+			return part switch
+			{
+				IPipeableFunctionSelector { IsPiped: true } => !Registration.SelectorRegistry.NullBehavior(part.PlainValue).HandlesNull,
+				_ => IsPathPart(part) && !input.Type.IsValueType,
+			};
+		}
+
+		internal static bool IsPathPart(PropertySelector part)
+			=> part.GetType() == typeof(PropertySelector)
+				|| (part.GetType().IsGenericType && part.GetType().GetGenericTypeDefinition() == typeof(PropertySelector<>));
 
 		internal static ParameterExpression? FindRootParameter(Expression? expression) => expression switch
 		{
@@ -159,6 +180,12 @@ namespace Steverzag.PropertySelectors
 
 			for (int i = index; i < parts.Length; i++)
 			{
+				if (i > index && !current.Type.IsValueType && !NullPropagation.IsCollection(current.Type) && NullPropagation.CanBeNull(current))
+				{
+					var rest = i;
+					return NullPropagation.Guard(current, guarded => CreateMemberAccessRec(guarded, parts, rest));
+				}
+
 				var part = parts[i].StartsWith(SelectorDefaults.PropertyNameEscape)
 					? Extensions.TypesExtensions.UnescapePropertyName(parts[i], string.Join('.', parts), parts.Take(i).Sum(p => p.Length + 1))
 					: parts[i];

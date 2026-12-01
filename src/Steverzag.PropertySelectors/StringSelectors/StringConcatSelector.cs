@@ -3,7 +3,7 @@ using Steverzag.PropertySelectors.SelectorImplementations;
 
 namespace Steverzag.PropertySelectors.StringSelectors;
 
-[SelectorToken(SelectorDefaults.StringConcat, Piped = PipedForm.FirstArgument, Category = FunctionCategory.String)]
+[SelectorToken(SelectorDefaults.StringConcat, Piped = PipedForm.FirstArgument, Category = FunctionCategory.String, HandlesNull = true)]
 internal record StringConcatSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
 	public StringConcatSelector() : base(SelectorDefaults.StringConcat) { }
@@ -11,7 +11,7 @@ internal record StringConcatSelector<T> : FunctionPropertySelector<T>, IFunction
 	public static IReadOnlyList<FunctionSignature> Signatures => StringConcatSelector.Table;
 }
 
-[SelectorToken(SelectorDefaults.StringConcat, Piped = PipedForm.FirstArgument, Category = FunctionCategory.String)]
+[SelectorToken(SelectorDefaults.StringConcat, Piped = PipedForm.FirstArgument, Category = FunctionCategory.String, HandlesNull = true)]
 internal record StringConcatSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table =

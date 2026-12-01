@@ -16,7 +16,7 @@ internal record MathSignSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table =
 	[
-		new([ArgumentConstraint.Numeric], ResultTypes.Fixed(typeof(int)),
+		new([ArgumentConstraint.Numeric], ResultTypes.FixedLiftedByArguments(typeof(int)),
 			p => target => target.CreateUnaryMathFunction(MethodInfos.MathSignMethodInfo, p[0])),
 	];
 

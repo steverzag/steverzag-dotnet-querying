@@ -43,7 +43,7 @@ public class PropertyNameEscapeTests
                 data.Add("Inner.@True", 6, typeof(int), generic);
                 data.Add("@Inner.@True", 6, typeof(int), generic);
                 data.Add("Inner|@True", 6, typeof(int), generic);
-                data.Add("Items|$FN_ELM_FIRST|@True", 6, typeof(int), generic);
+                data.Add("Items|$FN_ELM_FIRST|@True", 6, typeof(int?), generic);
                 data.Add("@False|$FN_STR_LENGTH", 2, typeof(int), generic);
                 data.Add("@True + 1", 6, typeof(int), generic);
                 data.Add("(@True + 1) * 2", 12, typeof(int), generic);

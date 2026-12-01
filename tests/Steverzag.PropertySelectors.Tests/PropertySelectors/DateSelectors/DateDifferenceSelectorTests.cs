@@ -78,9 +78,11 @@ public class DateDifferenceSelectorTests
     public void DeclaredType_IsTheBuiltType_InTheGenericForm(string text, bool generic, double _)
     {
         var selector = Parse(text, generic);
+        // Line is a nullable navigation, so a value read through it is nullable (Shapely Shop findings N4, N6).
+        var expected = text.StartsWith("Line.") ? typeof(double?) : typeof(double);
 
-        Assert.Equal(generic ? typeof(double) : null, selector.Type);
-        Assert.Equal(typeof(double), Build(selector).Type);
+        Assert.Equal(generic ? expected : null, selector.Type);
+        Assert.Equal(expected, Build(selector).Type);
     }
 
     [Theory]

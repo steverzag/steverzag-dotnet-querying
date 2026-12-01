@@ -24,7 +24,11 @@ internal static class TypesExtensions
 	}
 
 	public static Type GetPropertyType(this Type rootType, PropertySelector propertySelector)
+		=> GetPropertyType(rootType, propertySelector, out _);
+
+	internal static Type GetPropertyType(this Type rootType, PropertySelector propertySelector, out bool mayBeNull)
 	{
+		mayBeNull = false;
 		ArgumentNullException.ThrowIfNull(rootType, nameof(rootType));
 		ArgumentNullException.ThrowIfNull(propertySelector, nameof(propertySelector));
 
@@ -39,6 +43,7 @@ internal static class TypesExtensions
 		var projected = false;
 		var segmentOffset = 0;
 		var lifted = false;
+		var nullReference = false;
 		foreach (var segment in propertyPath.Split('.'))
 		{
 			var segmentStart = segmentOffset;
@@ -52,6 +57,7 @@ internal static class TypesExtensions
 			{
 				projected = true;
 				currentType = itemType;
+				nullReference = false;
 			}
 
 			property ??= FindProperty(currentType, propertyName);
@@ -72,6 +78,10 @@ internal static class TypesExtensions
 			MemberFilter.Check(owner, property, source, propertyPath, offset);
 			source = (property, owner);
 
+			if (nullReference && property.PropertyType.IsValueType && !SelectorExpressions.TryGetEnumerableElementType(property.PropertyType, out _))
+				lifted = true;
+			nullReference |= NullPropagation.IsAnnotatedNullable(property);
+
 			currentType = property.PropertyType;
 		}
 
@@ -80,6 +90,8 @@ internal static class TypesExtensions
 
 		if (lifted)
 			currentType = SelectorExpressions.LiftToNullable(currentType);
+
+		mayBeNull = nullReference && !currentType.IsValueType;
 
 		if (!projected)
 			return currentType;

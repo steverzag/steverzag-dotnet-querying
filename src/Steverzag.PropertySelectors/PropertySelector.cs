@@ -42,7 +42,9 @@ namespace Steverzag.PropertySelectors
 
 		internal override Type? InitPartType()
 		{
-			return typeof(T).GetPropertyType(this);
+			var type = typeof(T).GetPropertyType(this, out var mayBeNull);
+			MayBeNull = mayBeNull;
+			return type;
 		}
 
 		/// <summary>Parses selector text against <typeparamref name="T"/>.</summary>
@@ -70,16 +72,21 @@ namespace Steverzag.PropertySelectors
 		{
 			PropertySelector<T> result = head!;
 			Type currentIterationType = head is null ? typeof(T) : head.Type!;
+			var currentMayBeNull = LastSegment(head)?.MayBeNull ?? false;
 
 			foreach (var (selectorPart, offset) in selectorParts)
 			{
 				var isFunctionPart = selectorPart.StartsWith(SelectorDefaults.ComplexSelectorStart);
+				var nullBehavior = isFunctionPart ? SelectorRegistry.NullBehavior(selectorPart) : default;
+				var propagates = result is not null && NullPropagation.Propagates(currentIterationType, currentMayBeNull)
+					&& !(isFunctionPart && nullBehavior.HandlesNull);
+				var pipedType = propagates && isFunctionPart ? NullPropagation.Unwrap(currentIterationType) : currentIterationType;
 
 				var propertySelector = PropertySelectorUtils.ParsePart(selector, selectorPart, offset, () =>
 				{
 					if (isFunctionPart)
 					{
-						return SelectorRegistry.TryResolveGeneric(selectorPart, currentIterationType, typeof(T), pipedText, out var registeredSelector)
+						return SelectorRegistry.TryResolveGeneric(selectorPart, pipedType, typeof(T), pipedText, out var registeredSelector)
 							? registeredSelector
 							: throw PropertySelectorUtils.UnknownFunction(selectorPart);
 					}
@@ -105,7 +112,17 @@ namespace Steverzag.PropertySelectors
 					current.ChildSelector = propertySelector;
 				}
 
+				if (propertySelector.PartType is { } partType && !NullPropagation.IsCollection(partType))
+				{
+					var appliesToPart = propagates && (isFunctionPart || !currentIterationType.IsValueType);
+					if (appliesToPart && partType.IsValueType)
+						propertySelector.NullLiftedType = SelectorExpressions.LiftToNullable(partType);
+					else if (!partType.IsValueType && (appliesToPart || (isFunctionPart && nullBehavior.Category == FunctionCategory.Element)))
+						propertySelector.MayBeNull = true;
+				}
+
 				currentIterationType = propertySelector.PartType!;
+				currentMayBeNull = propertySelector.MayBeNull;
 				pipedText = pipedText is null ? selectorPart : pipedText + SelectorDefaults.PropertyDelimiter + selectorPart;
 			}
 
@@ -139,7 +156,13 @@ namespace Steverzag.PropertySelectors
 		/// for a function whose result depends on an argument that isn't typed. In <c>Phones|$FN_AGGR_COUNT</c> the first
 		/// part's is <c>List&lt;Phone&gt;</c>; <see cref="Type"/> is <c>int</c>.
 		/// </summary>
-		public virtual Type? PartType { get; internal init; }
+		public virtual Type? PartType { get => NullLiftedType ?? _partType; internal init => _partType = value; }
+
+		private readonly Type? _partType;
+
+		internal Type? NullLiftedType { get; set; }
+
+		internal bool MayBeNull { get; set; }
 
 		/// <summary>
 		/// The type of the whole chain from this part on, which is the type its last part declares, or

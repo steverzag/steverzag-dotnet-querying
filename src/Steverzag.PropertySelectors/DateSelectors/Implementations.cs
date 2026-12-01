@@ -19,13 +19,16 @@ namespace Steverzag.PropertySelectors.DateSelectors
 		}
 
 		public static Expression CreateDateAddFunction(this Expression? target, string methodName, PropertySelector instanceParameter, PropertySelector amountParameter)
+			=> NullPropagation.GuardAll(
+				[SelectorExpressions.ResolveArgument(target, instanceParameter), SelectorExpressions.ResolveArgument(target, amountParameter)],
+				operands => CreateDateAdd(methodName, operands[0], operands[1]));
+
+		private static Expression CreateDateAdd(string methodName, Expression instance, Expression amountExpr)
 		{
-			var instanceExpr = target.CreateDateInstanceExpression(instanceParameter, methodName);
+			var instanceExpr = CheckDateInstance(instance, methodName);
 
 			var method = FindAddMethod(instanceExpr.Type, methodName)
 				?? throw new InvalidOperationException($"{TypeDisplay.Name(instanceExpr.Type)} does not support the {methodName} function.");
-
-			var amountExpr = SelectorExpressions.ResolveArgument(target, amountParameter);
 
 			if (!ArithmeticUtils.IsNumericType(amountExpr.Type))
 			{
@@ -55,7 +58,7 @@ namespace Steverzag.PropertySelectors.DateSelectors
 				&& ArithmeticUtils.IsNumericType(m.GetParameters()[0].ParameterType));
 
 		public static Type? DateAddResultType(Type? target, IReadOnlyList<Type?> arguments) =>
-			arguments[0] is { } subject ? Nullable.GetUnderlyingType(subject) ?? subject : null;
+			arguments[0] is { } subject ? NullPropagation.LiftIfAnyNullable(Nullable.GetUnderlyingType(subject) ?? subject, arguments) : null;
 
 		public static Expression CreateDateTimeStaticAccess(this Expression? target, string propertyName) =>
 			Expression.Property(null, typeof(DateTime).GetProperty(propertyName)!);
@@ -171,9 +174,10 @@ namespace Steverzag.PropertySelectors.DateSelectors
 		}
 
 		private static Expression CreateDateInstanceExpression(this Expression? target, PropertySelector parameter, string functionName)
-		{
-			var instanceExpr = SelectorExpressions.ResolveArgument(target, parameter);
+			=> CheckDateInstance(SelectorExpressions.ResolveArgument(target, parameter), functionName);
 
+		private static Expression CheckDateInstance(Expression instanceExpr, string functionName)
+		{
 			if (Nullable.GetUnderlyingType(instanceExpr.Type) is not null)
 			{
 				instanceExpr = Expression.Property(instanceExpr, "Value");

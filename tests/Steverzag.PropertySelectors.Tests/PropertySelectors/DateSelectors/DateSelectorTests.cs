@@ -78,9 +78,9 @@ public class DateSelectorTests
     {
         PropertySelector<TestItem> selector = $"{SelectorDefaults.DateAddYears}(UpdatedAt, 1)";
 
-        var result = Evaluate<DateTime>(selector, new TestItem { UpdatedAt = SampleDateTime });
-
-        Assert.Equal(SampleDateTime.AddYears(1), result);
+        Assert.Equal(typeof(DateTime?), selector.Type);
+        Assert.Equal(SampleDateTime.AddYears(1), Evaluate<DateTime?>(selector, new TestItem { UpdatedAt = SampleDateTime }));
+        Assert.Null(Evaluate<DateTime?>(selector, new TestItem { UpdatedAt = null }));
     }
 
     [Fact]

@@ -2,7 +2,7 @@ using Steverzag.PropertySelectors.Registration;
 
 namespace Steverzag.PropertySelectors.NullSelectors;
 
-[SelectorToken(SelectorDefaults.Coalesce, Category = FunctionCategory.Null)]
+[SelectorToken(SelectorDefaults.Coalesce, Category = FunctionCategory.Null, HandlesNull = true)]
 internal record CoalesceSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
 	public CoalesceSelector() : base(SelectorDefaults.Coalesce) { }
@@ -10,7 +10,7 @@ internal record CoalesceSelector<T> : FunctionPropertySelector<T>, IFunctionSign
 	public static IReadOnlyList<FunctionSignature> Signatures => CoalesceSelector.Table;
 }
 
-[SelectorToken(SelectorDefaults.Coalesce, Category = FunctionCategory.Null)]
+[SelectorToken(SelectorDefaults.Coalesce, Category = FunctionCategory.Null, HandlesNull = true)]
 internal record CoalesceSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table =

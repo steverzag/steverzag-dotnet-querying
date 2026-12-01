@@ -307,6 +307,23 @@ namespace Steverzag.PropertySelectors.Registration
 
 		internal static bool IsRegistered(string token) => TryGetEntry(token, out _);
 
+		internal static (bool HandlesNull, FunctionCategory Category) NullBehavior(string selectorPart)
+		{
+			if (!TryGetEntry(selectorPart, out var entry))
+				return (true, FunctionCategory.Other);
+
+			return NullBehaviors.GetOrAdd(entry, static entry =>
+			{
+				if (entry.Table is { } table)
+					return (table.Options.HandlesNull, table.Options.Category);
+
+				var attribute = (entry.NonGenericSelectorType ?? entry.OpenGenericSelectorType)?.GetCustomAttribute<SelectorTokenAttribute>();
+				return (attribute?.HandlesNull ?? false, attribute?.Category ?? FunctionCategory.Other);
+			});
+		}
+
+		private static readonly ConcurrentDictionary<SelectorRegistration, (bool HandlesNull, FunctionCategory Category)> NullBehaviors = new();
+
 		internal static IReadOnlyList<KeyValuePair<string, SelectorRegistration>> Snapshot()
 		{
 			Initialize();

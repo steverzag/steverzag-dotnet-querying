@@ -113,7 +113,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 			return types.Count == 0 || types.Any(t => t is null)
 				? null
-				: doubleOverload.ForOperandType(ArithmeticUtils.GetWiderNumericType(types)).ReturnType;
+				: NullPropagation.LiftIfAnyNullable(doubleOverload.ForOperandType(ArithmeticUtils.GetWiderNumericType(types)).ReturnType, types);
 		}
 
 		public static Type? MaxMinResultType(IEnumerable<Type?> operandTypes)
@@ -173,8 +173,10 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		}
 
 		public static Expression CreateUnaryMathFunction(this Expression? target, MethodInfo methodInfo, PropertySelector parameter, bool matchOperandType = false)
+			=> NullPropagation.GuardAll([SelectorExpressions.ResolveArgument(target, parameter)], operands => CreateUnaryMath(methodInfo, operands[0], matchOperandType));
+
+		private static Expression CreateUnaryMath(MethodInfo methodInfo, Expression parameterExpr, bool matchOperandType)
 		{
-			var parameterExpr = SelectorExpressions.ResolveArgument(target, parameter);
 
 			if (!ArithmeticUtils.IsNumericType(parameterExpr.Type))
 			{
@@ -202,9 +204,12 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		}
 
 		public static Expression CreateBinaryMathFunction(this Expression? target, MethodInfo methodInfo, PropertySelector param1, PropertySelector param2, bool matchOperandType = false)
+			=> NullPropagation.GuardAll(
+				[SelectorExpressions.ResolveArgument(target, param1), SelectorExpressions.ResolveArgument(target, param2)],
+				operands => CreateBinaryMath(methodInfo, operands[0], operands[1], matchOperandType));
+
+		private static Expression CreateBinaryMath(MethodInfo methodInfo, Expression paramExpr1, Expression paramExpr2, bool matchOperandType)
 		{
-			var paramExpr1 = SelectorExpressions.ResolveArgument(target, param1);
-			var paramExpr2 = SelectorExpressions.ResolveArgument(target, param2);
 
 			if (!ArithmeticUtils.IsNumericType(paramExpr1.Type) || !ArithmeticUtils.IsNumericType(paramExpr2.Type))
 			{

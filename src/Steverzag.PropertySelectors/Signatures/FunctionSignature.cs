@@ -58,6 +58,8 @@ namespace Steverzag.PropertySelectors
 	{
 		internal static Func<Type?, IReadOnlyList<Type?>, Type?> Fixed(Type type) => (_, _) => type;
 
+		internal static Func<Type?, IReadOnlyList<Type?>, Type?> FixedLiftedByArguments(Type type) => (_, arguments) => NullPropagation.LiftIfAnyNullable(type, arguments);
+
 		internal static Type? ElementOf(Type? collectionType) =>
 			collectionType is not null && SelectorExpressions.TryGetEnumerableElementType(collectionType, out var element) ? element : null;
 	}

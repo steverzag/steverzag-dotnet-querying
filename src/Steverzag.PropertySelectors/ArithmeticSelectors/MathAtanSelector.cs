@@ -16,7 +16,7 @@ internal record MathAtanSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table =
 	[
-		new([ArgumentConstraint.Numeric], ResultTypes.Fixed(typeof(double)),
+		new([ArgumentConstraint.Numeric], ResultTypes.FixedLiftedByArguments(typeof(double)),
 			p => target => target.CreateUnaryMathFunction(MethodInfos.MathAtanMethodInfo, p[0])),
 	];
 

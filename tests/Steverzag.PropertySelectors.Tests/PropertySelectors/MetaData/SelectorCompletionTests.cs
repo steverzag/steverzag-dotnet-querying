@@ -48,7 +48,7 @@ public class SelectorCompletionTests
 
         var stars = Member(next, "Stars");
         Assert.Equal(typeof(int), stars.MemberType);
-        Assert.Equal(typeof(int), stars.ChainType);
+        Assert.Equal(typeof(int?), stars.ChainType);
         Assert.Contains(next.Functions, f => f.Function.Token == SelectorDefaults.Coalesce);
     }
 
@@ -135,7 +135,7 @@ public class SelectorCompletionTests
         var member = Member(MemberFilter.All.Next<Product>("Reviews|$FN_ELM_FIRST|"), "True");
 
         Assert.Equal("@True", member.Text);
-        Assert.Equal(typeof(bool), member.ChainType);
+        Assert.Equal(typeof(bool?), member.ChainType);
     }
 
     [Fact]

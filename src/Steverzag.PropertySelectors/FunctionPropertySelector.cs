@@ -49,7 +49,7 @@ namespace Steverzag.PropertySelectors
 		public FunctionSignature? Signature { get; }
 
 		/// <inheritdoc/>
-		public override Type? PartType => _declaredType;
+		public override Type? PartType => NullLiftedType ?? _declaredType;
 
 		/// <summary>Initializes the function and resolves its overload against the arguments.</summary>
 		/// <param name="PlainValue">The function's token, such as <c>$FN_ACME_CLAMP</c>.</param>
@@ -95,7 +95,7 @@ namespace Steverzag.PropertySelectors
 		public FunctionSignature? Signature { get; }
 
 		/// <inheritdoc/>
-		public override Type? PartType => _declaredType;
+		public override Type? PartType => NullLiftedType ?? _declaredType;
 
 		/// <summary>Initializes the function and resolves its overload against the arguments, as far as their types are known.</summary>
 		/// <param name="PlainValue">The function's token, such as <c>$FN_ACME_CLAMP</c>.</param>

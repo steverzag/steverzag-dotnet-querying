@@ -23,5 +23,11 @@ namespace Steverzag.PropertySelectors.Registration
 
 		/// <summary>The group the function belongs to, for UIs. <see cref="FunctionCategory.Other"/> by default.</summary>
 		public FunctionCategory Category { get; init; }
+
+		/// <summary>
+		/// Whether the function deals with a null piped value itself, like <c>$FN_COALESCE</c>. <see langword="false"/> by
+		/// default: a null piped value gives null without calling the function, and the result type is made nullable.
+		/// </summary>
+		public bool HandlesNull { get; init; }
 	}
 }

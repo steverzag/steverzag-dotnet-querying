@@ -2,7 +2,7 @@ using Steverzag.PropertySelectors.Registration;
 
 namespace Steverzag.PropertySelectors.DateSelectors;
 
-[SelectorToken(SelectorDefaults.DateDiffDays, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffDays, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffDaysSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
 	public DateDiffDaysSelector() : base(SelectorDefaults.DateDiffDays) { }
@@ -10,7 +10,7 @@ internal record DateDiffDaysSelector<T> : FunctionPropertySelector<T>, IFunction
 	public static IReadOnlyList<FunctionSignature> Signatures => DateDiffDaysSelector.Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffDays, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffDays, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffDaysSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table = Implementations.DateDifferenceTable(nameof(TimeSpan.TotalDays), 1);
@@ -20,7 +20,7 @@ internal record DateDiffDaysSelector : FunctionPropertySelector, IFunctionSignat
 	public static IReadOnlyList<FunctionSignature> Signatures => Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffHours, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffHours, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffHoursSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
 	public DateDiffHoursSelector() : base(SelectorDefaults.DateDiffHours) { }
@@ -28,7 +28,7 @@ internal record DateDiffHoursSelector<T> : FunctionPropertySelector<T>, IFunctio
 	public static IReadOnlyList<FunctionSignature> Signatures => DateDiffHoursSelector.Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffHours, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffHours, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffHoursSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table = Implementations.DateDifferenceTable(nameof(TimeSpan.TotalHours), 24);
@@ -38,7 +38,7 @@ internal record DateDiffHoursSelector : FunctionPropertySelector, IFunctionSigna
 	public static IReadOnlyList<FunctionSignature> Signatures => Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffMinutes, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffMinutes, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffMinutesSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
 	public DateDiffMinutesSelector() : base(SelectorDefaults.DateDiffMinutes) { }
@@ -46,7 +46,7 @@ internal record DateDiffMinutesSelector<T> : FunctionPropertySelector<T>, IFunct
 	public static IReadOnlyList<FunctionSignature> Signatures => DateDiffMinutesSelector.Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffMinutes, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffMinutes, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffMinutesSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table = Implementations.DateDifferenceTable(nameof(TimeSpan.TotalMinutes), 24 * 60);
@@ -56,7 +56,7 @@ internal record DateDiffMinutesSelector : FunctionPropertySelector, IFunctionSig
 	public static IReadOnlyList<FunctionSignature> Signatures => Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffSeconds, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffSeconds, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffSecondsSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
 	public DateDiffSecondsSelector() : base(SelectorDefaults.DateDiffSeconds) { }
@@ -64,7 +64,7 @@ internal record DateDiffSecondsSelector<T> : FunctionPropertySelector<T>, IFunct
 	public static IReadOnlyList<FunctionSignature> Signatures => DateDiffSecondsSelector.Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffSeconds, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffSeconds, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffSecondsSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table = Implementations.DateDifferenceTable(nameof(TimeSpan.TotalSeconds), 24 * 60 * 60);
@@ -74,7 +74,7 @@ internal record DateDiffSecondsSelector : FunctionPropertySelector, IFunctionSig
 	public static IReadOnlyList<FunctionSignature> Signatures => Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffWeeks, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffWeeks, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffWeeksSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
 	public DateDiffWeeksSelector() : base(SelectorDefaults.DateDiffWeeks) { }
@@ -82,7 +82,7 @@ internal record DateDiffWeeksSelector<T> : FunctionPropertySelector<T>, IFunctio
 	public static IReadOnlyList<FunctionSignature> Signatures => DateDiffWeeksSelector.Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffWeeks, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffWeeks, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffWeeksSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table = Implementations.DateDifferenceTable(nameof(TimeSpan.TotalDays), 1, divisor: 7);
@@ -92,7 +92,7 @@ internal record DateDiffWeeksSelector : FunctionPropertySelector, IFunctionSigna
 	public static IReadOnlyList<FunctionSignature> Signatures => Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffMonths, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffMonths, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffMonthsSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
 	public DateDiffMonthsSelector() : base(SelectorDefaults.DateDiffMonths) { }
@@ -100,7 +100,7 @@ internal record DateDiffMonthsSelector<T> : FunctionPropertySelector<T>, IFuncti
 	public static IReadOnlyList<FunctionSignature> Signatures => DateDiffMonthsSelector.Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffMonths, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffMonths, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffMonthsSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table = Implementations.CalendarDifferenceTable(1);
@@ -110,7 +110,7 @@ internal record DateDiffMonthsSelector : FunctionPropertySelector, IFunctionSign
 	public static IReadOnlyList<FunctionSignature> Signatures => Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffYears, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffYears, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffYearsSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
 	public DateDiffYearsSelector() : base(SelectorDefaults.DateDiffYears) { }
@@ -118,7 +118,7 @@ internal record DateDiffYearsSelector<T> : FunctionPropertySelector<T>, IFunctio
 	public static IReadOnlyList<FunctionSignature> Signatures => DateDiffYearsSelector.Table;
 }
 
-[SelectorToken(SelectorDefaults.DateDiffYears, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date)]
+[SelectorToken(SelectorDefaults.DateDiffYears, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Date, HandlesNull = true)]
 internal record DateDiffYearsSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table = Implementations.CalendarDifferenceTable(12);

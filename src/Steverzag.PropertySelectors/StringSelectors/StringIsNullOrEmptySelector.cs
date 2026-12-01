@@ -3,7 +3,7 @@ using Steverzag.PropertySelectors.SelectorImplementations;
 
 namespace Steverzag.PropertySelectors.StringSelectors;
 
-[SelectorToken(SelectorDefaults.StringIsNullOrEmpty, Piped = PipedForm.FirstArgument, Category = FunctionCategory.String)]
+[SelectorToken(SelectorDefaults.StringIsNullOrEmpty, Piped = PipedForm.FirstArgument, Category = FunctionCategory.String, HandlesNull = true)]
 internal record StringIsNullOrEmptySelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
 	public StringIsNullOrEmptySelector() : base(SelectorDefaults.StringIsNullOrEmpty) { }
@@ -11,7 +11,7 @@ internal record StringIsNullOrEmptySelector<T> : FunctionPropertySelector<T>, IF
 	public static IReadOnlyList<FunctionSignature> Signatures => StringIsNullOrEmptySelector.Table;
 }
 
-[SelectorToken(SelectorDefaults.StringIsNullOrEmpty, Piped = PipedForm.FirstArgument, Category = FunctionCategory.String)]
+[SelectorToken(SelectorDefaults.StringIsNullOrEmpty, Piped = PipedForm.FirstArgument, Category = FunctionCategory.String, HandlesNull = true)]
 internal record StringIsNullOrEmptySelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table =

@@ -8,6 +8,42 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
+## [Unreleased]
+
+### Breaking
+
+- Null propagates through a chain like C#'s `?.` (decision 076, Shapely Shop findings N4 and N6). A step whose input
+  can be null gives null instead of failing, and a value result becomes nullable, so declared and built types change:
+  - a function on a nullable value: `MaybeAverage|$FN_MATH_ROUND(2)` is `double?` (was `double`), and the same for every
+    `MATH_*` except `MAX` / `MIN`, every `DT_ADD*`, and the string functions on a nullable string
+    (`Description|$FN_STR_LENGTH` is `int?`);
+  - a math or `DT_ADD*` function with a nullable argument: `$FN_MATH_POW(MaybeQuantity, 2)` is `double?`;
+  - a value behind a navigation declared nullable: `Category.Parent.Id` is `int?` when `Parent` is `Category?`;
+  - a member after `ELM_FIRST`, `ELM_LAST` or `ELM_AT` on a collection of objects: `Reviews|$FN_ELM_FIRST|Stars` is
+    `int?`.
+
+  Before, these were typed as never null, while SQL returned NULL (so a client couldn't filter or order on the null),
+  and building them in memory threw `InvalidOperationException` or `NullReferenceException` on a null. Code that
+  expects the old type, such as a map into a non-nullable DTO member, now sees the nullable one. Required navigations,
+  non-nullable strings, collections and code compiled without nullable annotations are unchanged.
+
+### Grammar 0.3
+
+- The types above are the grammar change; the text each selector accepts is unchanged.
+
+### API
+
+- `FunctionOptions.HandlesNull` and `SelectorTokenAttribute.HandlesNull`: a custom function that deals with a null
+  piped value itself. By default a null piped value gives null without calling the function. Set on the built-ins
+  that already handle null: `COALESCE`, `STR_ISNULLOREMPTY`, `STR_ISNULLORWHITESPACE`, `STR_CONCAT`, `STR_COMPARE`,
+  `MATH_MAX`, `MATH_MIN` and `DT_DIFF*`.
+- `FunctionDescriptor.HandlesNull`, and `FunctionCatalog.After` reports the lifted result type for a nullable piped
+  value (`MATH_ROUND()` after `double?` is `double?`).
+
+### Fixed
+
+- Building one of the selectors above in memory no longer throws on a null; it gives null, as the database does.
+
 ## [0.2.0-preview] - 2026-12-01
 
 ### Breaking

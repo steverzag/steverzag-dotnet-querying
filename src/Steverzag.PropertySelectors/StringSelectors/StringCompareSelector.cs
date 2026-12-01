@@ -3,7 +3,7 @@ using Steverzag.PropertySelectors.SelectorImplementations;
 
 namespace Steverzag.PropertySelectors.StringSelectors;
 
-[SelectorToken(SelectorDefaults.StringCompare, Piped = PipedForm.FirstArgument, Category = FunctionCategory.String)]
+[SelectorToken(SelectorDefaults.StringCompare, Piped = PipedForm.FirstArgument, Category = FunctionCategory.String, HandlesNull = true)]
 internal record StringCompareSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
 	public StringCompareSelector() : base(SelectorDefaults.StringCompare) { }
@@ -11,7 +11,7 @@ internal record StringCompareSelector<T> : FunctionPropertySelector<T>, IFunctio
 	public static IReadOnlyList<FunctionSignature> Signatures => StringCompareSelector.Table;
 }
 
-[SelectorToken(SelectorDefaults.StringCompare, Piped = PipedForm.FirstArgument, Category = FunctionCategory.String)]
+[SelectorToken(SelectorDefaults.StringCompare, Piped = PipedForm.FirstArgument, Category = FunctionCategory.String, HandlesNull = true)]
 internal record StringCompareSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table =

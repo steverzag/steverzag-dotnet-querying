@@ -3,7 +3,7 @@ using Steverzag.PropertySelectors.SelectorImplementations;
 
 namespace Steverzag.PropertySelectors.ArithmeticSelectors;
 
-[SelectorToken(SelectorDefaults.MathMax, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Math)]
+[SelectorToken(SelectorDefaults.MathMax, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Math, HandlesNull = true)]
 internal record MathMaxSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
 	public MathMaxSelector() : base(SelectorDefaults.MathMax) { }
@@ -11,7 +11,7 @@ internal record MathMaxSelector<T> : FunctionPropertySelector<T>, IFunctionSigna
 	public static IReadOnlyList<FunctionSignature> Signatures => MathMaxSelector.Table;
 }
 
-[SelectorToken(SelectorDefaults.MathMax, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Math)]
+[SelectorToken(SelectorDefaults.MathMax, Piped = PipedForm.FirstArgument, Category = FunctionCategory.Math, HandlesNull = true)]
 internal record MathMaxSelector : FunctionPropertySelector, IFunctionSignatures
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table =
