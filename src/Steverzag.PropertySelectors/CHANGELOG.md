@@ -8,7 +8,9 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
-## [Unreleased]
+## [0.3.0-preview] - 2026-12-01
+
+Targets `net9.0`. QueryShaper 0.4 depends on this minor.
 
 ### Breaking
 

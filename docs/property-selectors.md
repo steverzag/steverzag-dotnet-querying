@@ -28,10 +28,10 @@ Expression body = avgId.PropertyAccess(parameter);
 
 ## Grammar
 
-This section is the specification of the selector language, **grammar 0.3**, for the next PropertySelectors release
-(grammar 0.2 shipped with `0.2.0-preview`; 0.3 changes declared and built types through
-[null propagation](#null-propagation)). What it promises across versions is set by decision 032: for any selector that parses, whether it
-parses, its value, its declared and built types, its `ToString()` round trip and the type and position of its errors
+This section is the specification of the selector language, **grammar 0.3**, shipped with PropertySelectors
+`0.3.0-preview`; 0.3 changed declared and built types through [null propagation](#null-propagation). What it
+promises across versions is set by decision 032: for any selector that parses, whether it parses, its value,
+its declared and built types, its `ToString()` round trip and the type and position of its errors
 are contract; new functions and new meanings for text that's rejected today are additive. Both forms (generic and
 non-generic) follow the same grammar.
 
