@@ -28,8 +28,8 @@ Expression body = avgId.PropertyAccess(parameter);
 
 ## Grammar
 
-This section is the specification of the selector language, **grammar 0.1**, shipped with PropertySelectors
-`0.1.0-preview`. What it promises across versions is set by decision 032: for any selector that parses, whether it
+This section is the specification of the selector language, **grammar 0.2**, shipped with PropertySelectors
+`0.2.0-preview`. What it promises across versions is set by decision 032: for any selector that parses, whether it
 parses, its value, its declared and built types, its `ToString()` round trip and the type and position of its errors
 are contract; new functions and new meanings for text that's rejected today are additive. Both forms (generic and
 non-generic) follow the same grammar.

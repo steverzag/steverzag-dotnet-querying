@@ -8,7 +8,7 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
-## [Unreleased]
+## [0.2.0-preview] - 2026-12-01
 
 ### Breaking
 
@@ -18,7 +18,7 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   things and was easy to mistake for `Type`. Code that read `selector.SelectorType` to get what a selector produces
   wanted `selector.Type`; the meaning of `selector.Type` is unchanged.
 
-### Grammar
+### Grammar 0.2
 
 - Date differences: `$FN_DT_DIFFDAYS`, `$FN_DT_DIFFHOURS`, `$FN_DT_DIFFMINUTES` and `$FN_DT_DIFFSECONDS` give the time
   elapsed from a start to an end as a `double` (`ShippedAt|$FN_DT_DIFFDAYS(CreatedAt)`, or
