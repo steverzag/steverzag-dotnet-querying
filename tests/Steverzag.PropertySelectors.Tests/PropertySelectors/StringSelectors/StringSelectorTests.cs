@@ -35,9 +35,9 @@ public class StringSelectorTests
     // ── Length ──────────────────────────────────────────────────────────────
 
     [Fact]
-    public void StringLength_OnStringProperty_ReturnsLength()
+    public void Length_IsTheStringProperty()
     {
-        PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringLength}";
+        PropertySelector<TestItem> selector = $"Name{Delimiter}Length";
 
         var result = Evaluate<int>(selector, new TestItem { Name = "hello" });
 
@@ -46,33 +46,20 @@ public class StringSelectorTests
     }
 
     [Fact]
-    public void StringLength_OnNonStringProperty_IsRejected()
+    public void Length_OnNonStringProperty_IsRejected()
     {
-        Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)$"Id{Delimiter}{SelectorDefaults.StringLength}");
+        Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)$"Id{Delimiter}Length");
 
-        PropertySelector nonGeneric = $"Id{Delimiter}{SelectorDefaults.StringLength}";
+        PropertySelector nonGeneric = $"Id{Delimiter}Length";
         Assert.Throws<SelectorParseException>(() => Evaluate<int>(nonGeneric, new TestItem { Id = 1 }));
     }
 
     [Fact]
-    public void StringLength_WithEmptyParentheses_ReturnsLength()
+    public void Length_WrittenAsACall_PointsToTheProperty()
     {
-        PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringLength}()";
+        var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)$"Name{Delimiter}Length()");
 
-        var result = Evaluate<int>(selector, new TestItem { Name = "hello" });
-
-        Assert.Equal(5, result);
-    }
-
-    [Fact]
-    public void StringLength_WithoutTarget_IsRejected()
-    {
-        // Applied to the root item itself, which is not a string.
-        var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)SelectorDefaults.StringLength);
-        Assert.Equal("$FN_STR_LENGTH must be applied to a string, not a TestItem: '$FN_STR_LENGTH'.", exception.Detail);
-
-        PropertySelector nonGeneric = SelectorDefaults.StringLength;
-        Assert.Throws<SelectorParseException>(() => Evaluate<int>(nonGeneric, new TestItem()));
+        Assert.Equal("Unknown function 'Length'. 'Length' is a property: write it without '()'.", exception.Detail);
     }
 
     // ── Casing ──────────────────────────────────────────────────────────────
@@ -80,7 +67,7 @@ public class StringSelectorTests
     [Fact]
     public void StringToUpper_OnStringProperty_ReturnsUpperCase()
     {
-        PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringToUpper}";
+        PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringToUpper}()";
 
         var result = Evaluate<string>(selector, new TestItem { Name = "hello" });
 
@@ -90,7 +77,7 @@ public class StringSelectorTests
     [Fact]
     public void StringToLower_OnStringProperty_ReturnsLowerCase()
     {
-        PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringToLower}";
+        PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringToLower}()";
 
         var result = Evaluate<string>(selector, new TestItem { Name = "HELLO" });
 
@@ -100,7 +87,7 @@ public class StringSelectorTests
     [Fact]
     public void StringToUpper_OnNonGenericSelector_ReturnsUpperCase()
     {
-        PropertySelector selector = $"Name{Delimiter}{SelectorDefaults.StringToUpper}";
+        PropertySelector selector = $"Name{Delimiter}{SelectorDefaults.StringToUpper}()";
 
         var result = Evaluate<string>(selector, new TestItem { Name = "hello" });
 
@@ -112,7 +99,7 @@ public class StringSelectorTests
     [Fact]
     public void StringTrim_OnStringProperty_TrimsBothEnds()
     {
-        PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringTrim}";
+        PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringTrim}()";
 
         var result = Evaluate<string>(selector, new TestItem { Name = "  hello  " });
 
@@ -122,7 +109,7 @@ public class StringSelectorTests
     [Fact]
     public void StringTrimStart_OnStringProperty_TrimsLeadingWhitespace()
     {
-        PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringTrimStart}";
+        PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringTrimStart}()";
 
         var result = Evaluate<string>(selector, new TestItem { Name = "  hello  " });
 
@@ -132,7 +119,7 @@ public class StringSelectorTests
     [Fact]
     public void StringTrimEnd_OnStringProperty_TrimsTrailingWhitespace()
     {
-        PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringTrimEnd}";
+        PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringTrimEnd}()";
 
         var result = Evaluate<string>(selector, new TestItem { Name = "  hello  " });
 
@@ -166,7 +153,7 @@ public class StringSelectorTests
     {
         Assert.Throws<SelectorParseException>(() =>
         {
-            PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringSubstring}";
+            PropertySelector<TestItem> selector = $"Name{Delimiter}{SelectorDefaults.StringSubstring}()";
         });
     }
 
@@ -242,7 +229,7 @@ public class StringSelectorTests
     public void StringContains_WithFunctionParameter_ResolvesParameterChain()
     {
         PropertySelector<TestItem> selector =
-            $"Name{Delimiter}{SelectorDefaults.StringContains}(Code{Delimiter}{SelectorDefaults.StringTrim})";
+            $"Name{Delimiter}{SelectorDefaults.StringContains}(Code{Delimiter}{SelectorDefaults.StringTrim}())";
 
         var result = Evaluate<bool>(selector, new TestItem { Name = "hello", Code = "  ell  " });
 
@@ -278,7 +265,7 @@ public class StringSelectorTests
     public void StringConcat_WithFunctionParameter_ConcatenatesValues()
     {
         PropertySelector<TestItem> selector =
-            $"{SelectorDefaults.StringConcat}(Name{Delimiter}{SelectorDefaults.StringToUpper}, Code)";
+            $"{SelectorDefaults.StringConcat}(Name{Delimiter}{SelectorDefaults.StringToUpper}(), Code)";
 
         var result = Evaluate<string>(selector, new TestItem { Name = "hello", Code = "!" });
 
@@ -333,7 +320,7 @@ public class StringSelectorTests
     public void StringIsNullOrEmpty_WithFunctionParameter_EvaluatesFunctionResult()
     {
         PropertySelector<TestItem> selector =
-            $"{SelectorDefaults.StringIsNullOrEmpty}(Name{Delimiter}{SelectorDefaults.StringTrim})";
+            $"{SelectorDefaults.StringIsNullOrEmpty}(Name{Delimiter}{SelectorDefaults.StringTrim}())";
 
         var result = Evaluate<bool>(selector, new TestItem { Name = "   " });
 
@@ -344,7 +331,7 @@ public class StringSelectorTests
     public void StringIsNullOrEmpty_WithNonStringParameter_IsRejected()
     {
         var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)$"{SelectorDefaults.StringIsNullOrEmpty}(Id)");
-        Assert.Equal("$FN_STR_ISNULLOREMPTY: argument 1 ('Id') must be a string, not an int: '$FN_STR_ISNULLOREMPTY(Id)'.", exception.Detail);
+        Assert.Equal("IsNullOrEmpty: argument 1 ('Id') must be a string, not an int: 'IsNullOrEmpty(Id)'.", exception.Detail);
 
         PropertySelector nonGeneric = $"{SelectorDefaults.StringIsNullOrEmpty}(Id)";
         Assert.Throws<SelectorParseException>(() => Evaluate<bool>(nonGeneric, new TestItem { Id = 1 }));
@@ -412,7 +399,7 @@ public class StringSelectorTests
     public void StringJoin_WithFunctionValue_JoinsFunctionResult()
     {
         PropertySelector<TestItem> selector =
-            $"{SelectorDefaults.StringJoin}(\"-\", Name{Delimiter}{SelectorDefaults.StringToUpper}, Code)";
+            $"{SelectorDefaults.StringJoin}(\"-\", Name{Delimiter}{SelectorDefaults.StringToUpper}(), Code)";
 
         var result = Evaluate<string>(selector, new TestItem { Name = "a", Code = "b" });
 
@@ -432,7 +419,7 @@ public class StringSelectorTests
     public void StringJoin_WithNonStringValue_IsRejected()
     {
         var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)$"{SelectorDefaults.StringJoin}(\"-\", Name, Id)");
-        Assert.Equal("$FN_STR_JOIN: argument 3 ('Id') must be a string, not an int: '$FN_STR_JOIN(\"-\", Name, Id)'.", exception.Detail);
+        Assert.Equal("Join: argument 3 ('Id') must be a string, not an int: 'Join(\"-\", Name, Id)'.", exception.Detail);
 
         PropertySelector nonGeneric = $"{SelectorDefaults.StringJoin}(\"-\", Name, Id)";
         Assert.Throws<SelectorParseException>(() => Evaluate<string>(nonGeneric, new TestItem { Id = 1 }));
@@ -442,7 +429,7 @@ public class StringSelectorTests
     public void StringJoin_ChainedWithToUpper_AppliesFunctionToResult()
     {
         PropertySelector<TestItem> selector =
-            $"{SelectorDefaults.StringJoin}(\"-\", Name, Code){Delimiter}{SelectorDefaults.StringToUpper}";
+            $"{SelectorDefaults.StringJoin}(\"-\", Name, Code){Delimiter}{SelectorDefaults.StringToUpper}()";
 
         var result = Evaluate<string>(selector, new TestItem { Name = "a", Code = "b" });
 
@@ -455,7 +442,7 @@ public class StringSelectorTests
     public void StringTrim_ChainedWithToUpper_AppliesBothFunctions()
     {
         PropertySelector<TestItem> selector =
-            $"Name{Delimiter}{SelectorDefaults.StringTrim}{Delimiter}{SelectorDefaults.StringToUpper}";
+            $"Name{Delimiter}{SelectorDefaults.StringTrim}(){Delimiter}{SelectorDefaults.StringToUpper}()";
 
         var result = Evaluate<string>(selector, new TestItem { Name = "  hello  " });
 
@@ -466,7 +453,7 @@ public class StringSelectorTests
     public void StringSubstring_ChainedWithLength_AppliesBothFunctions()
     {
         PropertySelector<TestItem> selector =
-            $"Name{Delimiter}{SelectorDefaults.StringSubstring}(1, 3){Delimiter}{SelectorDefaults.StringLength}";
+            $"Name{Delimiter}{SelectorDefaults.StringSubstring}(1, 3){Delimiter}Length";
 
         var result = Evaluate<int>(selector, new TestItem { Name = "hello" });
 
@@ -479,7 +466,7 @@ public class StringSelectorTests
     {
         // Deeper chains keep resolving parameters against the root item.
         PropertySelector<TestItem> selector =
-            $"Name{Delimiter}{SelectorDefaults.StringTrim}{Delimiter}{SelectorDefaults.StringReplace}(Code, \"x\")";
+            $"Name{Delimiter}{SelectorDefaults.StringTrim}(){Delimiter}{SelectorDefaults.StringReplace}(Code, \"x\")";
 
         var result = Evaluate<string>(selector, new TestItem { Name = "  hello  ", Code = "l" });
 

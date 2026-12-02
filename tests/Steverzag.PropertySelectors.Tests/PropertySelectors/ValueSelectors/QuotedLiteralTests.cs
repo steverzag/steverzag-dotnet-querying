@@ -36,20 +36,20 @@ public class QuotedLiteralTests
     }
 
     [Theory]
-    [InlineData("Name|$FN_STR_CONTAINS(\"a,b\")", "xa,by", true)]
-    [InlineData("Name|$FN_STR_CONTAINS(\"a|b\")", "a|b", true)]
-    [InlineData("Name|$FN_STR_REPLACE(\"l\", \"-\")", "hello", "he--o")]
-    [InlineData("Name|$FN_STR_REPLACE(\"/\", \", \")", "a/b", "a, b")]
-    [InlineData("$FN_STR_CONCAT(\"(\", Name, \")\")", "hello", "(hello)")]
+    [InlineData("Name|Contains(\"a,b\")", "xa,by", true)]
+    [InlineData("Name|Contains(\"a|b\")", "a|b", true)]
+    [InlineData("Name|Replace(\"l\", \"-\")", "hello", "he--o")]
+    [InlineData("Name|Replace(\"/\", \", \")", "a/b", "a, b")]
+    [InlineData("Concat(\"(\", Name, \")\")", "hello", "(hello)")]
     public void QuotedFunctionArguments_AreNotSplit(string selector, string name, object expected)
     {
         AssertBothForms(selector, new TestItem { Name = name }, expected);
     }
 
     [Theory]
-    [InlineData("Name|$FN_STR_INDEXOF(\"-\") + 1", "a-b", 2)]
-    [InlineData("Name|$FN_STR_INDEXOF(\")\") * 2", "ab)", 4)]
-    [InlineData("$FN_STR_COMPARE(Name, \"a+b\") - 1", "a+b", -1)]
+    [InlineData("Name|IndexOf(\"-\") + 1", "a-b", 2)]
+    [InlineData("Name|IndexOf(\")\") * 2", "ab)", 4)]
+    [InlineData("Compare(Name, \"a+b\") - 1", "a+b", -1)]
     public void QuotedArgumentsInsideArithmetic_StayInTheOperand(string selector, string name, int expected)
     {
         AssertBothForms(selector, new TestItem { Name = name }, expected);

@@ -133,7 +133,7 @@ public class MemberRulesTests
 
         Assert.True(Rejects(filter, "CreditLimit"));
         Assert.True(Rejects(filter, "CreatedAt.Year"));
-        Assert.True(Rejects(filter, "$FN_MATH_MAX(Id, 1)"));
+        Assert.True(Rejects(filter, "Greatest(Id, 1)"));
     }
 
     [Fact]

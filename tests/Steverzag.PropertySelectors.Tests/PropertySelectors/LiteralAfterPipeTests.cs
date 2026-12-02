@@ -41,12 +41,12 @@ public class LiteralAfterPipeTests
                 data.Add("Name|\"x\"", "\"x\"", 5, generic);
                 data.Add("Age|true", "true", 4, generic);
                 data.Add("Age|1.5m", "1.5m", 4, generic);
-                data.Add("Age|5|$FN_MATH_SQRT", "5", 4, generic);
+                data.Add("Age|5|Sqrt()", "5", 4, generic);
                 data.Add("Inner|Value|2", "2", 12, generic);
                 data.Add("5|7", "7", 2, generic);
                 data.Add("(Age + 1)|5", "5", 10, generic);
                 data.Add("Age + Name|\"x\"", "\"x\"", 11, generic);
-                data.Add("$FN_MATH_MAX(Age|2, 1)", "2", 17, generic);
+                data.Add("Greatest(Age|2, 1)", "2", 13, generic);
             }
             return data;
         }
@@ -71,12 +71,12 @@ public class LiteralAfterPipeTests
             var data = new TheoryData<string, object, bool>();
             foreach (var generic in new[] { true, false })
             {
-                data.Add("5|$FN_MATH_SQRT", Math.Sqrt(5), generic);
-                data.Add("\"ab\"|$FN_STR_LENGTH", 2, generic);
+                data.Add("5|Sqrt()", Math.Sqrt(5), generic);
+                data.Add("\"ab\"|Length", 2, generic);
                 data.Add("true", true, generic);
-                data.Add("Age + 2|$FN_MATH_POW(2)", 34d, generic);
-                data.Add("$FN_MATH_MAX(4|$FN_MATH_SQRT, 1)", 2d, generic);
-                data.Add("Age|$FN_MATH_MAX(5)", 30, generic);
+                data.Add("Age + 2|Pow(2)", 34d, generic);
+                data.Add("Greatest(4|Sqrt(), 1)", 2d, generic);
+                data.Add("Age|Greatest(5)", 30, generic);
                 data.Add("Inner|@True", 6, generic);
             }
             return data;

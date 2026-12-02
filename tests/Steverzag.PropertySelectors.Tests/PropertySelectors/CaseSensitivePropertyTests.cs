@@ -71,9 +71,9 @@ public class CaseSensitivePropertyTests
                 data.Add("Items.value", "value", "Inner", "Value", 6, generic);
                 data.Add("Location.y", "y", "Point", "Y", 9, generic);
                 data.Add("Name|length", "length", "string", "Length", generic ? 5 : 0, generic);
-                data.Add("Items|$FN_ELM_FIRST|value", "value", "Inner", "Value", generic ? 20 : 0, generic);
+                data.Add("Items|First()|value", "value", "Inner", "Value", generic ? 14 : 0, generic);
                 data.Add("Age + age", "age", "Item", "Age", generic ? 6 : 0, generic);
-                data.Add("$FN_MATH_MAX(Age, age)", "age", "Item", "Age", generic ? 18 : 0, generic);
+                data.Add("Greatest(Age, age)", "age", "Item", "Age", generic ? 14 : 0, generic);
             }
             return data;
         }

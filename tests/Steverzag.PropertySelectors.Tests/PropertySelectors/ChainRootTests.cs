@@ -41,13 +41,13 @@ public class ChainRootTests
             var data = new TheoryData<string, string, object?, bool>();
             foreach (var generic in new[] { true, false })
             {
-                data.Add("5|$FN_MATH_MAX(Age)", "$FN_MATH_MAX(5, Age)", 30, generic);
-                data.Add("50L|$FN_MATH_MIN(Age)", "$FN_MATH_MIN(50L, Age)", 30L, generic);
-                data.Add("2.0|$FN_MATH_POW(Days)", "$FN_MATH_POW(2.0, Days)", 8.0, generic);
-                data.Add("\"x\"|$FN_STR_CONCAT(Name)", "$FN_STR_CONCAT(\"x\", Name)", "xAnn", generic);
-                data.Add("\"Ann\"|$FN_STR_COMPARE(Name)", "$FN_STR_COMPARE(\"Ann\", Name)", 0, generic);
-                data.Add("$FN_DT_DATETIME(\"2024-01-01\")|$FN_DT_ADDDAYS(Days)", "$FN_DT_ADDDAYS($FN_DT_DATETIME(\"2024-01-01\"), Days)", new DateTime(2024, 1, 4), generic);
-                data.Add("$FN_DT_DATEONLY(\"2024-01-31\")|$FN_DT_ADDMONTHS(Days)", "$FN_DT_ADDMONTHS($FN_DT_DATEONLY(\"2024-01-31\"), Days)", new DateOnly(2024, 4, 30), generic);
+                data.Add("5|Greatest(Age)", "Greatest(5, Age)", 30, generic);
+                data.Add("50L|Least(Age)", "Least(50L, Age)", 30L, generic);
+                data.Add("2.0|Pow(Days)", "Pow(2.0, Days)", 8.0, generic);
+                data.Add("\"x\"|Concat(Name)", "Concat(\"x\", Name)", "xAnn", generic);
+                data.Add("\"Ann\"|Compare(Name)", "Compare(\"Ann\", Name)", 0, generic);
+                data.Add("DateTime(\"2024-01-01\")|AddDays(Days)", "AddDays(DateTime(\"2024-01-01\"), Days)", new DateTime(2024, 1, 4), generic);
+                data.Add("DateOnly(\"2024-01-31\")|AddMonths(Days)", "AddMonths(DateOnly(\"2024-01-31\"), Days)", new DateOnly(2024, 4, 30), generic);
             }
             return data;
         }
@@ -73,22 +73,22 @@ public class ChainRootTests
             var data = new TheoryData<string, object?, bool>();
             foreach (var generic in new[] { true, false })
             {
-                data.Add("\"abc\"|$FN_STR_CONTAINS(Letter)", true, generic);
-                data.Add("\"abc\"|$FN_STR_INDEXOF(Letter)", 1, generic);
-                data.Add("\"abc\"|$FN_STR_REPLACE(Letter, Name)", "aAnnc", generic);
-                data.Add("\"  abc \"|$FN_STR_TRIM|$FN_STR_STARTSWITH(Letter)", false, generic);
-                data.Add("\"x\"|$FN_COALESCE(Nickname)", "x", generic);
-                data.Add("5|$FN_MATH_MAX(Age)|$FN_MATH_MIN(Limit)", 20, generic);
-                data.Add("5|$FN_MATH_MAX(Age)|$FN_MATH_MIN(Limit)|$FN_MATH_MAX(Days)", 20, generic);
-                data.Add("$FN_MATH_MAX(1, 5|$FN_MATH_MAX(Age))", 30, generic);
-                data.Add("Age + 5|$FN_MATH_MAX(Age)", 60, generic);
-                data.Add("(5|$FN_MATH_MAX(Age)) * 2", 60, generic);
-                data.Add("5|$FN_MATH_MAX(Age + Days)", 33, generic);
-                data.Add("5|$FN_MATH_MAX(\"ab\"|$FN_STR_CONCAT(Name)|$FN_STR_LENGTH)", 5, generic);
-                data.Add("Lines|$FN_ORDER_ASC(10|$FN_MATH_MIN(Weight))|$FN_ELM_FIRST|Weight", 1, generic);
-                data.Add("Lines|$FN_ORDER_DESC(0|$FN_MATH_MAX(Weight))|$FN_ELM_FIRST|Weight", 3, generic);
-                data.Add("Created|$FN_DT_ADDDAYS(Days)|Day", 13, generic);
-                data.Add("Name|$FN_STR_CONCAT(Letter)", "Annb", generic);
+                data.Add("\"abc\"|Contains(Letter)", true, generic);
+                data.Add("\"abc\"|IndexOf(Letter)", 1, generic);
+                data.Add("\"abc\"|Replace(Letter, Name)", "aAnnc", generic);
+                data.Add("\"  abc \"|Trim()|StartsWith(Letter)", false, generic);
+                data.Add("\"x\"|Coalesce(Nickname)", "x", generic);
+                data.Add("5|Greatest(Age)|Least(Limit)", 20, generic);
+                data.Add("5|Greatest(Age)|Least(Limit)|Greatest(Days)", 20, generic);
+                data.Add("Greatest(1, 5|Greatest(Age))", 30, generic);
+                data.Add("Age + 5|Greatest(Age)", 60, generic);
+                data.Add("(5|Greatest(Age)) * 2", 60, generic);
+                data.Add("5|Greatest(Age + Days)", 33, generic);
+                data.Add("5|Greatest(\"ab\"|Concat(Name)|Length)", 5, generic);
+                data.Add("Lines|OrderBy(10|Least(Weight))|First()|Weight", 1, generic);
+                data.Add("Lines|OrderByDescending(0|Greatest(Weight))|First()|Weight", 3, generic);
+                data.Add("Created|AddDays(Days)|Day", 13, generic);
+                data.Add("Name|Concat(Letter)", "Annb", generic);
             }
             return data;
         }
@@ -110,7 +110,7 @@ public class ChainRootTests
     [InlineData(false)]
     public void ACurrentTimeFunctionAtTheHead_ReadsArgumentsFromTheRoot(bool generic)
     {
-        var body = Body(Parse("$FN_DT_NOW|$FN_DT_ADDDAYS(Days)", generic));
+        var body = Body(Parse("Now()|AddDays(Days)", generic));
 
         Assert.Equal("DateTime.Now.AddDays(Convert(x.Days, Double))", body.ToString());
     }
@@ -120,9 +120,9 @@ public class ChainRootTests
     [InlineData(false)]
     public void TheRootIsRestored_AfterEachBuild(bool generic)
     {
-        var first = Body(Parse("5|$FN_MATH_MAX(Age)", generic));
+        var first = Body(Parse("5|Greatest(Age)", generic));
         var lines = Expression.Parameter(typeof(Line), "l");
-        var second = SelectorExpressions.CreateMemberAccess(lines, generic ? (PropertySelector<Line>)"5|$FN_MATH_MAX(Weight)" : (PropertySelector)"5|$FN_MATH_MAX(Weight)");
+        var second = SelectorExpressions.CreateMemberAccess(lines, generic ? (PropertySelector<Line>)"5|Greatest(Weight)" : (PropertySelector)"5|Greatest(Weight)");
 
         Assert.Contains("x.Age", first.ToString());
         Assert.Contains("l.Weight", second.ToString());
@@ -133,7 +133,7 @@ public class ChainRootTests
     [InlineData(false)]
     public void AnUnknownArgumentAfterALiteral_IsReportedOnTheRootType(bool generic)
     {
-        var exception = Assert.Throws<SelectorParseException>(() => Body(Parse("5|$FN_MATH_MAX(Missing)", generic)));
+        var exception = Assert.Throws<SelectorParseException>(() => Body(Parse("5|Greatest(Missing)", generic)));
 
         Assert.Equal("Property 'Missing' was not found on type 'Item'.", exception.Detail);
     }

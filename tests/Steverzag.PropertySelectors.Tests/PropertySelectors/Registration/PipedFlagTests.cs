@@ -14,12 +14,12 @@ public class PipedFlagTests
 
     public static TheoryData<string, bool[]> Chains => new()
     {
-        { "$FN_MATH_ROUND(Price)", [false] },
-        { "$FN_DT_NOW", [false] },
-        { "Name|$FN_STR_TRIM", [true] },
-        { "Name|$FN_STR_TRIM|$FN_STR_TOUPPER", [true, true] },
-        { "Numbers|$FN_AGGR_MAX", [true] },
-        { "Numbers|$FN_AGGR_MAX|$FN_COALESCE(0)", [true, true] },
+        { "Round(Price)", [false] },
+        { "Now()", [false] },
+        { "Name|Trim()", [true] },
+        { "Name|Trim()|ToUpper()", [true, true] },
+        { "Numbers|Max()", [true] },
+        { "Numbers|Max()|Coalesce(0)", [true, true] },
     };
 
     [Theory]
@@ -39,7 +39,7 @@ public class PipedFlagTests
     [Fact]
     public void AnArgumentIsItsOwnChain()
     {
-        foreach (var selector in BothForms("Nickname|$FN_COALESCE(Name|$FN_STR_TRIM, $FN_STR_CONCAT(Name, \"x\"))"))
+        foreach (var selector in BothForms("Nickname|Coalesce(Name|Trim(), Concat(Name, \"x\"))"))
         {
             var arguments = Parameters(selector.ChildSelector!);
 
@@ -52,7 +52,7 @@ public class PipedFlagTests
     [Fact]
     public void AnArithmeticOperandIsItsOwnChain()
     {
-        foreach (var selector in BothForms("Name|$FN_STR_LENGTH + $FN_MATH_ROUND(Price)"))
+        foreach (var selector in BothForms("Price|Round() + Round(Price)"))
         {
             var operation = Assert.IsAssignableFrom<IArithmeticOperationSelector>(selector);
 

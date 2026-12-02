@@ -110,14 +110,14 @@ public class ArithmeticOperationSelectorTests
         "-Price",
         "-(Quantity + Views)",
         "(Quantity + 1) * Price",
-        "Numbers|$FN_AGGR_SUM + 1",
-        "Numbers|$FN_AGGR_MAX + 1",
-        "Name|$FN_STR_LENGTH * 2",
-        "Quantity|$FN_MATH_MAX(1L) + 1",
-        "Price|$FN_MATH_ROUND(2) * 3",
-        "$FN_MATH_ROUND(Quantity) + 1",
-        "Quantity|$FN_MATH_MAX(Views) + 1",
-        "$FN_MATH_MAX(Quantity, Views) * Price",
+        "Numbers|Sum() + 1",
+        "Numbers|Max() + 1",
+        "Name|Length * 2",
+        "Quantity|Greatest(1L) + 1",
+        "Price|Round(2) * 3",
+        "Round(Quantity) + 1",
+        "Quantity|Greatest(Views) + 1",
+        "Greatest(Quantity, Views) * Price",
     };
 
     [Theory]
@@ -136,7 +136,7 @@ public class ArithmeticOperationSelectorTests
     {
         // Non-generic properties, and their function arguments, have no type until the expression is built.
         Assert.Null(((PropertySelector)"Quantity + 1").Type);
-        Assert.Null(((PropertySelector)"$FN_MATH_ROUND(Quantity) + 1").Type);
+        Assert.Null(((PropertySelector)"Round(Quantity) + 1").Type);
     }
 
     [Fact]
@@ -306,11 +306,11 @@ public class ArithmeticOperationSelectorTests
     }
 
     [Theory]
-    [InlineData("Name|$FN_STR_SUBSTRING(0, 2)|$FN_STR_LENGTH * 2", 4)]
-    [InlineData("Name|$FN_STR_SUBSTRING(1 + 1)|$FN_STR_LENGTH + 1", 4)]
-    [InlineData("1 + Name|$FN_STR_SUBSTRING(0, 2)|$FN_STR_LENGTH", 3)]
-    [InlineData("(Name|$FN_STR_SUBSTRING(0, 2)|$FN_STR_LENGTH + 1) * 2", 6)]
-    [InlineData("Name|$FN_STR_INDEXOF(\"l\") - Amount", -8)]
+    [InlineData("Name|Substring(0, 2)|Length * 2", 4)]
+    [InlineData("Name|Substring(1 + 1)|Length + 1", 4)]
+    [InlineData("1 + Name|Substring(0, 2)|Length", 3)]
+    [InlineData("(Name|Substring(0, 2)|Length + 1) * 2", 6)]
+    [InlineData("Name|IndexOf(\"l\") - Amount", -8)]
     public void PropertyChainWithFunctionArguments_IsReadAsASingleToken(string expression, int expected)
     {
         // A chain that starts with a property used to stop at the first '(', which cut the function's arguments off.

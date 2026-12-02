@@ -25,7 +25,7 @@ namespace Steverzag.PropertySelectors.Registration
 		public FunctionCategory Category { get; init; }
 
 		/// <summary>
-		/// Whether the function deals with a null piped value itself, like <c>$FN_COALESCE</c>. <see langword="false"/> by
+		/// Whether the function deals with a null piped value itself, like <c>Coalesce()</c>. <see langword="false"/> by
 		/// default: a null piped value gives null without calling the function, and the result type is made nullable.
 		/// </summary>
 		public bool HandlesNull { get; init; }

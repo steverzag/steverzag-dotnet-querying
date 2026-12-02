@@ -1,96 +1,53 @@
 using Steverzag.PropertySelectors;
+using Steverzag.PropertySelectors.Registration;
 
 namespace Steverzag.PropertySelectors.Tests;
 
 public class SelectorDefaultsTests
 {
+    private static IEnumerable<string> FunctionNames() =>
+        typeof(SelectorDefaults)
+            .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .Where(f => f.IsLiteral && f.FieldType == typeof(string) && f.Name != nameof(SelectorDefaults.PropertyDelimiter))
+            .Select(f => (string)f.GetValue(null)!);
+
+    [Theory]
+    [InlineData(nameof(SelectorDefaults.CountAggregateFunction), "Count")]
+    [InlineData(nameof(SelectorDefaults.AvgAggregateFunction), "Average")]
+    [InlineData(nameof(SelectorDefaults.ElementAtIndex), "ElementAt")]
+    [InlineData(nameof(SelectorDefaults.OrderDescending), "OrderByDescending")]
+    [InlineData(nameof(SelectorDefaults.ThenOrderByAscending), "ThenBy")]
+    [InlineData(nameof(SelectorDefaults.MathMax), "Greatest")]
+    [InlineData(nameof(SelectorDefaults.MathMin), "Least")]
+    [InlineData(nameof(SelectorDefaults.MaxAggregateFunction), "Max")]
+    [InlineData(nameof(SelectorDefaults.DateDiffDays), "DiffDays")]
+    [InlineData(nameof(SelectorDefaults.DateUtcNowOffset), "UtcNowOffset")]
+    [InlineData(nameof(SelectorDefaults.DateTimeLiteral), "DateTime")]
+    [InlineData(nameof(SelectorDefaults.Coalesce), "Coalesce")]
+    public void Constants_HoldTheFunctionNames(string field, string name)
+    {
+        Assert.Equal(name, typeof(SelectorDefaults).GetField(field)!.GetValue(null));
+    }
+
     [Fact]
-    public void FunctionStart_ShouldHaveCorrectPrefix()
+    public void EveryFunctionName_IsAnIdentifier()
     {
-        // Assert
-        Assert.Equal("$FN_", SelectorDefaults.FunctionStart);
+        Assert.All(FunctionNames(), name => Assert.Matches("^[A-Z][A-Za-z0-9]*$", name));
     }
 
-    [Theory]
-    [InlineData(nameof(SelectorDefaults.CountAggregateFunction))]
-    [InlineData(nameof(SelectorDefaults.LongCountAggregateFunction))]
-    [InlineData(nameof(SelectorDefaults.CountDistinctAggregateFunction))]
-    [InlineData(nameof(SelectorDefaults.SumAggregateFunction))]
-    [InlineData(nameof(SelectorDefaults.AvgAggregateFunction))]
-    [InlineData(nameof(SelectorDefaults.MinAggregateFunction))]
-    [InlineData(nameof(SelectorDefaults.MaxAggregateFunction))]
-    public void AggregateFunctions_ShouldStartWithFunctionPrefix(string propertyName)
+    [Fact]
+    public void EveryFunctionName_IsRegistered()
     {
-        // Arrange
-        var property = typeof(SelectorDefaults).GetField(propertyName);
-        var value = property?.GetValue(null) as string;
+        var registered = SelectorRegistry.Snapshot().Select(entry => entry.Key).ToHashSet();
 
-        // Assert
-        Assert.NotNull(value);
-        Assert.StartsWith(SelectorDefaults.FunctionStart, value);
-        Assert.Contains("AGGR_", value);
-    }
-
-    [Theory]
-    [InlineData(nameof(SelectorDefaults.ElementFirst))]
-    [InlineData(nameof(SelectorDefaults.ElementLast))]
-    [InlineData(nameof(SelectorDefaults.ElementAtIndex))]
-    public void ElementSelectors_ShouldStartWithFunctionPrefix(string propertyName)
-    {
-        // Arrange
-        var property = typeof(SelectorDefaults).GetField(propertyName);
-        var value = property?.GetValue(null) as string;
-
-        // Assert
-        Assert.NotNull(value);
-        Assert.StartsWith(SelectorDefaults.FunctionStart, value);
-        Assert.Contains("ELM_", value);
-    }
-
-    [Theory]
-    [InlineData(nameof(SelectorDefaults.OrderAscending))]
-    [InlineData(nameof(SelectorDefaults.OrderDescending))]
-    [InlineData(nameof(SelectorDefaults.ThenOrderByAscending))]
-    [InlineData(nameof(SelectorDefaults.ThenOrderByDescending))]
-    public void OrderingSelectors_ShouldStartWithFunctionPrefix(string propertyName)
-    {
-        // Arrange
-        var property = typeof(SelectorDefaults).GetField(propertyName);
-        var value = property?.GetValue(null) as string;
-
-        // Assert
-        Assert.NotNull(value);
-        Assert.StartsWith(SelectorDefaults.FunctionStart, value);
-        Assert.Contains("ORDER", value);
-    }
-
-    [Theory]
-    [InlineData(nameof(SelectorDefaults.DateTimeLiteral))]
-    [InlineData(nameof(SelectorDefaults.DateOnlyLiteral))]
-    [InlineData(nameof(SelectorDefaults.TimeOnlyLiteral))]
-    public void DateLiterals_ShouldBeDateFunctions(string propertyName)
-    {
-        // Arrange
-        var property = typeof(SelectorDefaults).GetField(propertyName);
-        var value = property?.GetValue(null) as string;
-
-        // Assert
-        Assert.NotNull(value);
-        Assert.StartsWith(SelectorDefaults.FunctionStart + "DT_", value);
+        Assert.All(FunctionNames(), name => Assert.Contains(name, registered));
     }
 
     [Fact]
     public void AllConstants_ShouldBeUnique()
     {
-        // Arrange
-        var fields = typeof(SelectorDefaults)
-            .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            .Where(f => f.IsLiteral && f.FieldType == typeof(string))
-            .Select(f => f.GetValue(null) as string)
-            .Where(v => v != SelectorDefaults.FunctionStart)
-            .ToList();
+        var names = FunctionNames().ToList();
 
-        // Assert
-        Assert.Equal(fields.Count, fields.Distinct().Count());
+        Assert.Equal(names.Count, names.Distinct().Count());
     }
 }

@@ -38,9 +38,9 @@ public class NonNumericOperandTests
                 data.Add("\"a\" + 1", generic, Needs('+', "\"a\"", "string"), "\"a\" + 1", 4, "+");
                 data.Add("1 + \"a\"", generic, Needs('+', "\"a\"", "string"), "1 + \"a\"", 2, "+");
                 data.Add("true * 2", generic, Needs('*', "true", "bool"), "true * 2", 5, "*");
-                data.Add("Age - \"ab\"|$FN_STR_LENGTH * \"x\"", generic, Needs('*', "\"x\"", "string"), "Age - \"ab\"|$FN_STR_LENGTH * \"x\"", 26, "*");
+                data.Add("Age - \"ab\"|Length * \"x\"", generic, Needs('*', "\"x\"", "string"), "Age - \"ab\"|Length * \"x\"", 18, "*");
                 data.Add("-\"a\"", generic, "'-' needs a numeric operand: '\"a\"' is string.", "-\"a\"", 0, "-");
-                data.Add("$FN_MATH_MAX(Age, \"a\" / 2)", generic, Needs('/', "\"a\"", "string"), "$FN_MATH_MAX(Age, \"a\" / 2)", 22, "/");
+                data.Add("Greatest(Age, \"a\" / 2)", generic, Needs('/', "\"a\"", "string"), "Greatest(Age, \"a\" / 2)", 18, "/");
                 data.Add("Scores * 2", generic, Needs('*', "Scores", "List<int>"), "Scores * 2", 7, "*");
                 data.Add("Lines.Quantity * 2", generic, Needs('*', "Lines.Quantity", "IEnumerable<int>"), "Lines.Quantity * 2", 15, "*");
             }

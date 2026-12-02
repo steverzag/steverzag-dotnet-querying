@@ -57,14 +57,14 @@ public class SelectorToStringTests
         [
             "Name",
             "Inner.Value",
-            "Numbers|$FN_AGGR_MAX",
-            "Numbers|$FN_AGGR_MAX|$FN_COALESCE(0)",
-            "First|$FN_COALESCE(Second, Third)",
-            "First|$FN_COALESCE(Numbers|$FN_AGGR_MAX)",
-            "Nickname|$FN_COALESCE(\"n/a\")",
-            "Name|$FN_STR_REPLACE(\"l\", \"-\")",
-            "Name|$FN_STR_CONTAINS(\"a|b\")",
-            "$FN_STR_CONCAT(\"(\", Name, \")\")",
+            "Numbers|Max()",
+            "Numbers|Max()|Coalesce(0)",
+            "First|Coalesce(Second, Third)",
+            "First|Coalesce(Numbers|Max())",
+            "Nickname|Coalesce(\"n/a\")",
+            "Name|Replace(\"l\", \"-\")",
+            "Name|Contains(\"a|b\")",
+            "Concat(\"(\", Name, \")\")",
             "Quantity + LongValue",
             "Quantity * LongValue + Quantity",
             "(Quantity + LongValue) * Quantity",
@@ -74,26 +74,26 @@ public class SelectorToStringTests
             "-Quantity",
             "-(Quantity + LongValue)",
             "Quantity * -LongValue",
-            "Numbers|$FN_AGGR_MAX + Quantity",
-            "First|$FN_COALESCE(Second) + 1",
+            "Numbers|Max() + Quantity",
+            "First|Coalesce(Second) + 1",
             "Quantity * -2",
             "Quantity * 1.5m",
             "Quantity * 1.5",
             "-2.5 * Quantity - 1",
-            "$FN_MATH_POW(Quantity + LongValue, Quantity)",
-            "$FN_MATH_MAX(Quantity, 1)",
-            "Quantity|$FN_MATH_ROUND",
-            "Quantity|$FN_MATH_MAX(LongValue)",
-            "Inner.Value|$FN_MATH_POW(2)",
-            "Name|$FN_STR_CONCAT(\"-\", Nickname)",
-            "Name|$FN_STR_TRIM|$FN_STR_CONCAT(\"!\")",
-            "Numbers|$FN_AGGR_SUM|$FN_MATH_SQRT",
-            "Created|$FN_DT_ADDDAYS(-1)",
-            "Created|$FN_DT_ADDDAYS(Quantity)|$FN_DT_ADDHOURS(2)",
-            "Quantity|$FN_MATH_MAX(1) * 2",
-            "(Quantity|$FN_MATH_MAX(1) + 2) * 3",
-            "Quantity|$FN_MATH_MAX(First|$FN_COALESCE(0))",
-            "First|$FN_COALESCE(Quantity|$FN_MATH_MAX(1))",
+            "Pow(Quantity + LongValue, Quantity)",
+            "Greatest(Quantity, 1)",
+            "Quantity|Round()",
+            "Quantity|Greatest(LongValue)",
+            "Inner.Value|Pow(2)",
+            "Name|Concat(\"-\", Nickname)",
+            "Name|Trim()|Concat(\"!\")",
+            "Numbers|Sum()|Sqrt()",
+            "Created|AddDays(-1)",
+            "Created|AddDays(Quantity)|AddHours(2)",
+            "Quantity|Greatest(1) * 2",
+            "(Quantity|Greatest(1) + 2) * 3",
+            "Quantity|Greatest(First|Coalesce(0))",
+            "First|Coalesce(Quantity|Greatest(1))",
         ];
 
         var data = new TheoryData<string, bool>();
@@ -113,7 +113,7 @@ public class SelectorToStringTests
     }
 
     [Theory]
-    [InlineData("Name|$FN_STR_REPLACE(\"l\",\"-\")", "Name|$FN_STR_REPLACE(\"l\", \"-\")")]
+    [InlineData("Name|Replace(\"l\",\"-\")", "Name|Replace(\"l\", \"-\")")]
     [InlineData("(Quantity * LongValue) + Quantity", "Quantity * LongValue + Quantity")]
     [InlineData("\"n/a\"", "\"n/a\"")]
     [InlineData("TRUE", "true")]
@@ -121,9 +121,9 @@ public class SelectorToStringTests
     [InlineData("5l", "5L")]
     [InlineData("1e3", "1000.0")]
     [InlineData("Quantity * -(2)", "Quantity * -2")]
-    [InlineData("Name|$FN_STR_CONCAT(\"-\",Nickname)", "Name|$FN_STR_CONCAT(\"-\", Nickname)")]
-    [InlineData("Quantity|$FN_MATH_ROUND()", "Quantity|$FN_MATH_ROUND")]
-    [InlineData("(Quantity|$FN_MATH_MAX(1)) * 2", "Quantity|$FN_MATH_MAX(1) * 2")]
+    [InlineData("Name|Concat(\"-\",Nickname)", "Name|Concat(\"-\", Nickname)")]
+    [InlineData("Quantity|Round()", "Quantity|Round()")]
+    [InlineData("(Quantity|Greatest(1)) * 2", "Quantity|Greatest(1) * 2")]
     public void EquivalentText_IsNormalized(string selector, string expected)
     {
         Assert.Equal(expected, ((PropertySelector<TestItem>)selector).ToString());
@@ -131,26 +131,26 @@ public class SelectorToStringTests
     }
 
     [Theory]
-    [InlineData("Numbers|$FN_AGGR_SUM")]
-    [InlineData("Numbers|$FN_AGGR_MAX|$FN_COALESCE(0) * 2")]
-    [InlineData("First|$FN_COALESCE(Second, Third, 0)")]
-    [InlineData("Nickname|$FN_COALESCE(\"a, (b)|c\")")]
-    [InlineData("$FN_MATH_POW(2, 3) * 2")]
+    [InlineData("Numbers|Sum()")]
+    [InlineData("Numbers|Max()|Coalesce(0) * 2")]
+    [InlineData("First|Coalesce(Second, Third, 0)")]
+    [InlineData("Nickname|Coalesce(\"a, (b)|c\")")]
+    [InlineData("Pow(2, 3) * 2")]
     [InlineData("Quantity * -2")]
     [InlineData("-(Quantity - 10) / 2")]
     [InlineData("10 - (Quantity - LongValue)")]
     [InlineData("Quantity - -LongValue")]
     [InlineData("-(-Quantity)")]
-    [InlineData("Name|$FN_STR_INDEXOF(\"l\") + Inner.Value")]
+    [InlineData("Name|IndexOf(\"l\") + Inner.Value")]
     [InlineData("-1.5 * Quantity + 2.5")]
     [InlineData("-(Quantity - 1.5) / 2.0")]
     [InlineData("LongValue * 3L - 1")]
-    [InlineData("Nickname|$FN_COALESCE(\"say \"\"hi\"\", (a|b)\")")]
-    [InlineData("Quantity|$FN_MATH_MAX(LongValue) * 2")]
-    [InlineData("Numbers|$FN_AGGR_SUM|$FN_MATH_SQRT")]
-    [InlineData("Name|$FN_STR_TRIM|$FN_STR_CONCAT(\"!\")")]
-    [InlineData("Quantity|$FN_MATH_MAX(First|$FN_COALESCE(0))")]
-    [InlineData("Created|$FN_DT_ADDDAYS(-1)")]
+    [InlineData("Nickname|Coalesce(\"say \"\"hi\"\", (a|b)\")")]
+    [InlineData("Quantity|Greatest(LongValue) * 2")]
+    [InlineData("Numbers|Sum()|Sqrt()")]
+    [InlineData("Name|Trim()|Concat(\"!\")")]
+    [InlineData("Quantity|Greatest(First|Coalesce(0))")]
+    [InlineData("Created|AddDays(-1)")]
     public void ReparsingTheText_GivesTheSameValue(string selector)
     {
         foreach (var generic in new[] { true, false })
@@ -170,12 +170,12 @@ public class SelectorToStringTests
 
     [Theory]
     [InlineData("Inner.Value")]
-    [InlineData("Numbers|$FN_AGGR_MAX|$FN_COALESCE(0)")]
-    [InlineData("First|$FN_COALESCE(Second, Third)")]
+    [InlineData("Numbers|Max()|Coalesce(0)")]
+    [InlineData("First|Coalesce(Second, Third)")]
     [InlineData("(Quantity + LongValue) * Quantity")]
-    [InlineData("Quantity|$FN_MATH_MAX(LongValue)")]
-    [InlineData("Numbers|$FN_AGGR_SUM|$FN_MATH_SQRT")]
-    [InlineData("Created|$FN_DT_ADDDAYS(Quantity)")]
+    [InlineData("Quantity|Greatest(LongValue)")]
+    [InlineData("Numbers|Sum()|Sqrt()")]
+    [InlineData("Created|AddDays(Quantity)")]
     public void ToGeneric_KeepsTheWholeSelector(string selector)
     {
         var generic = ((PropertySelector)selector).ToGeneric<TestItem>();

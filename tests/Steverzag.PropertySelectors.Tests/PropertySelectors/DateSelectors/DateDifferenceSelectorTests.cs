@@ -43,24 +43,24 @@ public class DateDifferenceSelectorTests
         foreach (var generic in new[] { true, false })
         {
             // 3.5 days.
-            data.Add("End|$FN_DT_DIFFDAYS(Start)", generic, 3.5);
-            data.Add("End|$FN_DT_DIFFHOURS(Start)", generic, 84);
-            data.Add("End|$FN_DT_DIFFMINUTES(Start)", generic, 5_040);
-            data.Add("End|$FN_DT_DIFFSECONDS(Start)", generic, 302_400);
-            data.Add("$FN_DT_DIFFDAYS(End, Start)", generic, 3.5);
-            data.Add("Start|$FN_DT_DIFFDAYS(End)", generic, -3.5);
+            data.Add("End|DiffDays(Start)", generic, 3.5);
+            data.Add("End|DiffHours(Start)", generic, 84);
+            data.Add("End|DiffMinutes(Start)", generic, 5_040);
+            data.Add("End|DiffSeconds(Start)", generic, 302_400);
+            data.Add("DiffDays(End, Start)", generic, 3.5);
+            data.Add("Start|DiffDays(End)", generic, -3.5);
             // The same instants, written in other offsets: 2026-01-01T00:00Z and 2026-01-04T12:00Z.
-            data.Add("EndOffset|$FN_DT_DIFFDAYS(StartOffset)", generic, 3.5);
-            data.Add("EndOffset|$FN_DT_DIFFHOURS(StartOffset)", generic, 84);
+            data.Add("EndOffset|DiffDays(StartOffset)", generic, 3.5);
+            data.Add("EndOffset|DiffHours(StartOffset)", generic, 84);
             // Across a leap day: 4 whole days.
-            data.Add("EndDay|$FN_DT_DIFFDAYS(StartDay)", generic, 4);
-            data.Add("EndDay|$FN_DT_DIFFHOURS(StartDay)", generic, 96);
-            data.Add("EndDay|$FN_DT_DIFFMINUTES(StartDay)", generic, 5_760);
-            data.Add("EndDay|$FN_DT_DIFFSECONDS(StartDay)", generic, 345_600);
+            data.Add("EndDay|DiffDays(StartDay)", generic, 4);
+            data.Add("EndDay|DiffHours(StartDay)", generic, 96);
+            data.Add("EndDay|DiffMinutes(StartDay)", generic, 5_760);
+            data.Add("EndDay|DiffSeconds(StartDay)", generic, 345_600);
             // An argument through a navigation, and a group.
-            data.Add("Line.ShippedAt|$FN_DT_DIFFHOURS(Start)", generic, 30);
-            data.Add("(End|$FN_DT_DIFFDAYS(Start)) * 2", generic, 7);
-            data.Add("End|$FN_DT_ADDDAYS(1)|$FN_DT_DIFFDAYS(Start)", generic, 4.5);
+            data.Add("Line.ShippedAt|DiffHours(Start)", generic, 30);
+            data.Add("(End|DiffDays(Start)) * 2", generic, 7);
+            data.Add("End|AddDays(1)|DiffDays(Start)", generic, 4.5);
         }
 
         return data;
@@ -86,12 +86,12 @@ public class DateDifferenceSelectorTests
     }
 
     [Theory]
-    [InlineData("MaybeEnd|$FN_DT_DIFFDAYS(Start)", true)]
-    [InlineData("MaybeEnd|$FN_DT_DIFFDAYS(Start)", false)]
-    [InlineData("Start|$FN_DT_DIFFDAYS(MaybeEnd)", true)]
-    [InlineData("MaybeEndOffset|$FN_DT_DIFFMINUTES(StartOffset)", true)]
-    [InlineData("MaybeEndDay|$FN_DT_DIFFHOURS(StartDay)", false)]
-    [InlineData("$FN_DT_DIFFDAYS(MaybeEnd, MaybeEnd)", true)]
+    [InlineData("MaybeEnd|DiffDays(Start)", true)]
+    [InlineData("MaybeEnd|DiffDays(Start)", false)]
+    [InlineData("Start|DiffDays(MaybeEnd)", true)]
+    [InlineData("MaybeEndOffset|DiffMinutes(StartOffset)", true)]
+    [InlineData("MaybeEndDay|DiffHours(StartDay)", false)]
+    [InlineData("DiffDays(MaybeEnd, MaybeEnd)", true)]
     public void ANullableSide_GivesANullableResult_NullWhenItIsNull(string text, bool generic)
     {
         var selector = Parse(text, generic);
@@ -106,8 +106,8 @@ public class DateDifferenceSelectorTests
     {
         var item = new Item { MaybeEnd = new(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc), MaybeEndDay = new(2024, 3, 1) };
 
-        Assert.Equal(1.0, Evaluate("MaybeEnd|$FN_DT_DIFFDAYS(Start)", true, item));
-        Assert.Equal(72.0, Evaluate("MaybeEndDay|$FN_DT_DIFFHOURS(StartDay)", false, item));
+        Assert.Equal(1.0, Evaluate("MaybeEnd|DiffDays(Start)", true, item));
+        Assert.Equal(72.0, Evaluate("MaybeEndDay|DiffHours(StartDay)", false, item));
     }
 
     [Theory]
@@ -115,8 +115,8 @@ public class DateDifferenceSelectorTests
     [InlineData(false)]
     public void PipedAndStaticForms_BuildTheSameExpression(bool generic)
     {
-        var piped = Build(Parse("End|$FN_DT_DIFFMINUTES(Start)", generic));
-        var @static = Build(Parse("$FN_DT_DIFFMINUTES(End, Start)", generic));
+        var piped = Build(Parse("End|DiffMinutes(Start)", generic));
+        var @static = Build(Parse("DiffMinutes(End, Start)", generic));
 
         Assert.Equal(@static.ToString(), piped.ToString());
         Assert.Equal("(x.End - x.Start).TotalMinutes", piped.ToString());
@@ -127,18 +127,18 @@ public class DateDifferenceSelectorTests
     [InlineData(false)]
     public void DateOnly_IsBuiltThroughDayNumber(bool generic)
     {
-        Assert.Equal("Convert((x.EndDay.DayNumber - x.StartDay.DayNumber), Double)", Build(Parse("EndDay|$FN_DT_DIFFDAYS(StartDay)", generic)).ToString());
-        Assert.Equal("(Convert((x.EndDay.DayNumber - x.StartDay.DayNumber), Double) * 24)", Build(Parse("EndDay|$FN_DT_DIFFHOURS(StartDay)", generic)).ToString());
+        Assert.Equal("Convert((x.EndDay.DayNumber - x.StartDay.DayNumber), Double)", Build(Parse("EndDay|DiffDays(StartDay)", generic)).ToString());
+        Assert.Equal("(Convert((x.EndDay.DayNumber - x.StartDay.DayNumber), Double) * 24)", Build(Parse("EndDay|DiffHours(StartDay)", generic)).ToString());
     }
 
     private const string Overloads = "It takes (a DateTime, a DateTime) or (a DateTimeOffset, a DateTimeOffset) or (a DateOnly, a DateOnly).";
 
     [Theory]
-    [InlineData("End|$FN_DT_DIFFDAYS(StartOffset)", true, "$FN_DT_DIFFDAYS has no overload for (DateTime, DateTimeOffset): 'End|$FN_DT_DIFFDAYS(StartOffset)'. " + Overloads, 4)]
-    [InlineData("End|$FN_DT_DIFFDAYS(StartOffset)", false, "$FN_DT_DIFFDAYS has no overload for (DateTime, DateTimeOffset): 'End|$FN_DT_DIFFDAYS(StartOffset)'. " + Overloads, 4)]
-    [InlineData("$FN_DT_DIFFHOURS(EndDay, Start)", true, "$FN_DT_DIFFHOURS has no overload for (DateOnly, DateTime): '$FN_DT_DIFFHOURS(EndDay, Start)'. " + Overloads, 0)]
-    [InlineData("Time|$FN_DT_DIFFDAYS(Time)", true, "$FN_DT_DIFFDAYS has no overload for (TimeOnly, TimeOnly): 'Time|$FN_DT_DIFFDAYS(Time)'. " + Overloads, 5)]
-    [InlineData("End|$FN_DT_DIFFDAYS(3)", true, "$FN_DT_DIFFDAYS has no overload for (DateTime, int): 'End|$FN_DT_DIFFDAYS(3)'. " + Overloads, 4)]
+    [InlineData("End|DiffDays(StartOffset)", true, "DiffDays has no overload for (DateTime, DateTimeOffset): 'End|DiffDays(StartOffset)'. " + Overloads, 4)]
+    [InlineData("End|DiffDays(StartOffset)", false, "DiffDays has no overload for (DateTime, DateTimeOffset): 'End|DiffDays(StartOffset)'. " + Overloads, 4)]
+    [InlineData("DiffHours(EndDay, Start)", true, "DiffHours has no overload for (DateOnly, DateTime): 'DiffHours(EndDay, Start)'. " + Overloads, 0)]
+    [InlineData("Time|DiffDays(Time)", true, "DiffDays has no overload for (TimeOnly, TimeOnly): 'Time|DiffDays(Time)'. " + Overloads, 5)]
+    [InlineData("End|DiffDays(3)", true, "DiffDays has no overload for (DateTime, int): 'End|DiffDays(3)'. " + Overloads, 4)]
     public void OtherTypes_AreRejected_WhenParsedOrBuilt(string text, bool generic, string message, int position)
     {
         var e = Assert.Throws<SelectorParseException>(() => Build(Parse(text, generic)));
@@ -151,16 +151,16 @@ public class DateDifferenceSelectorTests
     [InlineData(false)]
     public void APipedDifference_NeedsTheStart(bool generic)
     {
-        var e = Assert.Throws<SelectorParseException>(() => Parse("End|$FN_DT_DIFFDAYS", generic));
+        var e = Assert.Throws<SelectorParseException>(() => Parse("End|DiffDays()", generic));
 
-        Assert.StartsWith("$FN_DT_DIFFDAYS can't be called with no arguments besides the piped value", e.Message);
+        Assert.StartsWith("DiffDays can't be called with no arguments besides the piped value", e.Message);
     }
 
     [Theory]
-    [InlineData("End - Start", true, "'-' needs numeric operands: 'End' is DateTime. For the time between two dates, use '$FN_DT_DIFFDAYS(End, Start)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).", 4)]
-    [InlineData("End - Start", false, "'-' needs numeric operands: 'End' is DateTime. For the time between two dates, use '$FN_DT_DIFFDAYS(End, Start)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).", 4)]
-    [InlineData("MaybeEnd - Start", true, "'-' needs numeric operands: 'MaybeEnd' is DateTime?. For the time between two dates, use '$FN_DT_DIFFDAYS(MaybeEnd, Start)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).", 9)]
-    [InlineData("EndDay - StartDay", false, "'-' needs numeric operands: 'EndDay' is DateOnly. For the time between two dates, use '$FN_DT_DIFFDAYS(EndDay, StartDay)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).", 7)]
+    [InlineData("End - Start", true, "'-' needs numeric operands: 'End' is DateTime. For the time between two dates, use 'DiffDays(End, Start)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).", 4)]
+    [InlineData("End - Start", false, "'-' needs numeric operands: 'End' is DateTime. For the time between two dates, use 'DiffDays(End, Start)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).", 4)]
+    [InlineData("MaybeEnd - Start", true, "'-' needs numeric operands: 'MaybeEnd' is DateTime?. For the time between two dates, use 'DiffDays(MaybeEnd, Start)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).", 9)]
+    [InlineData("EndDay - StartDay", false, "'-' needs numeric operands: 'EndDay' is DateOnly. For the time between two dates, use 'DiffDays(EndDay, StartDay)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).", 7)]
     [InlineData("End - 3", true, "'-' needs numeric operands: 'End' is DateTime.", 4)]
     [InlineData("End + Start", true, "'+' needs numeric operands: 'End' is DateTime.", 4)]
     [InlineData("Time - Time", true, "'-' needs numeric operands: 'Time' is TimeOnly.", 5)]
@@ -172,10 +172,10 @@ public class DateDifferenceSelectorTests
     }
 
     [Theory]
-    [InlineData("$FN_DT_UTCNOWOFFSET", true)]
-    [InlineData("$FN_DT_UTCNOWOFFSET", false)]
-    [InlineData("$FN_DT_NOWOFFSET", true)]
-    [InlineData("$FN_DT_NOWOFFSET", false)]
+    [InlineData("UtcNowOffset()", true)]
+    [InlineData("UtcNowOffset()", false)]
+    [InlineData("NowOffset()", true)]
+    [InlineData("NowOffset()", false)]
     public void NowOffset_IsADateTimeOffset(string text, bool generic)
     {
         var selector = Parse(text, generic);
@@ -190,7 +190,7 @@ public class DateDifferenceSelectorTests
     [Fact]
     public void UtcNowOffset_HasNoOffset()
     {
-        Assert.Equal(TimeSpan.Zero, ((DateTimeOffset)Evaluate("$FN_DT_UTCNOWOFFSET", true)!).Offset);
+        Assert.Equal(TimeSpan.Zero, ((DateTimeOffset)Evaluate("UtcNowOffset()", true)!).Offset);
     }
 
     [Theory]
@@ -200,14 +200,14 @@ public class DateDifferenceSelectorTests
     {
         var item = new Item { StartOffset = DateTimeOffset.UtcNow.AddDays(-2).ToOffset(TimeSpan.FromHours(9)) };
 
-        var days = (double)Evaluate("$FN_DT_UTCNOWOFFSET|$FN_DT_DIFFDAYS(StartOffset)", generic, item)!;
+        var days = (double)Evaluate("UtcNowOffset()|DiffDays(StartOffset)", generic, item)!;
 
         Assert.InRange(days, 2, 2.001);
     }
 
     [Theory]
-    [InlineData("End|$FN_DT_NOWOFFSET")]
-    [InlineData("End|$FN_DT_UTCNOWOFFSET")]
+    [InlineData("End|NowOffset()")]
+    [InlineData("End|UtcNowOffset()")]
     public void NowOffset_TakesNoPipedValue(string text)
     {
         var e = Assert.Throws<SelectorParseException>(() => Parse(text, true));
@@ -216,15 +216,15 @@ public class DateDifferenceSelectorTests
     }
 
     [Theory]
-    [InlineData(nameof(SelectorDefaults.DateDiffDays), "$FN_DT_DIFFDAYS")]
-    [InlineData(nameof(SelectorDefaults.DateDiffHours), "$FN_DT_DIFFHOURS")]
-    [InlineData(nameof(SelectorDefaults.DateDiffMinutes), "$FN_DT_DIFFMINUTES")]
-    [InlineData(nameof(SelectorDefaults.DateDiffSeconds), "$FN_DT_DIFFSECONDS")]
-    [InlineData(nameof(SelectorDefaults.DateDiffWeeks), "$FN_DT_DIFFWEEKS")]
-    [InlineData(nameof(SelectorDefaults.DateDiffMonths), "$FN_DT_DIFFMONTHS")]
-    [InlineData(nameof(SelectorDefaults.DateDiffYears), "$FN_DT_DIFFYEARS")]
-    [InlineData(nameof(SelectorDefaults.DateNowOffset), "$FN_DT_NOWOFFSET")]
-    [InlineData(nameof(SelectorDefaults.DateUtcNowOffset), "$FN_DT_UTCNOWOFFSET")]
+    [InlineData(nameof(SelectorDefaults.DateDiffDays), "DiffDays")]
+    [InlineData(nameof(SelectorDefaults.DateDiffHours), "DiffHours")]
+    [InlineData(nameof(SelectorDefaults.DateDiffMinutes), "DiffMinutes")]
+    [InlineData(nameof(SelectorDefaults.DateDiffSeconds), "DiffSeconds")]
+    [InlineData(nameof(SelectorDefaults.DateDiffWeeks), "DiffWeeks")]
+    [InlineData(nameof(SelectorDefaults.DateDiffMonths), "DiffMonths")]
+    [InlineData(nameof(SelectorDefaults.DateDiffYears), "DiffYears")]
+    [InlineData(nameof(SelectorDefaults.DateNowOffset), "NowOffset")]
+    [InlineData(nameof(SelectorDefaults.DateUtcNowOffset), "UtcNowOffset")]
     public void Tokens(string field, string token)
     {
         Assert.Equal(token, typeof(SelectorDefaults).GetField(field)!.GetValue(null));
@@ -237,9 +237,9 @@ public class DateDifferenceSelectorTests
     [InlineData(false)]
     public void Weeks_AreDaysOverSeven(bool generic)
     {
-        Assert.Equal(0.5, (double)Evaluate("End|$FN_DT_DIFFWEEKS(Start)", generic)!, 9);
-        Assert.Equal(4 / 7.0, (double)Evaluate("EndDay|$FN_DT_DIFFWEEKS(StartDay)", generic)!, 9);
-        Assert.Equal(0.5, (double)Evaluate("EndOffset|$FN_DT_DIFFWEEKS(StartOffset)", generic)!, 9);
+        Assert.Equal(0.5, (double)Evaluate("End|DiffWeeks(Start)", generic)!, 9);
+        Assert.Equal(4 / 7.0, (double)Evaluate("EndDay|DiffWeeks(StartDay)", generic)!, 9);
+        Assert.Equal(0.5, (double)Evaluate("EndOffset|DiffWeeks(StartOffset)", generic)!, 9);
     }
 
     public class Dates
@@ -320,7 +320,7 @@ public class DateDifferenceSelectorTests
             ToOffset = new(2025, 3, 1, 0, 30, 0, TimeSpan.FromHours(2)),
         };
         var parameter = Expression.Parameter(typeof(Dates), "d");
-        const string text = "ToOffset|$FN_DT_DIFFMONTHS(FromOffset)";
+        const string text = "ToOffset|DiffMonths(FromOffset)";
         PropertySelector selector = generic ? (PropertySelector<Dates>)text : (PropertySelector)text;
         var body = SelectorExpressions.CreateMemberAccess(parameter, selector);
 
@@ -328,13 +328,13 @@ public class DateDifferenceSelectorTests
     }
 
     [Theory]
-    [InlineData("End|$FN_DT_DIFFMONTHS(Start)", typeof(int))]
-    [InlineData("$FN_DT_DIFFYEARS(EndDay, StartDay)", typeof(int))]
-    [InlineData("EndOffset|$FN_DT_DIFFYEARS(StartOffset)", typeof(int))]
-    [InlineData("MaybeEnd|$FN_DT_DIFFMONTHS(Start)", typeof(int?))]
-    [InlineData("Start|$FN_DT_DIFFYEARS(MaybeEnd)", typeof(int?))]
-    [InlineData("End|$FN_DT_DIFFWEEKS(Start)", typeof(double))]
-    [InlineData("MaybeEndDay|$FN_DT_DIFFWEEKS(StartDay)", typeof(double?))]
+    [InlineData("End|DiffMonths(Start)", typeof(int))]
+    [InlineData("DiffYears(EndDay, StartDay)", typeof(int))]
+    [InlineData("EndOffset|DiffYears(StartOffset)", typeof(int))]
+    [InlineData("MaybeEnd|DiffMonths(Start)", typeof(int?))]
+    [InlineData("Start|DiffYears(MaybeEnd)", typeof(int?))]
+    [InlineData("End|DiffWeeks(Start)", typeof(double))]
+    [InlineData("MaybeEndDay|DiffWeeks(StartDay)", typeof(double?))]
     public void CalendarDifferences_AreIntegers_DeclaredAsBuilt(string text, Type expected)
     {
         var selector = Parse(text, generic: true);
@@ -347,13 +347,13 @@ public class DateDifferenceSelectorTests
     [Fact]
     public void ANullableSide_GivesNullMonths()
     {
-        Assert.Null(Evaluate("MaybeEnd|$FN_DT_DIFFMONTHS(Start)", true));
-        Assert.Equal(2, Evaluate("MaybeEnd|$FN_DT_DIFFMONTHS(Start)", true, new Item { MaybeEnd = new(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc) }));
+        Assert.Null(Evaluate("MaybeEnd|DiffMonths(Start)", true));
+        Assert.Equal(2, Evaluate("MaybeEnd|DiffMonths(Start)", true, new Item { MaybeEnd = new(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc) }));
     }
 
     [Theory]
-    [InlineData("Time|$FN_DT_DIFFMONTHS(Time)", "$FN_DT_DIFFMONTHS has no overload for (TimeOnly, TimeOnly)")]
-    [InlineData("End|$FN_DT_DIFFYEARS(StartDay)", "$FN_DT_DIFFYEARS has no overload for (DateTime, DateOnly)")]
+    [InlineData("Time|DiffMonths(Time)", "DiffMonths has no overload for (TimeOnly, TimeOnly)")]
+    [InlineData("End|DiffYears(StartDay)", "DiffYears has no overload for (DateTime, DateOnly)")]
     public void CalendarDifferences_RejectOtherTypes(string text, string message)
     {
         Assert.StartsWith(message, Assert.Throws<SelectorParseException>(() => Parse(text, generic: true)).Message);

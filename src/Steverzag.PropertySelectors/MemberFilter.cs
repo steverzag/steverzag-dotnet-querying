@@ -247,7 +247,7 @@ namespace Steverzag.PropertySelectors
 		/// literal nothing is offered. Use <see cref="All"/> for the unfiltered answer.
 		/// </remarks>
 		/// <typeparam name="T">The type the selector starts from.</typeparam>
-		/// <param name="prefix">The text typed so far, such as <c>Reviews|$FN_ELM_FIRST|</c> or <c>Reviews|$FN_ORDER_DESC(Cre</c>.</param>
+		/// <param name="prefix">The text typed so far, such as <c>Reviews|First()|</c> or <c>Reviews|OrderByDescending(Cre</c>.</param>
 		/// <returns>What can follow the prefix.</returns>
 		/// <exception cref="SelectorParseException">
 		/// The part before the last separator isn't a valid selector under this filter, or a function the text is inside of,
@@ -255,8 +255,8 @@ namespace Steverzag.PropertySelectors
 		/// </exception>
 		/// <example>
 		/// <code>
-		/// var next = filter.Next&lt;Product&gt;("Reviews|$FN_ELM_FIRST|");
-		/// // next.ChainType is ProductReview; next.Members has Stars, Customer, …; next.Functions has $FN_COALESCE.
+		/// var next = filter.Next&lt;Product&gt;("Reviews|First()|");
+		/// // next.ChainType is ProductReview; next.Members has Stars, Customer, …; next.Functions has Coalesce().
 		/// </code>
 		/// </example>
 		public SelectorContinuations Next<T>(string prefix) => SelectorCompletion.NextOf<T>(this, prefix);

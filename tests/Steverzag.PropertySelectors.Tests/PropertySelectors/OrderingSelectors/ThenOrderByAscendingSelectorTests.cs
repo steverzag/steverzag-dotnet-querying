@@ -184,7 +184,7 @@ public class ThenOrderByAscendingSelectorTests
         PropertySelector<TestOrder> selector =
             $"Lines{Delimiter}{SelectorDefaults.OrderAscending}(Name)"
             + $"{Delimiter}{SelectorDefaults.ThenOrderByAscending}(Amount)"
-            + $"{Delimiter}{SelectorDefaults.ElementFirst}";
+            + $"{Delimiter}{SelectorDefaults.ElementFirst}()";
 
         var result = Evaluate<TestLine>(selector, SampleOrder());
 
@@ -209,7 +209,7 @@ public class ThenOrderByAscendingSelectorTests
         var generic = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestOrder>)text);
         var nonGeneric = Assert.Throws<SelectorParseException>(() => Evaluate<IEnumerable<TestLine>>((PropertySelector)text, SampleOrder()));
 
-        Assert.Contains("must be applied to an ordered collection (sorted first with $FN_ORDER_ASC or $FN_ORDER_DESC)", generic.Detail);
+        Assert.Contains("must be applied to an ordered collection (sorted first with OrderBy() or OrderByDescending())", generic.Detail);
         Assert.Equal(generic.Detail, nonGeneric.Detail);
     }
 }

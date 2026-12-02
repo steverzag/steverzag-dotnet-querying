@@ -50,9 +50,9 @@ public class FieldAccessTests
                 data.Add("Items.Field", "Field", "Inner", generic);
                 data.Add("Location.X", "X", "Point", generic);
                 data.Add("Pair.Item1", "Item1", "ValueTuple<int, string>", generic);
-                data.Add("Inner.Field|$FN_MATH_SQRT", "Field", "Inner", generic);
+                data.Add("Inner.Field|Sqrt()", "Field", "Inner", generic);
                 data.Add("Age + Inner.Field", "Field", "Inner", generic);
-                data.Add("$FN_MATH_MAX(Age, Field)", "Field", "Item", generic);
+                data.Add("Greatest(Age, Field)", "Field", "Item", generic);
             }
             return data;
         }
@@ -70,7 +70,7 @@ public class FieldAccessTests
     [Theory]
     [InlineData("Inner.Value", 7)]
     [InlineData("Location.Y", 2)]
-    [InlineData("Items.Value|$FN_AGGR_SUM", 7)]
+    [InlineData("Items.Value|Sum()", 7)]
     public void PropertiesNextToFields_StillResolve(string text, int expected)
     {
         foreach (var generic in new[] { true, false })

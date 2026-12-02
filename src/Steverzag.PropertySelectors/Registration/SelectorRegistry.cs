@@ -7,15 +7,15 @@ using System.Runtime.ExceptionServices;
 namespace Steverzag.PropertySelectors.Registration
 {
 	/// <summary>
-	/// Maps function tokens to the selectors that implement them. Parsing looks a function up here by its exact,
-	/// case-sensitive token.
+	/// Maps function names to the selectors that implement them. Parsing looks a function up here by its exact,
+	/// case-sensitive name.
 	/// </summary>
 	/// <remarks>
 	/// The built-in functions are registered automatically. To add your own, derive from
 	/// <see cref="FunctionPropertySelector{T}"/> and <see cref="FunctionPropertySelector"/>, mark both with
 	/// <see cref="SelectorTokenAttribute"/>, and call <see cref="RegisterAssembly"/> once at startup; or pass just the
 	/// table of overloads to <see cref="Register(string, IReadOnlyList{FunctionSignature}, FunctionOptions?)"/>. Use a
-	/// vendor-scoped token, such as <c>$FN_ACME_DISTANCE</c>, since a duplicate token is rejected.
+	/// name that no other function has, such as <c>Distance</c>: a name belongs to one registration, whatever its signatures.
 	/// </remarks>
 	public static class SelectorRegistry
 	{
@@ -57,11 +57,11 @@ namespace Steverzag.PropertySelectors.Registration
 		/// Either form may be <see langword="null"/> and registered by a later call. Registering the same type again does
 		/// nothing.
 		/// </remarks>
-		/// <param name="token">The token. It must start with <see cref="SelectorDefaults.FunctionStart"/>.</param>
+		/// <param name="token">The function's name, an identifier such as <c>Distance</c>.</param>
 		/// <param name="openGenericSelectorType">The generic form, as an open generic type such as <c>typeof(MyFunc&lt;&gt;)</c>, or <see langword="null"/>.</param>
 		/// <param name="nonGenericSelectorType">The non-generic form, or <see langword="null"/>.</param>
 		/// <exception cref="ArgumentException">
-		/// The token doesn't start with <see cref="SelectorDefaults.FunctionStart"/>, a type isn't a selector of the right
+		/// The name isn't an identifier, a type isn't a selector of the right
 		/// shape or doesn't implement <see cref="IFunctionSignatures"/>, or the token already has a different type in that form.
 		/// </exception>
 		public static void Register(string token, Type? openGenericSelectorType, Type? nonGenericSelectorType)
@@ -98,10 +98,10 @@ namespace Steverzag.PropertySelectors.Registration
 		/// Call it once at startup. Registering the same token again with equal signatures and options does nothing.
 		/// See "Extending: custom functions" in <c>docs/property-selectors.md</c>.
 		/// </remarks>
-		/// <param name="token">The token, such as <c>$FN_ACME_PERCENT</c>. It must start with <see cref="SelectorDefaults.FunctionStart"/>.</param>
+		/// <param name="token">The function's name, an identifier such as <c>Percent</c>.</param>
 		/// <param name="signatures">The function's overloads. The list is copied.</param>
 		/// <param name="options">How the function treats a piped value, what its arguments are typed against, and its category. Defaults when <see langword="null"/>.</param>
-		/// <exception cref="ArgumentException">The token doesn't start with <see cref="SelectorDefaults.FunctionStart"/>, or there are no signatures.</exception>
+		/// <exception cref="ArgumentException">The name isn't an identifier, or there are no signatures.</exception>
 		/// <exception cref="InvalidOperationException">The token is already registered to selector types, or to different signatures or options.</exception>
 		public static void Register(string token, IReadOnlyList<FunctionSignature> signatures, FunctionOptions? options = null)
 		{
@@ -124,8 +124,8 @@ namespace Steverzag.PropertySelectors.Registration
 
 		private static void ValidateToken(string token)
 		{
-			if (string.IsNullOrWhiteSpace(token) || !token.StartsWith(SelectorDefaults.FunctionStart))
-				throw new ArgumentException($"Selector tokens must start with '{SelectorDefaults.FunctionStart}'. Token: '{token}'.", nameof(token));
+			if (!PropertySelectorUtils.IsIdentifier(token) || bool.TryParse(token, out _))
+				throw new ArgumentException($"A function name must be an identifier, such as 'Percent', and not 'true' or 'false'. Name: '{token}'.", nameof(token));
 		}
 
 		/// <summary>

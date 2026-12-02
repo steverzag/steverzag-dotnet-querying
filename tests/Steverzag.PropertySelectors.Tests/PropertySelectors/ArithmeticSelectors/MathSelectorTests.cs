@@ -323,7 +323,7 @@ public class MathSelectorTests
     public void MathSqrt_WithNonNumericParameter_IsRejectedWhenParsedInTheGenericForm()
     {
         var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)$"{SelectorDefaults.MathSqrt}(Name)");
-        Assert.Equal("$FN_MATH_SQRT: argument 1 ('Name') must be a number, not a string: '$FN_MATH_SQRT(Name)'.", exception.Detail);
+        Assert.Equal("Sqrt: argument 1 ('Name') must be a number, not a string: 'Sqrt(Name)'.", exception.Detail);
 
         PropertySelector nonGeneric = $"{SelectorDefaults.MathSqrt}(Name)";
         Assert.Throws<SelectorParseException>(() => Evaluate<double>(nonGeneric, new TestItem()));

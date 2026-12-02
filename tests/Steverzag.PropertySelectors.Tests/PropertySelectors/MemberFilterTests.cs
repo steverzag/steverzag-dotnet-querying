@@ -31,12 +31,12 @@ public class MemberFilterTests
     [InlineData("Deleted.Ticks")]
     [InlineData("Main.When.Ticks")]
     [InlineData("Lines.When.Ticks")]
-    [InlineData("Lines|$FN_ELM_FIRST|When.Ticks")]
+    [InlineData("Lines|First()|When.Ticks")]
     [InlineData("Created|Ticks")]
-    [InlineData("$FN_MATH_MAX(Created.Ticks, 1L)")]
+    [InlineData("Greatest(Created.Ticks, 1L)")]
     [InlineData("Created.Ticks + 1")]
     [InlineData("(Age + 1) * Created.Ticks")]
-    [InlineData("Lines|$FN_ORDER_ASC(When.Ticks)")]
+    [InlineData("Lines|OrderBy(When.Ticks)")]
     [InlineData("Created.TimeOfDay")]
     [InlineData("Created.TimeOfDay.Hours")]
     [InlineData("Duration.Hours")]
@@ -77,7 +77,7 @@ public class MemberFilterTests
     [InlineData("Duration")]
     [InlineData("Secret")]
     [InlineData("Main.Secret")]
-    [InlineData("Lines|$FN_ORDER_ASC(When.Day)")]
+    [InlineData("Lines|OrderBy(When.Day)")]
     [InlineData("Created.Year + Age")]
     public void Portable_AcceptsAllowedMembers_AndLeavesTheCallersOwnTypesAlone(string selector)
     {
@@ -106,9 +106,9 @@ public class MemberFilterTests
     [InlineData("Secret", 0)]
     [InlineData("Main.Secret", 5)]
     [InlineData("Lines.Secret", 6)]
-    [InlineData("$FN_STR_CONCAT(\"a\", Secret)", 20)]
-    [InlineData("Secret|$FN_STR_LENGTH", 0)]
-    [InlineData("Lines|$FN_ELM_FIRST|Secret", 20)]
+    [InlineData("Concat(\"a\", Secret)", 12)]
+    [InlineData("Secret|Length", 0)]
+    [InlineData("Lines|First()|Secret", 14)]
     public void Except_HidesTheCallersOwnMembers(string selector, int position)
     {
         var ex = Assert.Throws<SelectorParseException>(() => NoSecrets.Parse<Item>(selector));
@@ -218,7 +218,7 @@ public class MemberFilterTests
     [InlineData("Created.Date|Date", "Date", "Date")]
     [InlineData("(Created.Date)|Year", "Year", "Date")]
     [InlineData("Created|Date|Year", "Year", "Date")]
-    [InlineData("$FN_MATH_MAX(Created.Date.Year, 1)", "Year", "Date")]
+    [InlineData("Greatest(Created.Date.Year, 1)", "Year", "Date")]
     [InlineData("Created.Date.Year + 1", "Year", "Date")]
     public void Portable_RejectsADateMemberReadFromAnotherDateMember(string selector, string member, string source)
     {
@@ -236,7 +236,7 @@ public class MemberFilterTests
     [InlineData("Main.When.Year")]
     [InlineData("Main|When.Year")]
     [InlineData("Lines.When.Day")]
-    [InlineData("Created|$FN_DT_ADDDAYS(1)|Year")]
+    [InlineData("Created|AddDays(1)|Year")]
     public void Portable_AcceptsOneDateMemberAfterAValue_ThatNoDateMemberProduced(string selector)
     {
         MemberFilter.Portable.Parse<Item>(selector);
@@ -283,9 +283,9 @@ public class MemberFilterTests
         var sources = new List<string?>();
         var recording = MemberFilter.All.Only(context => { if (context.Type == typeof(DateTime)) sources.Add(context.Source?.Name); return true; });
 
-        recording.Parse<Item>("Created|$FN_DT_ADDDAYS(1)|Year");
-        recording.Parse<Item>("Lines|$FN_ELM_FIRST|When.Day");
-        recording.Parse<Item>("$FN_MATH_MAX(Created.Year, Age)");
+        recording.Parse<Item>("Created|AddDays(1)|Year");
+        recording.Parse<Item>("Lines|First()|When.Day");
+        recording.Parse<Item>("Greatest(Created.Year, Age)");
 
         Assert.Equal([null, "When", "Created"], sources);
     }

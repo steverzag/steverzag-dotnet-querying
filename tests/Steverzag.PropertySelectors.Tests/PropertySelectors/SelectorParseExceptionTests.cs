@@ -69,7 +69,7 @@ public class SelectorParseExceptionTests
     [Fact]
     public void UnknownPropertyInAnArgument_PointsInsideTheArgument()
     {
-        const string text = "$FN_MATH_MAX(Amount, $FN_MATH_SQRT(Missing))";
+        const string text = "Greatest(Amount, Sqrt(Missing))";
 
         var exception = Generic(text);
 
@@ -81,20 +81,20 @@ public class SelectorParseExceptionTests
     [Fact]
     public void UnknownFunction_IsNamed()
     {
-        foreach (var exception in new[] { Generic("Name|$FN_NOPE(1)"), NonGeneric("Name|$FN_NOPE(1)") })
+        foreach (var exception in new[] { Generic("Name|Nope(1)"), NonGeneric("Name|Nope(1)") })
         {
-            Assert.Equal("Unknown function '$FN_NOPE'. Position 5 in 'Name|$FN_NOPE(1)'.", exception.Message);
-            Assert.Equal("$FN_NOPE", exception.Token);
+            Assert.Equal("Unknown function 'Nope'. Position 5 in 'Name|Nope(1)'.", exception.Message);
+            Assert.Equal("Nope", exception.Token);
         }
     }
 
     [Fact]
     public void ArgumentTypeErrors_GiveTheFunctionPosition()
     {
-        var exception = Generic("Name|$FN_MATH_SQRT");
+        var exception = Generic("Name|Sqrt()");
 
         Assert.Equal(5, exception.Position);
-        Assert.StartsWith("$FN_MATH_SQRT: the piped value 'Name' must be a number", exception.Detail);
+        Assert.StartsWith("Sqrt: the piped value 'Name' must be a number", exception.Detail);
     }
 
     [Theory]
@@ -123,11 +123,11 @@ public class SelectorParseExceptionTests
 
     [Theory]
     [InlineData("Name)", "Unbalanced parentheses: unexpected ')'.", 4)]
-    [InlineData("$FN_COALESCE(Nickname, \"x)", "Unterminated string literal: a '\"' is never closed.", 23)]
+    [InlineData("Coalesce(Nickname, \"x)", "Unterminated string literal: a '\"' is never closed.", 19)]
     [InlineData("Name||Amount", "Empty part: '|' must sit between two parts.", 5)]
     [InlineData("Name|", "Empty part: '|' must sit between two parts.", 5)]
-    [InlineData("$FN_MATH_MAX(Amount,,1)", "Empty argument 2.", 20)]
-    [InlineData("$FN_MATH_SQRT(Amount)x", "Unexpected 'x' after the closing ')'.", 21)]
+    [InlineData("Greatest(Amount,,1)", "Empty argument 2.", 16)]
+    [InlineData("Sqrt(Amount)x", "Unexpected 'x' after the closing ')'.", 12)]
     public void SyntaxErrors_AreRejectedInBothForms(string text, string detail, int position)
     {
         foreach (var exception in new[] { Generic(text), NonGeneric(text) })

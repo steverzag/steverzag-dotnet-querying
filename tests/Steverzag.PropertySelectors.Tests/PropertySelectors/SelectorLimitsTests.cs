@@ -19,11 +19,11 @@ public class SelectorLimitsTests
 
     private static string Repeat(string text, int count) => string.Concat(Enumerable.Repeat(text, count));
 
-    private static string NestedSqrt(int count) => Repeat("$FN_MATH_SQRT(", count) + "Age" + Repeat(")", count);
+    private static string NestedSqrt(int count) => Repeat("Sqrt(", count) + "Age" + Repeat(")", count);
 
     private static string FlatSum(int terms) => string.Join(" + ", Enumerable.Repeat("Age", terms));
 
-    private static string Chain(int trims) => "Name" + Repeat("|$FN_STR_TRIM", trims);
+    private static string Chain(int trims) => "Name" + Repeat("|Trim()", trims);
 
     private static string Path(int segments) => string.Join(".", Enumerable.Repeat("Next", segments - 1).Append("Age"));
 
@@ -168,10 +168,10 @@ public class SelectorLimitsTests
     {
         WithLimits(SelectorLimits.DefaultMaxLength, 4, () =>
         {
-            Parse("$FN_MATH_MAX(Age, Next.Next.Age)", generic);
+            Parse("Greatest(Age, Next.Next.Age)", generic);
             Assert.Equal(
                 "The selector is nested more than 4 levels deep (SelectorLimits.MaxDepth).",
-                Rejects("$FN_MATH_MAX(Age, Next.Next.Next.Age)", generic).Detail);
+                Rejects("Greatest(Age, Next.Next.Next.Age)", generic).Detail);
         });
     }
 
@@ -180,9 +180,9 @@ public class SelectorLimitsTests
     [InlineData(false)]
     public void DepthCountsTheDeepestOperand(bool generic)
     {
-        Assert.Equal(4, SelectorLimits.Depth(Parse("$FN_MATH_MAX(Age, Next.Next.Age)", generic)));
-        Assert.Equal(3, SelectorLimits.Depth(Parse("Age|$FN_MATH_MAX(Next.Age)", generic)));
-        Assert.Equal(3, SelectorLimits.Depth(Parse("(Age + 1)|$FN_MATH_ROUND", generic)));
+        Assert.Equal(4, SelectorLimits.Depth(Parse("Greatest(Age, Next.Next.Age)", generic)));
+        Assert.Equal(3, SelectorLimits.Depth(Parse("Age|Greatest(Next.Age)", generic)));
+        Assert.Equal(3, SelectorLimits.Depth(Parse("(Age + 1)|Round()", generic)));
     }
 
     public static TheoryData<string, string, bool> SelectorsThatCrashedTheProcess => new()

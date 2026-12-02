@@ -6,7 +6,7 @@ namespace Steverzag.PropertySelectors.Tests.Registration;
 [SelectorToken(Token, Piped = PipedForm.FirstArgument)]
 public record TestPipeSumSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
-    public const string Token = "$FN_TESTPIPE_SUM";
+    public const string Token = "TestPipeSum";
 
     public TestPipeSumSelector() : base(Token) { }
     public TestPipeSumSelector(List<PropertySelector> parameters) : base(Token, parameters) { }
@@ -66,41 +66,41 @@ public class PipedSubjectTests
 
     public static TheoryData<string, int> Evaluations => new()
     {
-        { "$FN_TESTPIPE_SUM(A, B)", 32 },
-        { "A|$FN_TESTPIPE_SUM(5)", 7 },
-        { "Inner.A|$FN_TESTPIPE_SUM(1)", 401 },
-        { "A|$FN_TESTPIPE_SUM(5)|$FN_TESTPIPE_SUM(10)", 17 },
-        { "Inner.A|$FN_TESTPIPE_SUM(B)", 430 },
-        { "A|$FN_TESTPIPE_SUM(Inner.A)", 402 },
-        { "Inner.A|$FN_TESTPIPE_SUM(B)|$FN_TESTPIPE_SUM(A)", 432 },
-        { "$FN_TESTPIPE_SUM(5, A)|$FN_TESTPIPE_SUM(B)", 37 },
+        { "TestPipeSum(A, B)", 32 },
+        { "A|TestPipeSum(5)", 7 },
+        { "Inner.A|TestPipeSum(1)", 401 },
+        { "A|TestPipeSum(5)|TestPipeSum(10)", 17 },
+        { "Inner.A|TestPipeSum(B)", 430 },
+        { "A|TestPipeSum(Inner.A)", 402 },
+        { "Inner.A|TestPipeSum(B)|TestPipeSum(A)", 432 },
+        { "TestPipeSum(5, A)|TestPipeSum(B)", 37 },
     };
 
     [Fact]
     public void PipedForm_WithTheSubjectAlsoInTheArguments_IsRejected()
     {
-        Assert.Throws<SelectorParseException>(() => (PropertySelector)"Inner|$FN_TESTPIPE_SUM(A, B)");
-        Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)"Inner|$FN_TESTPIPE_SUM(A, B)");
+        Assert.Throws<SelectorParseException>(() => (PropertySelector)"Inner|TestPipeSum(A, B)");
+        Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)"Inner|TestPipeSum(A, B)");
     }
 
     [Fact]
     public void PipedBuiltInFunction_ResolvesItsOtherArgumentsAgainstTheRoot()
     {
-        foreach (var selector in BothForms("Inner.A|$FN_MATH_MAX(B)"))
+        foreach (var selector in BothForms("Inner.A|Greatest(B)"))
             Assert.Equal(400, Evaluate(selector));
 
-        foreach (var selector in BothForms("Inner.Name|$FN_STR_CONCAT(Name)"))
+        foreach (var selector in BothForms("Inner.Name|Concat(Name)"))
             Assert.Equal("innerxyz", Evaluate<string>(selector));
 
-        foreach (var selector in BothForms("Inner.Created|$FN_DT_ADDDAYS(B)"))
+        foreach (var selector in BothForms("Inner.Created|AddDays(B)"))
             Assert.Equal(new DateTime(1999, 1, 31), Evaluate<DateTime>(selector));
     }
 
     [Fact]
     public void PipedBuiltInFunction_WithTheSubjectAlsoInTheArguments_IsRejected()
     {
-        Assert.Throws<SelectorParseException>(() => (PropertySelector)"Inner|$FN_MATH_MAX(A, 1)");
-        Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)"Inner|$FN_MATH_MAX(A, 1)");
+        Assert.Throws<SelectorParseException>(() => (PropertySelector)"Inner|Greatest(A, 1)");
+        Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)"Inner|Greatest(A, 1)");
     }
 
     [Theory]
@@ -114,14 +114,14 @@ public class PipedSubjectTests
     [Fact]
     public void PipedForm_BuildsTheSameExpressionAsTheStaticForm()
     {
-        foreach (var (piped, @static) in BothForms("A|$FN_TESTPIPE_SUM(5)").Zip(BothForms("$FN_TESTPIPE_SUM(A, 5)")))
+        foreach (var (piped, @static) in BothForms("A|TestPipeSum(5)").Zip(BothForms("TestPipeSum(A, 5)")))
             Assert.Equal(Body(@static).ToString(), Body(piped).ToString());
     }
 
     [Fact]
     public void PipedForm_GetsThePlaceholderAsArgumentZero()
     {
-        foreach (var selector in BothForms("A|$FN_TESTPIPE_SUM(5)"))
+        foreach (var selector in BothForms("A|TestPipeSum(5)"))
         {
             var arguments = Parameters(selector.ChildSelector!);
 
@@ -133,21 +133,21 @@ public class PipedSubjectTests
     [Fact]
     public void StaticForm_GetsNoPlaceholder()
     {
-        foreach (var selector in BothForms("$FN_TESTPIPE_SUM(A, B)"))
+        foreach (var selector in BothForms("TestPipeSum(A, B)"))
             Assert.DoesNotContain(Parameters(selector), p => p is PipedValueSelector);
     }
 
     [Fact]
     public void Placeholder_CarriesThePipedTypeInTheGenericForm()
     {
-        Assert.Equal(typeof(int), Parameters(((PropertySelector<TestItem>)"A|$FN_TESTPIPE_SUM(5)").ChildSelector!)[0].Type);
-        Assert.Null(Parameters(((PropertySelector)"A|$FN_TESTPIPE_SUM(5)").ChildSelector!)[0].Type);
+        Assert.Equal(typeof(int), Parameters(((PropertySelector<TestItem>)"A|TestPipeSum(5)").ChildSelector!)[0].Type);
+        Assert.Null(Parameters(((PropertySelector)"A|TestPipeSum(5)").ChildSelector!)[0].Type);
     }
 
     [Fact]
     public void UnmarkedFunction_GetsNoPlaceholderWhenPiped()
     {
-        foreach (var selector in BothForms("Name|$FN_STR_CONTAINS(\"x\")"))
+        foreach (var selector in BothForms("Name|Contains(\"x\")"))
         {
             Assert.Single(Parameters(selector.ChildSelector!));
             Assert.True(Evaluate<bool>(selector));
@@ -155,8 +155,8 @@ public class PipedSubjectTests
     }
 
     [Theory]
-    [InlineData("A|$FN_TESTPIPE_SUM(5)")]
-    [InlineData("Inner.A|$FN_TESTPIPE_SUM(1)|$FN_TESTPIPE_SUM(B)")]
+    [InlineData("A|TestPipeSum(5)")]
+    [InlineData("Inner.A|TestPipeSum(1)|TestPipeSum(B)")]
     public void ToString_WritesThePipedForm(string text)
     {
         foreach (var selector in BothForms(text))

@@ -7,7 +7,7 @@ namespace Steverzag.PropertySelectors.Tests.Registration;
 [SelectorToken(Token)]
 public record TestPickSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
-    public const string Token = "$FN_TESTSIG_PICK";
+    public const string Token = "TestSigPick";
     public TestPickSelector() : base(Token) { }
     public TestPickSelector(List<PropertySelector> parameters) : base(Token, parameters) { }
     public static IReadOnlyList<FunctionSignature> Signatures => TestPickSelector.Table;
@@ -32,7 +32,7 @@ public record TestPickSelector : FunctionPropertySelector, IFunctionSignatures
 [SelectorToken(Token)]
 public record TestAmbiguousSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures
 {
-    public const string Token = "$FN_TESTSIG_AMBIG";
+    public const string Token = "TestSigAmbig";
     public TestAmbiguousSelector() : base(Token) { }
     public TestAmbiguousSelector(List<PropertySelector> parameters) : base(Token, parameters) { }
     public static IReadOnlyList<FunctionSignature> Signatures => TestAmbiguousSelector.Table;
@@ -105,19 +105,19 @@ public class SignatureResolutionTests
     // ── Tie-breaking: exact beats implicit beats any ────────────────────────
 
     [Theory]
-    [InlineData("$FN_TESTSIG_PICK(Count)", "int")]
-    [InlineData("$FN_TESTSIG_PICK(MaybeCount)", "int")]
-    [InlineData("$FN_TESTSIG_PICK(5)", "int")]
-    [InlineData("$FN_TESTSIG_PICK(Total)", "number")]
-    [InlineData("$FN_TESTSIG_PICK(Price)", "number")]
-    [InlineData("$FN_TESTSIG_PICK(1.5)", "number")]
-    [InlineData("$FN_TESTSIG_PICK(Name)", "string")]
-    [InlineData("$FN_TESTSIG_PICK(\"x\")", "string")]
-    [InlineData("$FN_TESTSIG_PICK(Created)", "any")]
-    [InlineData("$FN_TESTSIG_PICK(Name|$FN_STR_LENGTH)", "int")]
-    [InlineData("$FN_TESTSIG_PICK(Count * 2L)", "number")]
-    [InlineData("$FN_TESTSIG_AMBIG(Total)", "long")]
-    [InlineData("$FN_TESTSIG_AMBIG(1.5)", "double")]
+    [InlineData("TestSigPick(Count)", "int")]
+    [InlineData("TestSigPick(MaybeCount)", "int")]
+    [InlineData("TestSigPick(5)", "int")]
+    [InlineData("TestSigPick(Total)", "number")]
+    [InlineData("TestSigPick(Price)", "number")]
+    [InlineData("TestSigPick(1.5)", "number")]
+    [InlineData("TestSigPick(Name)", "string")]
+    [InlineData("TestSigPick(\"x\")", "string")]
+    [InlineData("TestSigPick(Created)", "any")]
+    [InlineData("TestSigPick(Name|Length)", "int")]
+    [InlineData("TestSigPick(Count * 2L)", "number")]
+    [InlineData("TestSigAmbig(Total)", "long")]
+    [InlineData("TestSigAmbig(1.5)", "double")]
     public void TheBestOverloadIsPicked_InBothForms(string text, string expected)
     {
         Assert.Equal(expected, Evaluate((PropertySelector<Item>)text));
@@ -127,7 +127,7 @@ public class SignatureResolutionTests
     [Fact]
     public void GenericForm_ResolvesWhenParsed()
     {
-        var selector = (FunctionPropertySelector<Item>)(PropertySelector<Item>)"$FN_TESTSIG_PICK(Total)";
+        var selector = (FunctionPropertySelector<Item>)(PropertySelector<Item>)"TestSigPick(Total)";
 
         Assert.Same(TestPickSelector.Table[1], selector.Signature);
         Assert.Equal(typeof(string), selector.Type);
@@ -136,7 +136,7 @@ public class SignatureResolutionTests
     [Fact]
     public void NonGenericForm_WithUntypedArguments_ResolvesWhenBuilt()
     {
-        var selector = (FunctionPropertySelector)(PropertySelector)"$FN_TESTSIG_PICK(Total)";
+        var selector = (FunctionPropertySelector)(PropertySelector)"TestSigPick(Total)";
 
         Assert.Null(selector.Signature);
         Assert.Null(selector.Type);
@@ -146,7 +146,7 @@ public class SignatureResolutionTests
     [Fact]
     public void NonGenericForm_WithTypedArguments_ResolvesWhenParsed()
     {
-        var selector = (FunctionPropertySelector)(PropertySelector)"$FN_TESTSIG_PICK(5)";
+        var selector = (FunctionPropertySelector)(PropertySelector)"TestSigPick(5)";
 
         Assert.Same(TestPickSelector.Table[0], selector.Signature);
     }
@@ -154,7 +154,7 @@ public class SignatureResolutionTests
     [Fact]
     public void NonGenericForm_WithASingleCandidate_ResolvesWhenParsed()
     {
-        var selector = (FunctionPropertySelector)(PropertySelector)"$FN_MATH_ROUND(Price, 2)";
+        var selector = (FunctionPropertySelector)(PropertySelector)"Round(Price, 2)";
 
         Assert.NotNull(selector.Signature);
     }
@@ -164,8 +164,8 @@ public class SignatureResolutionTests
     [Fact]
     public void AnAmbiguousCall_IsRejected_NamingTheCandidates()
     {
-        const string text = "$FN_TESTSIG_AMBIG(Count)";
-        const string message = "$FN_TESTSIG_AMBIG(Count) is ambiguous between (a long) and (a double).";
+        const string text = "TestSigAmbig(Count)";
+        const string message = "TestSigAmbig(Count) is ambiguous between (a long) and (a double).";
 
         var generic = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)text);
         Assert.Equal(message, generic.Detail);
@@ -178,32 +178,32 @@ public class SignatureResolutionTests
     [Fact]
     public void NoMatchingOverload_ListsWhatTheFunctionTakes()
     {
-        var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)"$FN_TESTSIG_AMBIG(Flag)");
+        var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)"TestSigAmbig(Flag)");
 
-        Assert.Equal("$FN_TESTSIG_AMBIG has no overload for (bool): '$FN_TESTSIG_AMBIG(Flag)'. It takes (a long) or (a double).", exception.Detail);
+        Assert.Equal("TestSigAmbig has no overload for (bool): 'TestSigAmbig(Flag)'. It takes (a long) or (a double).", exception.Detail);
     }
 
     [Fact]
     public void ATargetOfTheWrongKind_IsRejected()
     {
-        var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)"Name|$FN_AGGR_SUM");
+        var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)"Name|Sum()");
 
-        Assert.Equal("$FN_AGGR_SUM must be applied to a collection of numbers, not a string: '$FN_AGGR_SUM'.", exception.Detail);
+        Assert.Equal("Sum must be applied to a collection of numbers, not a string: 'Sum()'.", exception.Detail);
     }
 
     [Fact]
     public void APipedValueOfTheWrongKind_IsNamed()
     {
-        var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)"Name|$FN_MATH_ROUND(2)");
+        var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)"Name|Round(2)");
 
-        Assert.Equal("$FN_MATH_ROUND: the piped value 'Name' must be a number, not a string: 'Name|$FN_MATH_ROUND(2)'.", exception.Detail);
+        Assert.Equal("Round: the piped value 'Name' must be a number, not a string: 'Name|Round(2)'.", exception.Detail);
     }
 
     [Theory]
-    [InlineData("$FN_STR_JOIN(\",\")", "$FN_STR_JOIN can't be called with 1 argument: '$FN_STR_JOIN(\",\")'. It takes 2 or more arguments.")]
-    [InlineData("Name|$FN_COALESCE", "$FN_COALESCE can't be called with no arguments: '$FN_COALESCE'. It takes 1 or more arguments.")]
-    [InlineData("$FN_STR_CONCAT(Name)", "$FN_STR_CONCAT can't be called with 1 argument: '$FN_STR_CONCAT(Name)'. It takes 2, 3 or 4 arguments.")]
-    [InlineData("Name|$FN_STR_CONCAT", "$FN_STR_CONCAT can't be called with no arguments besides the piped value: 'Name|$FN_STR_CONCAT'. It takes 1, 2 or 3 arguments besides the piped value. The piped value is its first argument, so 'Name|$FN_STR_CONCAT(…)' means '$FN_STR_CONCAT(Name, …)'.")]
+    [InlineData("Join(\",\")", "Join can't be called with 1 argument: 'Join(\",\")'. It takes 2 or more arguments.")]
+    [InlineData("Name|Coalesce()", "Coalesce can't be called with no arguments: 'Coalesce()'. It takes 1 or more arguments.")]
+    [InlineData("Concat(Name)", "Concat can't be called with 1 argument: 'Concat(Name)'. It takes 2, 3 or 4 arguments.")]
+    [InlineData("Name|Concat()", "Concat can't be called with no arguments besides the piped value: 'Name|Concat()'. It takes 1, 2 or 3 arguments besides the piped value. The piped value is its first argument, so 'Name|Concat(…)' means 'Concat(Name, …)'.")]
     public void WrongArgumentCount_SaysWhichCountsAreAccepted(string text, string expected)
     {
         var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<Item>)text);
@@ -214,23 +214,23 @@ public class SignatureResolutionTests
     // ── Declared type = built type for the collection and date functions ────
 
     [Theory]
-    [InlineData("Lines.Weight|$FN_AGGR_COUNT")]
-    [InlineData("Lines.Weight|$FN_AGGR_LONG_COUNT")]
-    [InlineData("Lines.Weight|$FN_AGGR_COUNTDISTINCT")]
-    [InlineData("Lines.Weight|$FN_AGGR_SUM")]
-    [InlineData("Lines.Weight|$FN_AGGR_AVG")]
-    [InlineData("Lines.Weight|$FN_AGGR_MIN")]
-    [InlineData("Lines.Weight|$FN_AGGR_MAX")]
-    [InlineData("Lines|$FN_ELM_FIRST")]
-    [InlineData("Lines|$FN_ELM_LAST")]
-    [InlineData("Lines|$FN_ELM_ATINDEX(1)")]
-    [InlineData("Lines|$FN_ORDER_ASC(Weight)")]
-    [InlineData("Lines|$FN_ORDER_DESC")]
-    [InlineData("Lines|$FN_ORDER_ASC(Weight)|$FN_THEN_ORDER_DESC(Bonus)")]
-    [InlineData("Lines|$FN_ORDER_ASC(Weight)|$FN_ELM_FIRST")]
-    [InlineData("Deleted|$FN_DT_ADDDAYS(1)")]
-    [InlineData("$FN_DT_ADDDAYS(Deleted, 1)")]
-    [InlineData("MaybeCount|$FN_COALESCE(Count)")]
+    [InlineData("Lines.Weight|Count()")]
+    [InlineData("Lines.Weight|LongCount()")]
+    [InlineData("Lines.Weight|CountDistinct()")]
+    [InlineData("Lines.Weight|Sum()")]
+    [InlineData("Lines.Weight|Average()")]
+    [InlineData("Lines.Weight|Min()")]
+    [InlineData("Lines.Weight|Max()")]
+    [InlineData("Lines|First()")]
+    [InlineData("Lines|Last()")]
+    [InlineData("Lines|ElementAt(1)")]
+    [InlineData("Lines|OrderBy(Weight)")]
+    [InlineData("Lines|OrderByDescending()")]
+    [InlineData("Lines|OrderBy(Weight)|ThenByDescending(Bonus)")]
+    [InlineData("Lines|OrderBy(Weight)|First()")]
+    [InlineData("Deleted|AddDays(1)")]
+    [InlineData("AddDays(Deleted, 1)")]
+    [InlineData("MaybeCount|Coalesce(Count)")]
     public void DeclaredType_IsTheBuiltType(string text)
     {
         PropertySelector<Item> selector = text;
@@ -242,8 +242,8 @@ public class SignatureResolutionTests
     [Fact]
     public void BothForms_ShareOneSignatureTable()
     {
-        var generic = (FunctionPropertySelector<string>)((PropertySelector<Item>)"Name|$FN_STR_SUBSTRING(1, 2)").ChildSelector!;
-        var nonGeneric = (FunctionPropertySelector)((PropertySelector)"Name|$FN_STR_SUBSTRING(1, 2)").ChildSelector!;
+        var generic = (FunctionPropertySelector<string>)((PropertySelector<Item>)"Name|Substring(1, 2)").ChildSelector!;
+        var nonGeneric = (FunctionPropertySelector)((PropertySelector)"Name|Substring(1, 2)").ChildSelector!;
 
         Assert.NotNull(generic.Signature);
         Assert.Same(generic.Signature, nonGeneric.Signature);

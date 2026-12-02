@@ -53,7 +53,7 @@ public class CoalesceSelectorTests
     [MemberData(nameof(BothForms))]
     public void AfterMax_OnEmptyCollection_ReturnsTheDefault(bool generic)
     {
-        var selector = Parse($"Numbers|{Max}|{Coalesce}(0)", generic);
+        var selector = Parse($"Numbers|{Max}()|{Coalesce}(0)", generic);
 
         Assert.Equal(0, Evaluate(selector, new TestItem { Numbers = [] }));
         Assert.Equal(typeof(int), BuiltType(selector));
@@ -63,7 +63,7 @@ public class CoalesceSelectorTests
     [MemberData(nameof(BothForms))]
     public void AfterMax_OnNonEmptyCollection_ReturnsTheMax(bool generic)
     {
-        var selector = Parse($"Numbers|{Max}|{Coalesce}(0)", generic);
+        var selector = Parse($"Numbers|{Max}()|{Coalesce}(0)", generic);
 
         Assert.Equal(7, Evaluate(selector, new TestItem { Numbers = [3, 7, 5] }));
     }
@@ -71,7 +71,7 @@ public class CoalesceSelectorTests
     [Fact]
     public void AfterMax_DeclaresTheNonNullableType()
     {
-        PropertySelector<TestItem> selector = $"Numbers|{Max}|{Coalesce}(0)";
+        PropertySelector<TestItem> selector = $"Numbers|{Max}()|{Coalesce}(0)";
 
         Assert.Equal(typeof(int), selector.Type);
     }
@@ -80,7 +80,7 @@ public class CoalesceSelectorTests
     [MemberData(nameof(BothForms))]
     public void AfterMax_DefaultCanBeAProperty(bool generic)
     {
-        var selector = Parse($"Numbers|{Max}|{Coalesce}(Quantity)", generic);
+        var selector = Parse($"Numbers|{Max}()|{Coalesce}(Quantity)", generic);
 
         Assert.Equal(9, Evaluate(selector, new TestItem { Numbers = [], Quantity = 9 }));
         Assert.Equal(3, Evaluate(selector, new TestItem { Numbers = [3], Quantity = 9 }));
@@ -223,7 +223,7 @@ public class CoalesceSelectorTests
     [MemberData(nameof(BothForms))]
     public void ChainsIntoAnotherFunction(bool generic)
     {
-        var selector = Parse($"Nickname|{Coalesce}(Name)|{SelectorDefaults.StringLength}", generic);
+        var selector = Parse($"Nickname|{Coalesce}(Name)|Length", generic);
 
         Assert.Equal(4, Evaluate(selector, new TestItem { Name = "name" }));
         Assert.Equal(2, Evaluate(selector, new TestItem { Nickname = "Al" }));
@@ -333,6 +333,6 @@ public class CoalesceSelectorTests
     [MemberData(nameof(BothForms))]
     public void WithoutArguments_IsRejected(bool generic)
     {
-        Assert.Throws<SelectorParseException>(() => Parse($"First|{Coalesce}", generic));
+        Assert.Throws<SelectorParseException>(() => Parse($"First|{Coalesce}()", generic));
     }
 }

@@ -11,8 +11,8 @@ namespace Steverzag.PropertySelectors.Tests;
 /// </summary>
 public class NullPropagationTests
 {
-    private const string Doubled = "$FN_TESTNULL_DOUBLED";
-    private const string OrZero = "$FN_TESTNULL_ORZERO";
+    private const string Doubled = "TestNullDoubled";
+    private const string OrZero = "TestNullOrZero";
 
     public class Item
     {
@@ -82,31 +82,31 @@ public class NullPropagationTests
     public static TheoryData<string, Type, object?> Propagating() => new()
     {
         // A function on a nullable value (N6).
-        { "MaybeAverage|$FN_MATH_ROUND(2)", typeof(double?), 3.46 },
-        { "MaybeAverage|$FN_MATH_FLOOR", typeof(double?), 3d },
-        { "MaybeQuantity|$FN_MATH_SQRT", typeof(double?), 3d },
-        { "MaybeQuantity|$FN_MATH_POW(2)", typeof(double?), 81d },
-        { "Deleted|$FN_DT_ADDDAYS(1)", typeof(DateTime?), new DateTime(2026, 2, 2) },
+        { "MaybeAverage|Round(2)", typeof(double?), 3.46 },
+        { "MaybeAverage|Floor()", typeof(double?), 3d },
+        { "MaybeQuantity|Sqrt()", typeof(double?), 3d },
+        { "MaybeQuantity|Pow(2)", typeof(double?), 81d },
+        { "Deleted|AddDays(1)", typeof(DateTime?), new DateTime(2026, 2, 2) },
         // A nullable argument.
-        { "$FN_MATH_ROUND(MaybeAverage)", typeof(double?), 3d },
-        { "Quantity|$FN_MATH_POW(MaybeQuantity)", typeof(double?), 262144d },
-        { "Created|$FN_DT_ADDDAYS(MaybeQuantity)", typeof(DateTime?), new DateTime(2026, 1, 10) },
-        { "$FN_DT_ADDDAYS(Deleted, 1)", typeof(DateTime?), new DateTime(2026, 2, 2) },
+        { "Round(MaybeAverage)", typeof(double?), 3d },
+        { "Quantity|Pow(MaybeQuantity)", typeof(double?), 262144d },
+        { "Created|AddDays(MaybeQuantity)", typeof(DateTime?), new DateTime(2026, 1, 10) },
+        { "AddDays(Deleted, 1)", typeof(DateTime?), new DateTime(2026, 2, 2) },
         // A string function on an annotated nullable string.
-        { "Description|$FN_STR_LENGTH", typeof(int?), 11 },
-        { "Description|$FN_STR_TOUPPER", typeof(string), "GARDEN RAKE" },
+        { "Description|Length", typeof(int?), 11 },
+        { "Description|ToUpper()", typeof(string), "GARDEN RAKE" },
         // A value behind an optional navigation (N4).
         { "Optional.Id", typeof(int?), 3 },
         { "Optional.Made.Year", typeof(int?), 2025 },
         { "Optional.Label", typeof(string), "opt" },
-        { "Optional.Label|$FN_STR_LENGTH", typeof(int?), 3 },
+        { "Optional.Label|Length", typeof(int?), 3 },
         { "Optional.Next.Id", typeof(int?), 5 },
-        { "Optional|$FN_COALESCE(Required)|Id", typeof(int), 3 },
+        { "Optional|Coalesce(Required)|Id", typeof(int), 3 },
         // An element that may not exist.
-        { "Parts|$FN_ELM_FIRST|Id", typeof(int?), 11 },
-        { "Parts|$FN_ELM_LAST|Label|$FN_STR_LENGTH", typeof(int?), 4 },
+        { "Parts|First()|Id", typeof(int?), 11 },
+        { "Parts|Last()|Label|Length", typeof(int?), 4 },
         // A function that doesn't handle null (the default), registered from a table.
-        { "MaybeQuantity|$FN_TESTNULL_DOUBLED", typeof(int?), 18 },
+        { "MaybeQuantity|TestNullDoubled()", typeof(int?), 18 },
     };
 
     [Theory]
@@ -127,7 +127,7 @@ public class NullPropagationTests
     [MemberData(nameof(Propagating))]
     public void ANullInput_GivesNull_InsteadOfThrowing(string text, Type type, object? _)
     {
-        if (text.StartsWith("Optional|$FN_COALESCE"))
+        if (text.StartsWith("Optional|Coalesce("))
             return; // the coalesce falls back to Required
 
         Assert.True(type == typeof(string) || Nullable.GetUnderlyingType(type) is not null);
@@ -136,14 +136,14 @@ public class NullPropagationTests
     }
 
     [Theory]
-    [InlineData("Quantity|$FN_MATH_ROUND", typeof(double))]
+    [InlineData("Quantity|Round()", typeof(double))]
     [InlineData("Required.Id", typeof(int))]
     [InlineData("Required.Made.Year", typeof(int))]
-    [InlineData("Name|$FN_STR_LENGTH", typeof(int))]
-    [InlineData("Created|$FN_DT_ADDDAYS(1)", typeof(DateTime))]
-    [InlineData("Numbers|$FN_ELM_FIRST", typeof(int))]
+    [InlineData("Name|Length", typeof(int))]
+    [InlineData("Created|AddDays(1)", typeof(DateTime))]
+    [InlineData("Numbers|First()", typeof(int))]
     [InlineData("Parts.Id", typeof(IEnumerable<int>))]
-    [InlineData("Parts.Id|$FN_AGGR_SUM", typeof(int))]
+    [InlineData("Parts.Id|Sum()", typeof(int))]
     public void AValueThatCantBeNull_KeepsItsType(string text, Type type)
     {
         var selector = Parse(text, generic: true);
@@ -152,12 +152,12 @@ public class NullPropagationTests
     }
 
     [Theory]
-    [InlineData("MaybeQuantity|$FN_COALESCE(0)", typeof(int), 0)]
-    [InlineData("Description|$FN_STR_ISNULLOREMPTY", typeof(bool), true)]
-    [InlineData("Description|$FN_COALESCE(Name)", typeof(string), "Rake")]
-    [InlineData("Deleted|$FN_DT_DIFFDAYS(Created)", typeof(double?), null)]
-    [InlineData("MaybeQuantity|$FN_MATH_MAX(3)", typeof(int), 3)]
-    [InlineData("MaybeQuantity|$FN_TESTNULL_ORZERO", typeof(int), 0)]
+    [InlineData("MaybeQuantity|Coalesce(0)", typeof(int), 0)]
+    [InlineData("Description|IsNullOrEmpty()", typeof(bool), true)]
+    [InlineData("Description|Coalesce(Name)", typeof(string), "Rake")]
+    [InlineData("Deleted|DiffDays(Created)", typeof(double?), null)]
+    [InlineData("MaybeQuantity|Greatest(3)", typeof(int), 3)]
+    [InlineData("MaybeQuantity|TestNullOrZero()", typeof(int), 0)]
     public void AFunctionThatHandlesNull_IsCalledWithIt(string text, Type type, object? empty)
     {
         var selector = Parse(text, generic: true);
@@ -206,6 +206,6 @@ public class NullPropagationTests
     public void CodeWithoutNullableAnnotations_IsNotLifted()
     {
         Assert.Equal(typeof(int), ((PropertySelector<Unannotated>)"Part.Id").Type);
-        Assert.Equal(typeof(int), ((PropertySelector<Unannotated>)"Text|$FN_STR_LENGTH").Type);
+        Assert.Equal(typeof(int), ((PropertySelector<Unannotated>)"Text|Length").Type);
     }
 }

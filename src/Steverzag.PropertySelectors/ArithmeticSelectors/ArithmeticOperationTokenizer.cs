@@ -32,7 +32,10 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 					continue;
 				}
 
-				if (c == '$' || char.IsDigit(c) || char.IsLetter(c) || c == '_' || c == '@')
+				if (c == SelectorDefaults.ReservedPrefix)
+					throw LegacySyntax.ReservedPrefix(_text, _pos);
+
+				if (char.IsDigit(c) || char.IsLetter(c) || c == '_' || c == '@')
 				{
 					tokens.Add(ReadSelector());
 					continue;
@@ -129,8 +132,8 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				return ReadChainTail(start);
 			}
 
-			if (c == SelectorDefaults.ComplexSelectorStart[0] || char.IsLetter(c) || c is '_' or '@')
-				return ReadChain(start, isFunction: c == SelectorDefaults.ComplexSelectorStart[0]);
+			if (char.IsLetter(c) || c is '_' or '@')
+				return ReadChain(start);
 
 			throw new SelectorParseException($"Unexpected character '{c}'.", _text, _pos, c.ToString());
 		}
@@ -156,13 +159,13 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		}
 
 		private ArithmeticOperationToken ReadChainTail(int start)
-			=> PipeFollows() ? ReadChain(start, isFunction: false) : Token(start);
+			=> PipeFollows() ? ReadChain(start) : Token(start);
 
-		private ArithmeticOperationToken ReadChain(int start, bool isFunction)
+		private ArithmeticOperationToken ReadChain(int start)
 		{
 			var delimiter = SelectorDefaults.PropertyDelimiter[0];
 			var parenDepth = 0;
-			var functionStart = start;
+			var partStart = start;
 			var hasArguments = false;
 
 			while (_pos < _text.Length)
@@ -175,6 +178,9 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 					continue;
 				}
 
+				if (c == SelectorDefaults.ReservedPrefix)
+					throw LegacySyntax.ReservedPrefix(_text, _pos);
+
 				if (parenDepth > 0)
 				{
 					if (c == '(') parenDepth++;
@@ -184,20 +190,19 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				{
 					_pos++;
 					SkipWhitespace();
-					isFunction = _pos < _text.Length && _text[_pos] == SelectorDefaults.ComplexSelectorStart[0];
-					functionStart = _pos;
+					partStart = _pos;
 					hasArguments = false;
 					continue;
 				}
 				else if (char.IsWhiteSpace(c))
 				{
-					if (isFunction && !hasArguments)
-						ThrowIfArgumentsFollow(functionStart);
+					if (!hasArguments && PropertySelectorUtils.IsIdentifier(_text.AsSpan(partStart, _pos - partStart)))
+						ThrowIfArgumentsFollow(partStart);
 					if (!PipeFollows())
 						break;
 					continue;
 				}
-				else if (c == '(' && isFunction)
+				else if (c == '(' && !hasArguments && StartsCall(partStart))
 				{
 					parenDepth++;
 					hasArguments = true;
@@ -212,6 +217,10 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 			return Token(start);
 		}
+
+		private bool StartsCall(int partStart)
+			=> _pos > partStart && (char.IsLetter(_text[partStart]) || _text[partStart] is '_' or '@')
+				&& (char.IsLetterOrDigit(_text[_pos - 1]) || _text[_pos - 1] == '_');
 
 		private void ThrowIfArgumentsFollow(int functionStart)
 		{

@@ -24,7 +24,7 @@ namespace Steverzag.PropertySelectors
 	}
 
 	/// <summary>
-	/// The base of a function in the generic form, such as <c>$FN_MATH_ROUND</c>. Derive from it, and from the non-generic
+	/// The base of a function in the generic form, such as <c>Round()</c>. Derive from it, and from the non-generic
 	/// <see cref="FunctionPropertySelector"/>, to add a custom function.
 	/// </summary>
 	/// <remarks>
@@ -52,7 +52,7 @@ namespace Steverzag.PropertySelectors
 		public override Type? PartType => NullLiftedType ?? _declaredType;
 
 		/// <summary>Initializes the function and resolves its overload against the arguments.</summary>
-		/// <param name="PlainValue">The function's token, such as <c>$FN_ACME_CLAMP</c>.</param>
+		/// <param name="PlainValue">The function's token, such as <c>Clamp()</c>.</param>
 		/// <param name="parameters">The arguments, as parsed.</param>
 		/// <exception cref="SelectorParseException">No overload fits the arguments, or more than one fits equally well.</exception>
 		protected FunctionPropertySelector(string PlainValue, List<PropertySelector>? parameters = null)
@@ -98,7 +98,7 @@ namespace Steverzag.PropertySelectors
 		public override Type? PartType => NullLiftedType ?? _declaredType;
 
 		/// <summary>Initializes the function and resolves its overload against the arguments, as far as their types are known.</summary>
-		/// <param name="PlainValue">The function's token, such as <c>$FN_ACME_CLAMP</c>.</param>
+		/// <param name="PlainValue">The function's token, such as <c>Clamp()</c>.</param>
 		/// <param name="parameters">The arguments, as parsed.</param>
 		/// <exception cref="SelectorParseException">No overload fits the arguments, or more than one fits equally well.</exception>
 		protected FunctionPropertySelector(string PlainValue, List<PropertySelector>? parameters = null)
@@ -132,9 +132,7 @@ namespace Steverzag.PropertySelectors
 			if (parameters.Count > 0 && parameters[0] is PipedValueSelector)
 				parameters = [.. parameters.Skip(1)];
 
-			return parameters.Count == 0
-				? name
-				: $"{name}({string.Join(", ", parameters.Select(p => p.ToString()))})";
+			return $"{name}({string.Join(", ", parameters.Select(p => p.ToString()))})";
 		}
 
 		internal static string ArgumentCountMessage(string token, IReadOnlyList<PropertySelector> parameters, IReadOnlyList<FunctionSignature>? signatures = null)

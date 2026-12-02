@@ -33,21 +33,21 @@ public class GroupPipeTests
 
     public static TheoryData<string, object?> Values => new()
     {
-        { "(Quantity + 1)|$FN_MATH_MAX(10)", 10 },
-        { "(Price * 3)|$FN_MATH_ROUND(2)", 3.33m },
-        { "(Quantity + 1)|$FN_MATH_MAX(Age)", 30 },
-        { "(Quantity + 1)|$FN_MATH_MIN(3) + 10", 13 },
-        { "((Quantity + 1)|$FN_MATH_MAX(10)) * 2", 20 },
-        { "Quantity + (Quantity * 2)|$FN_MATH_MIN(5)", 9 },
-        { "-(Quantity + 1)|$FN_MATH_MAX(6)", -6 },
-        { "(Bonus + 1)|$FN_COALESCE(0)", 0 },
-        { "(Phones|$FN_AGGR_COUNT + 1)|$FN_MATH_MAX(5)", 5 },
+        { "(Quantity + 1)|Greatest(10)", 10 },
+        { "(Price * 3)|Round(2)", 3.33m },
+        { "(Quantity + 1)|Greatest(Age)", 30 },
+        { "(Quantity + 1)|Least(3) + 10", 13 },
+        { "((Quantity + 1)|Greatest(10)) * 2", 20 },
+        { "Quantity + (Quantity * 2)|Least(5)", 9 },
+        { "-(Quantity + 1)|Greatest(6)", -6 },
+        { "(Bonus + 1)|Coalesce(0)", 0 },
+        { "(Phones|Count() + 1)|Greatest(5)", 5 },
         { "(Created)|Year", 2024 },
-        { "(Created)|$FN_DT_ADDDAYS(30)|Month", 2 },
-        { "(Nickname)|$FN_COALESCE(Name)|Length", 3 },
-        { "(Quantity + 1) | $FN_MATH_MAX(10)", 10 },
-        { "$FN_MATH_MAX((Quantity + 1)|$FN_MATH_MIN(3), 2)", 3 },
-        { "($FN_MATH_MAX(Quantity, 1)) * 2", 8 },
+        { "(Created)|AddDays(30)|Month", 2 },
+        { "(Nickname)|Coalesce(Name)|Length", 3 },
+        { "(Quantity + 1) | Greatest(10)", 10 },
+        { "Greatest((Quantity + 1)|Least(3), 2)", 3 },
+        { "(Greatest(Quantity, 1)) * 2", 8 },
     };
 
     [Theory]
@@ -70,10 +70,10 @@ public class GroupPipeTests
     }
 
     [Theory]
-    [InlineData("(Quantity + 1)|$FN_MATH_MAX(10)", "$FN_MATH_MAX(Quantity + 1, 10)", true)]
-    [InlineData("(Quantity + 1)|$FN_MATH_MAX(10)", "$FN_MATH_MAX(Quantity + 1, 10)", false)]
-    [InlineData("(Price * 3)|$FN_MATH_ROUND(2)", "$FN_MATH_ROUND(Price * 3, 2)", true)]
-    [InlineData("(Price * 3)|$FN_MATH_ROUND(2)", "$FN_MATH_ROUND(Price * 3, 2)", false)]
+    [InlineData("(Quantity + 1)|Greatest(10)", "Greatest(Quantity + 1, 10)", true)]
+    [InlineData("(Quantity + 1)|Greatest(10)", "Greatest(Quantity + 1, 10)", false)]
+    [InlineData("(Price * 3)|Round(2)", "Round(Price * 3, 2)", true)]
+    [InlineData("(Price * 3)|Round(2)", "Round(Price * 3, 2)", false)]
     public void APipedGroup_BuildsWhatTheStaticFormBuilds(string piped, string staticForm, bool generic)
     {
         var pipedBody = Body(Parse(piped, generic), out var pipedParameter);
@@ -88,7 +88,7 @@ public class GroupPipeTests
     public void TheGroupDeclaresTheTypeOfItsLastPart(bool generic)
     {
         var group = Parse("(Bonus + 1)", generic);
-        var piped = Parse("(Bonus + 1)|$FN_COALESCE(0)", generic);
+        var piped = Parse("(Bonus + 1)|Coalesce(0)", generic);
 
         Assert.Equal(typeof(int?), Body(group, out _).Type);
         Assert.Equal(typeof(int), Body(piped, out _).Type);
@@ -100,10 +100,10 @@ public class GroupPipeTests
     }
 
     [Theory]
-    [InlineData("(Quantity + 1)|$FN_MATH_MAX(10)", "(Quantity + 1)|$FN_MATH_MAX(10)")]
-    [InlineData("((Quantity + 1)|$FN_MATH_MAX(10)) * 2", "(Quantity + 1)|$FN_MATH_MAX(10) * 2")]
-    [InlineData("-(Quantity + 1)|$FN_MATH_MAX(6)", "-(Quantity + 1)|$FN_MATH_MAX(6)")]
-    [InlineData("(Quantity + 1) | $FN_MATH_MAX(10)", "(Quantity + 1)|$FN_MATH_MAX(10)")]
+    [InlineData("(Quantity + 1)|Greatest(10)", "(Quantity + 1)|Greatest(10)")]
+    [InlineData("((Quantity + 1)|Greatest(10)) * 2", "(Quantity + 1)|Greatest(10) * 2")]
+    [InlineData("-(Quantity + 1)|Greatest(6)", "-(Quantity + 1)|Greatest(6)")]
+    [InlineData("(Quantity + 1) | Greatest(10)", "(Quantity + 1)|Greatest(10)")]
     [InlineData("(Created)|Year", "Created|Year")]
     public void ToString_KeepsTheGroupInFrontOfThePipe(string text, string expected)
     {
@@ -171,7 +171,7 @@ public class GroupPipeTests
     [InlineData(false)]
     public void ANonNumericGroup_StillFailsAsArithmetic(bool generic)
     {
-        var exception = Record.Exception(() => Evaluate(Parse("(Name + 1)|$FN_MATH_MAX(10)", generic)));
+        var exception = Record.Exception(() => Evaluate(Parse("(Name + 1)|Greatest(10)", generic)));
 
         Assert.NotNull(exception);
         Assert.IsNotType<NullReferenceException>(exception);
@@ -182,8 +182,8 @@ public class GroupPipeTests
     [InlineData(false)]
     public void APipeAfterWhitespace_InsideArithmetic_BindsToTheOperand(bool generic)
     {
-        var spaced = Parse("1 + Quantity |$FN_MATH_MAX(10)", generic);
-        var plain = Parse("1 + Quantity|$FN_MATH_MAX(10)", generic);
+        var spaced = Parse("1 + Quantity |Greatest(10)", generic);
+        var plain = Parse("1 + Quantity|Greatest(10)", generic);
 
         Assert.Equal(Body(plain, out _).ToString(), Body(spaced, out _).ToString());
         Assert.Equal(11, Evaluate(spaced));

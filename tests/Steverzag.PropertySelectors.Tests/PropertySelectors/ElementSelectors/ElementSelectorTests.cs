@@ -60,7 +60,7 @@ public class ElementSelectorTests
     [Fact]
     public void ElementFirst_OnCollectionProperty_ReturnsFirstElement()
     {
-        PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.ElementFirst}";
+        PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.ElementFirst}()";
 
         var result = Evaluate<TestLine>(selector, SampleOrder());
 
@@ -80,7 +80,7 @@ public class ElementSelectorTests
     [Fact]
     public void ElementFirst_SetsSelectorTypeToTheElementType()
     {
-        PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.ElementFirst}";
+        PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.ElementFirst}()";
 
         Assert.Equal(typeof(TestLine), selector.Type);
     }
@@ -88,7 +88,7 @@ public class ElementSelectorTests
     [Fact]
     public void ElementFirst_ChainedWithAProperty_ReadsThePropertyOfTheElement()
     {
-        PropertySelector selector = $"Lines{Delimiter}{SelectorDefaults.ElementFirst}{Delimiter}Name";
+        PropertySelector selector = $"Lines{Delimiter}{SelectorDefaults.ElementFirst}(){Delimiter}Name";
 
         var result = Evaluate<string>(selector, SampleOrder());
 
@@ -98,7 +98,7 @@ public class ElementSelectorTests
     [Fact]
     public void ElementFirst_ChainedWithAProperty_OnGenericSelector_ReadsThePropertyOfTheElement()
     {
-        PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.ElementFirst}{Delimiter}Name";
+        PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.ElementFirst}(){Delimiter}Name";
 
         Assert.Equal(typeof(string), selector.Type);
         Assert.Equal("first", Evaluate<string>(selector, SampleOrder()));
@@ -107,7 +107,7 @@ public class ElementSelectorTests
     [Fact]
     public void ElementFirst_OnNonGenericSelector_ReturnsFirstElement()
     {
-        PropertySelector selector = $"Lines{Delimiter}{SelectorDefaults.ElementFirst}";
+        PropertySelector selector = $"Lines{Delimiter}{SelectorDefaults.ElementFirst}()";
 
         var result = Evaluate<TestLine>(selector, SampleOrder());
 
@@ -121,7 +121,7 @@ public class ElementSelectorTests
         // sequence of characters as far as the element selectors are concerned.
         Assert.Throws<SelectorParseException>(() =>
         {
-            PropertySelector<TestOrder> selector = $"Code{Delimiter}{SelectorDefaults.ElementFirst}";
+            PropertySelector<TestOrder> selector = $"Code{Delimiter}{SelectorDefaults.ElementFirst}()";
         });
     }
 
@@ -130,7 +130,7 @@ public class ElementSelectorTests
     [Fact]
     public void ElementLast_OnCollectionProperty_ReturnsLastElement()
     {
-        PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.ElementLast}";
+        PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.ElementLast}()";
 
         var result = Evaluate<TestLine>(selector, SampleOrder());
 
@@ -141,7 +141,7 @@ public class ElementSelectorTests
     public void ElementLast_OnEmptyCollection_ReturnsDefault()
     {
         // The implementation calls LastOrDefault, so an empty source is not an error.
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.ElementLast}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.ElementLast}()";
 
         var result = Evaluate<int>(selector, new TestOrder());
 
@@ -151,7 +151,7 @@ public class ElementSelectorTests
     [Fact]
     public void ElementLast_SetsSelectorTypeToTheElementType()
     {
-        PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.ElementLast}";
+        PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.ElementLast}()";
 
         Assert.Equal(typeof(TestLine), selector.Type);
     }
@@ -159,7 +159,7 @@ public class ElementSelectorTests
     [Fact]
     public void ElementLast_OnNonGenericSelector_ReturnsLastElement()
     {
-        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.ElementLast}";
+        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.ElementLast}()";
 
         var result = Evaluate<int>(selector, SampleOrder());
 
@@ -229,7 +229,7 @@ public class ElementSelectorTests
         var text = $"Lines{Delimiter}{SelectorDefaults.ElementAtIndex}(Code)";
 
         var exception = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestOrder>)text);
-        Assert.Equal("$FN_ELM_ATINDEX: argument 1 ('Code') must be an integer literal: '$FN_ELM_ATINDEX(Code)'.", exception.Detail);
+        Assert.Equal("ElementAt: argument 1 ('Code') must be an integer literal: 'ElementAt(Code)'.", exception.Detail);
         Assert.Throws<SelectorParseException>(() => (PropertySelector)text);
     }
 
@@ -239,7 +239,7 @@ public class ElementSelectorTests
         // Only the one-parameter overload is registered.
         Assert.Throws<SelectorParseException>(() =>
         {
-            PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.ElementAtIndex}";
+            PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.ElementAtIndex}()";
         });
     }
 }

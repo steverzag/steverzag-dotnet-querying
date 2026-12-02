@@ -8,7 +8,7 @@ namespace Steverzag.PropertySelectors
 {
 	/// <summary>
 	/// A selector parsed against the root type <typeparamref name="T"/>: text such as <c>"Address.City"</c> or
-	/// <c>"Phones.Id|$FN_AGGR_AVG"</c> that builds a LINQ expression over a <typeparamref name="T"/>.
+	/// <c>"Phones.Id|Average()"</c> that builds a LINQ expression over a <typeparamref name="T"/>.
 	/// </summary>
 	/// <remarks>
 	/// Because the root type is known, property types, function overloads and arithmetic are resolved when the text is
@@ -19,7 +19,7 @@ namespace Steverzag.PropertySelectors
 	/// <typeparam name="T">The type the selector starts from.</typeparam>
 	/// <example>
 	/// <code>
-	/// PropertySelector&lt;Person&gt; average = "Phones.Id|$FN_AGGR_AVG";
+	/// PropertySelector&lt;Person&gt; average = "Phones.Id|Average()";
 	/// var person = Expression.Parameter(typeof(Person), "p");
 	/// Expression body = SelectorExpressions.CreateMemberAccess(person, average); // p.Phones.Select(x => x.Id).Average()
 	/// </code>
@@ -48,7 +48,7 @@ namespace Steverzag.PropertySelectors
 		}
 
 		/// <summary>Parses selector text against <typeparamref name="T"/>.</summary>
-		/// <param name="selector">The selector text, such as <c>"Address.City"</c> or <c>"Salary|$FN_MATH_ROUND(2)"</c>.</param>
+		/// <param name="selector">The selector text, such as <c>"Address.City"</c> or <c>"Salary|Round(2)"</c>.</param>
 		/// <exception cref="SelectorParseException">
 		/// The text isn't a valid selector for <typeparamref name="T"/>: a syntax error, an unknown property or function, a
 		/// wrong argument, a member hidden by the active <see cref="MemberFilter"/>, or a selector over the
@@ -76,7 +76,7 @@ namespace Steverzag.PropertySelectors
 
 			foreach (var (selectorPart, offset) in selectorParts)
 			{
-				var isFunctionPart = selectorPart.StartsWith(SelectorDefaults.ComplexSelectorStart);
+				var isFunctionPart = PropertySelectorUtils.IsFunctionPart(selectorPart);
 				var nullBehavior = isFunctionPart ? SelectorRegistry.NullBehavior(selectorPart) : default;
 				var propagates = result is not null && NullPropagation.Propagates(currentIterationType, currentMayBeNull)
 					&& !(isFunctionPart && nullBehavior.HandlesNull);
@@ -88,7 +88,7 @@ namespace Steverzag.PropertySelectors
 					{
 						return SelectorRegistry.TryResolveGeneric(selectorPart, pipedType, typeof(T), pipedText, out var registeredSelector)
 							? registeredSelector
-							: throw PropertySelectorUtils.UnknownFunction(selectorPart);
+							: throw PropertySelectorUtils.UnknownFunction(selectorPart, currentIterationType);
 					}
 
 					if (ValueSelectorFactory.TryCreate<T>(selectorPart, out var valueSelector))
@@ -153,7 +153,7 @@ namespace Steverzag.PropertySelectors
 
 		/// <summary>
 		/// The type this part alone declares, or <see langword="null"/> when it isn't known yet: in the non-generic form, or
-		/// for a function whose result depends on an argument that isn't typed. In <c>Phones|$FN_AGGR_COUNT</c> the first
+		/// for a function whose result depends on an argument that isn't typed. In <c>Phones|Count()</c> the first
 		/// part's is <c>List&lt;Phone&gt;</c>; <see cref="Type"/> is <c>int</c>.
 		/// </summary>
 		public virtual Type? PartType { get => NullLiftedType ?? _partType; internal init => _partType = value; }
@@ -252,7 +252,7 @@ namespace Steverzag.PropertySelectors
 		private protected virtual string SegmentToString() => PlainValue;
 
 		/// <summary>Parses selector text without a root type.</summary>
-		/// <param name="selector">The selector text, such as <c>"Address.City"</c> or <c>"Salary|$FN_MATH_ROUND(2)"</c>.</param>
+		/// <param name="selector">The selector text, such as <c>"Address.City"</c> or <c>"Salary|Round(2)"</c>.</param>
 		/// <exception cref="SelectorParseException">
 		/// The text isn't a valid selector: a syntax error, an unknown function, a wrong argument, or a selector over the
 		/// <see cref="SelectorLimits"/>. An unknown property is reported later, when the expression is built.
@@ -276,7 +276,7 @@ namespace Steverzag.PropertySelectors
 
 			foreach (var (selectorPart, offset) in selectorParts)
 			{
-				var isFunctionPart = selectorPart.StartsWith(SelectorDefaults.ComplexSelectorStart);
+				var isFunctionPart = PropertySelectorUtils.IsFunctionPart(selectorPart);
 
 				var propertySelector = PropertySelectorUtils.ParsePart(selector, selectorPart, offset, () =>
 				{

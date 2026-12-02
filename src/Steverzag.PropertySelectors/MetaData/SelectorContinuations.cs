@@ -82,7 +82,7 @@ namespace Steverzag.PropertySelectors.MetaData
 	/// <param name="MemberType">The property's own type: <c>Stars</c> on a review is <c>int</c>.</param>
 	/// <param name="ChainType">
 	/// The type the prefix with this member builds: <c>Reviews.Stars</c> is <c>IEnumerable&lt;int&gt;</c>, and
-	/// <c>Reviews|$FN_ELM_FIRST|Stars</c> is <c>int</c>.
+	/// <c>Reviews|First()|Stars</c> is <c>int</c>.
 	/// </param>
 	public sealed record MemberContinuation(string Name, string Text, Type MemberType, Type ChainType)
 	{
@@ -286,7 +286,9 @@ namespace Steverzag.PropertySelectors.MetaData
 			while (start > from && !IsTokenDelimiter(text[start - 1]))
 				start--;
 
-			return start < paren && text[start] == SelectorDefaults.ComplexSelectorStart[0] ? start : null;
+			return start < paren && (start == 0 || text[start - 1] != '.') && PropertySelectorUtils.IsIdentifier(text.AsSpan(start, paren - start))
+				? start
+				: null;
 		}
 
 		private static bool IsTokenDelimiter(char c) =>

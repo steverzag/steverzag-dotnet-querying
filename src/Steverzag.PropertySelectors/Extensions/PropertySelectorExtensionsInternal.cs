@@ -40,6 +40,9 @@ namespace Steverzag.PropertySelectors.Extensions
 				if (c == SelectorDefaults.ReservedCharacter)
 					throw ReservedCharacter(expression, i);
 
+				if (c == SelectorDefaults.ReservedPrefix)
+					throw LegacySyntax.ReservedPrefix(expression, i);
+
 				if (c == '(')
 				{
 					parenthesesDepth++;

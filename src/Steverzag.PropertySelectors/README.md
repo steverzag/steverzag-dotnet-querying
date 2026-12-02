@@ -12,10 +12,10 @@ using Steverzag.PropertySelectors;
 
 PropertySelector<Person> name  = "Name";                            // p => p.Name
 PropertySelector<Person> city  = "Address.City";                    // p => p.Address.City
-PropertySelector<Person> avgId = "Phones.Id|$FN_AGGR_AVG";          // p => p.Phones.Select(x => x.Id).Average()
+PropertySelector<Person> avgId = "Phones.Id|Average()";          // p => p.Phones.Select(x => x.Id).Average()
 PropertySelector<Person> calc  = "(Salary + 100) * 2";              // arithmetic
-PropertySelector<Person> round = "Salary|$FN_MATH_ROUND(2)";        // Math.Round(p.Salary, 2)
-PropertySelector<Person> since = "$FN_DT_DATEONLY(\"2024-01-01\")"; // date literal
+PropertySelector<Person> round = "Salary|Round(2)";        // Math.Round(p.Salary, 2)
+PropertySelector<Person> since = "DateOnly(\"2024-01-01\")"; // date literal
 
 Expression body = avgId.PropertyAccess(parameter);
 ```

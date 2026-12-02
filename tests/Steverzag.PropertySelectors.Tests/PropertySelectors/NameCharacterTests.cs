@@ -23,7 +23,8 @@ public class NameCharacterTests
         => generic ? (PropertySelector<Item>)text : (PropertySelector)text;
 
     private const string Whitespace = "A property name can't contain whitespace.";
-    private const string Paren = "'(' can't follow a property name: only a function ('$FN_…') takes arguments.";
+    private const string Paren = "'(' can't follow a property name: an escaped name is never a function.";
+    private const string Reserved = "'$' is reserved; write it inside a quoted string to use it as text.";
     private const string Empty = "Empty property name: '.' must sit between two names.";
     private const string DigitStart = "A property name can't start with a digit.";
 
@@ -39,18 +40,18 @@ public class NameCharacterTests
                 data.Add("Age # 2", Whitespace, 3, " ", generic);
                 data.Add("Inner . Value", Whitespace, 5, " ", generic);
                 data.Add("Age#", Unexpected('#'), 3, "#", generic);
-                data.Add("Na$me", Unexpected('$'), 2, "$", generic);
-                data.Add("Inner.$Value", Unexpected('$'), 6, "$", generic);
+                data.Add("Na$me", Reserved, 2, "$", generic);
+                data.Add("Inner.$Value", Reserved, 6, "$", generic);
                 data.Add("A@b", Unexpected('@'), 1, "@", generic);
-                data.Add("Age()", Paren, 3, "(", generic);
-                data.Add("Inner.Value(1)", Paren, 11, "(", generic);
+                data.Add("@Age()", Paren, 4, "(", generic);
+                data.Add("Inner.Value(1)", "A function can't follow '.'. Write it after a pipe: 'Inner|Value(1)'.", 6, "Value", generic);
                 data.Add("Inner.1st", DigitStart, 6, "1st", generic);
                 data.Add(".Age", Empty, 0, ".", generic);
                 data.Add("Inner.", Empty, 5, ".", generic);
                 data.Add("Age..Age", Empty, 4, ".", generic);
                 data.Add("Age|Na#me", Unexpected('#'), 6, "#", generic);
                 data.Add("Age + A#b", Unexpected('#'), 7, "#", generic);
-                data.Add("$FN_MATH_MAX(Age, A#b)", Unexpected('#'), 19, "#", generic);
+                data.Add("Greatest(Age, A#b)", Unexpected('#'), 15, "#", generic);
             }
             return data;
         }

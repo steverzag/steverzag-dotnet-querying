@@ -422,13 +422,14 @@ public class ValueSelectorTests
     [Theory]
     [InlineData("$VAL_INT:5")]
     [InlineData("$VAL_STR:hello")]
-    public void Parse_RemovedValueSpecifier_IsRejectedForItsReservedColon(string text)
+    public void Parse_RemovedValueSpecifier_IsRejectedForItsReservedDollar(string text)
     {
         var nonGeneric = Assert.Throws<SelectorParseException>(() => { PropertySelector _ = text; });
         var generic = Assert.Throws<SelectorParseException>(() => { PropertySelector<TestItem> _ = text; });
 
-        Assert.Equal(text.IndexOf(':'), nonGeneric.Position);
-        Assert.Equal(text.IndexOf(':'), generic.Position);
+        Assert.Equal(0, nonGeneric.Position);
+        Assert.Equal(0, generic.Position);
+        Assert.Equal("$", generic.Token);
     }
 
     // ── Plain values reparse ────────────────────────────────────────────────
@@ -470,10 +471,10 @@ public class ValueSelectorTests
         { 2.50m, "2.50m" },
         { true, "true" },
         { "it's \"x\"", "\"it's \"\"x\"\"\"" },
-        { new DateTime(2024, 1, 15, 8, 30, 0), "$FN_DT_DATETIME(\"2024-01-15T08:30:00.0000000\")" },
-        { new DateTime(2024, 1, 15, 8, 30, 0, DateTimeKind.Utc), "$FN_DT_DATETIME(\"2024-01-15T08:30:00.0000000Z\")" },
-        { new DateOnly(2024, 1, 15), "$FN_DT_DATEONLY(\"2024-01-15\")" },
-        { new TimeOnly(8, 30, 15), "$FN_DT_TIMEONLY(\"08:30:15.0000000\")" },
+        { new DateTime(2024, 1, 15, 8, 30, 0), "DateTime(\"2024-01-15T08:30:00.0000000\")" },
+        { new DateTime(2024, 1, 15, 8, 30, 0, DateTimeKind.Utc), "DateTime(\"2024-01-15T08:30:00.0000000Z\")" },
+        { new DateOnly(2024, 1, 15), "DateOnly(\"2024-01-15\")" },
+        { new TimeOnly(8, 30, 15), "TimeOnly(\"08:30:15.0000000\")" },
     };
 
     [Theory]

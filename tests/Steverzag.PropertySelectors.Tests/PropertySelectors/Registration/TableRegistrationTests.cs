@@ -11,8 +11,8 @@ namespace Steverzag.PropertySelectors.Tests.Registration;
 /// </summary>
 public class TableRegistrationTests
 {
-    private const string Percent = "$FN_TESTTABLE_PERCENT";
-    private const string Answer = "$FN_TESTTABLE_ANSWER";
+    private const string Percent = "TestTablePercent";
+    private const string Answer = "TestTableAnswer";
 
     public class TestItem
     {
@@ -45,9 +45,9 @@ public class TableRegistrationTests
     }
 
     [Theory]
-    [InlineData("A|$FN_TESTTABLE_PERCENT(B)", 25d)]
-    [InlineData("$FN_TESTTABLE_PERCENT(A, B)", 25d)]
-    [InlineData("B|$FN_TESTTABLE_PERCENT(A)", 400d)]
+    [InlineData("A|TestTablePercent(B)", 25d)]
+    [InlineData("TestTablePercent(A, B)", 25d)]
+    [InlineData("B|TestTablePercent(A)", 400d)]
     public void BothForms_Evaluate(string text, double expected)
     {
         foreach (var selector in BothForms(text))
@@ -57,39 +57,39 @@ public class TableRegistrationTests
     [Fact]
     public void NullableArgument_GivesANullableResult()
     {
-        foreach (var selector in BothForms("Missing|$FN_TESTTABLE_PERCENT(A)"))
+        foreach (var selector in BothForms("Missing|TestTablePercent(A)"))
             Assert.Null(Evaluate<double?>(selector));
     }
 
     [Fact]
     public void GenericForm_DeclaresTheResultType()
     {
-        PropertySelector<TestItem> selector = "A|$FN_TESTTABLE_PERCENT(B)";
+        PropertySelector<TestItem> selector = "A|TestTablePercent(B)";
 
         Assert.Equal(typeof(double), selector.Type);
     }
 
     [Fact]
-    public void FunctionWithoutArguments_ParsesBareAndWithParentheses()
+    public void FunctionWithoutArguments_NeedsItsParentheses()
     {
-        foreach (var text in new[] { Answer, Answer + "()" })
-        {
-            foreach (var selector in BothForms(text))
-                Assert.Equal(42, Evaluate<int>(selector));
-        }
+        foreach (var selector in BothForms(Answer + "()"))
+            Assert.Equal(42, Evaluate<int>(selector));
+
+        var bare = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)Answer);
+        Assert.EndsWith($"To call the function, write '{Answer}()'.", bare.Detail);
     }
 
     [Fact]
     public void ToString_WritesThePipedForm()
     {
-        foreach (var selector in BothForms("A|$FN_TESTTABLE_PERCENT(B)"))
-            Assert.Equal("A|$FN_TESTTABLE_PERCENT(B)", selector.ToString());
+        foreach (var selector in BothForms("A|TestTablePercent(B)"))
+            Assert.Equal("A|TestTablePercent(B)", selector.ToString());
     }
 
     [Fact]
     public void WrongArgumentCount_SaysWhatTheFunctionTakes()
     {
-        var error = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)"$FN_TESTTABLE_PERCENT(A)");
+        var error = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)"TestTablePercent(A)");
 
         Assert.Contains("can't be called with 1 argument", error.Message);
         Assert.Contains("It takes 2 arguments", error.Message);
@@ -98,7 +98,7 @@ public class TableRegistrationTests
     [Fact]
     public void WrongArgumentType_NamesTheArgument()
     {
-        var error = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)"$FN_TESTTABLE_PERCENT(A, Name)");
+        var error = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)"TestTablePercent(A, Name)");
 
         Assert.Contains("argument 2", error.Message);
     }
@@ -106,7 +106,7 @@ public class TableRegistrationTests
     [Fact]
     public void PipedIntoARejectingFunction_UsesTheHint()
     {
-        var error = Assert.ThrowsAny<ArgumentException>(() => (PropertySelector<TestItem>)"A|$FN_TESTTABLE_ANSWER");
+        var error = Assert.ThrowsAny<ArgumentException>(() => (PropertySelector<TestItem>)"A|TestTableAnswer()");
 
         Assert.Contains("takes no piped value", error.Message);
         Assert.Contains("Write it on its own.", error.Message);
@@ -140,7 +140,7 @@ public class TableRegistrationTests
     {
         SelectorRegistry.Register(Percent, [.. PercentTable], new FunctionOptions { Piped = PipedForm.FirstArgument, Category = FunctionCategory.Math });
 
-        Assert.Equal(25d, Evaluate<double>((PropertySelector<TestItem>)"A|$FN_TESTTABLE_PERCENT(B)"));
+        Assert.Equal(25d, Evaluate<double>((PropertySelector<TestItem>)"A|TestTablePercent(B)"));
     }
 
     [Fact]
@@ -175,17 +175,21 @@ public class TableRegistrationTests
     public void TheTableIsCopied()
     {
         List<FunctionSignature> table = [.. AnswerTable];
-        SelectorRegistry.Register("$FN_TESTTABLE_COPIED", table);
+        SelectorRegistry.Register("TestTableCopied", table);
 
         table.Clear();
 
-        Assert.Single(FunctionCatalog.Find("$FN_TESTTABLE_COPIED")!.Signatures);
+        Assert.Single(FunctionCatalog.Find("TestTableCopied")!.Signatures);
     }
 
     [Theory]
-    [InlineData("TESTTABLE_BAD")]
+    [InlineData("Test Table")]
+    [InlineData("1Answer")]
+    [InlineData("Answer()")]
+    [InlineData("$FN_TESTTABLE_BAD")]
+    [InlineData("true")]
     [InlineData("")]
-    public void TokenWithoutTheFunctionPrefix_Throws(string token)
+    public void ANameThatIsntAnIdentifier_Throws(string token)
     {
         Assert.Throws<ArgumentException>(() => SelectorRegistry.Register(token, AnswerTable));
     }
@@ -193,7 +197,7 @@ public class TableRegistrationTests
     [Fact]
     public void EmptyTable_Throws()
     {
-        Assert.Throws<ArgumentException>(() => SelectorRegistry.Register("$FN_TESTTABLE_EMPTY", []));
+        Assert.Throws<ArgumentException>(() => SelectorRegistry.Register("TestTableEmpty", []));
     }
 
     private static Expression BuildPercent(Expression value, Expression total)

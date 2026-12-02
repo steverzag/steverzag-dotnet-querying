@@ -37,7 +37,7 @@ public class SelectorRegistryDispatchTests
     public void ImplicitOperator_OrderAscendingBareToken_ResolvesFromRegistry()
     {
         // Act
-        PropertySelector selector = SelectorDefaults.OrderAscending;
+        PropertySelector selector = SelectorDefaults.OrderAscending + "()";
 
         // Assert
         Assert.IsType<OrderByAscendingSelector>(selector);
@@ -68,7 +68,7 @@ public class SelectorRegistryDispatchTests
     public void ImplicitOperator_OrderDescendingBareToken_ResolvesFromRegistry()
     {
         // Act
-        PropertySelector selector = SelectorDefaults.OrderDescending;
+        PropertySelector selector = SelectorDefaults.OrderDescending + "()";
 
         // Assert
         Assert.IsType<OrderByDescendingSelector>(selector);
@@ -147,7 +147,7 @@ public class SelectorRegistryDispatchTests
     public void ImplicitOperator_UnknownFunctionToken_ThrowsSelectorParseException()
     {
         // Act & Assert
-        Assert.Throws<SelectorParseException>(() => (PropertySelector)"$FN_NOPE(1)");
+        Assert.Throws<SelectorParseException>(() => (PropertySelector)"Nope(1)");
     }
 
     [Fact]
@@ -175,7 +175,7 @@ public class SelectorRegistryDispatchTests
         // Act
         SelectorRegistry.Initialize();
         SelectorRegistry.Initialize();
-        PropertySelector selector = SelectorDefaults.OrderAscending;
+        PropertySelector selector = SelectorDefaults.OrderAscending + "()";
 
         // Assert
         Assert.IsType<OrderByAscendingSelector>(selector);

@@ -33,28 +33,28 @@ public class LiteralPipeTests
             var data = new TheoryData<string, object?, bool>();
             foreach (var generic in new[] { true, false })
             {
-                data.Add("Age + 4|$FN_MATH_SQRT", 32.0, generic);
-                data.Add("Age + 2.25|$FN_MATH_SQRT", 31.5, generic);
-                data.Add("4|$FN_MATH_SQRT + Age", 32.0, generic);
-                data.Add("Age * 9|$FN_MATH_SQRT|$FN_MATH_ROUND", 90.0, generic);
-                data.Add("Age + 2|$FN_MATH_POW(3)", 38.0, generic);
-                data.Add("Age + 5L|$FN_MATH_MAX(7L)", 37L, generic);
-                data.Add("Price * 3m|$FN_MATH_ROUND(0)", 7.5m, generic);
-                data.Add("Age + \"ab\"|$FN_STR_LENGTH", 32, generic);
-                data.Add("\"ab\"|$FN_STR_LENGTH * Age", 60, generic);
-                data.Add("Age + \"a|b\"|$FN_STR_LENGTH", 33, generic);
-                data.Add("Age + \"say \"\"hi\"\"\"|$FN_STR_LENGTH", 38, generic);
-                data.Add("Age + \"  ab \"|$FN_STR_TRIM|$FN_STR_LENGTH", 32, generic);
-                data.Add("Age - -4|$FN_MATH_SQRT", 32.0, generic);
-                data.Add("-4|$FN_MATH_SQRT", -2.0, generic);
-                data.Add("-4|$FN_MATH_SQRT + Age", 28.0, generic);
-                data.Add("Age + 4 |$FN_MATH_SQRT", 32.0, generic);
-                data.Add("Age + 4| $FN_MATH_SQRT", 32.0, generic);
-                data.Add("Age + 4 | $FN_MATH_SQRT | $FN_MATH_ROUND", 32.0, generic);
-                data.Add("Age + Age |$FN_MATH_SQRT", 30 + Math.Sqrt(30), generic);
-                data.Add("Age + Name| $FN_STR_SUBSTRING(0, 2)|$FN_STR_LENGTH", 32, generic);
-                data.Add("$FN_MATH_MAX(1 + 4|$FN_MATH_SQRT, 2)", 3.0, generic);
-                data.Add("(Age + 9|$FN_MATH_SQRT)|$FN_MATH_ROUND", 33.0, generic);
+                data.Add("Age + 4|Sqrt()", 32.0, generic);
+                data.Add("Age + 2.25|Sqrt()", 31.5, generic);
+                data.Add("4|Sqrt() + Age", 32.0, generic);
+                data.Add("Age * 9|Sqrt()|Round()", 90.0, generic);
+                data.Add("Age + 2|Pow(3)", 38.0, generic);
+                data.Add("Age + 5L|Greatest(7L)", 37L, generic);
+                data.Add("Price * 3m|Round(0)", 7.5m, generic);
+                data.Add("Age + \"ab\"|Length", 32, generic);
+                data.Add("\"ab\"|Length * Age", 60, generic);
+                data.Add("Age + \"a|b\"|Length", 33, generic);
+                data.Add("Age + \"say \"\"hi\"\"\"|Length", 38, generic);
+                data.Add("Age + \"  ab \"|Trim()|Length", 32, generic);
+                data.Add("Age - -4|Sqrt()", 32.0, generic);
+                data.Add("-4|Sqrt()", -2.0, generic);
+                data.Add("-4|Sqrt() + Age", 28.0, generic);
+                data.Add("Age + 4 |Sqrt()", 32.0, generic);
+                data.Add("Age + 4| Sqrt()", 32.0, generic);
+                data.Add("Age + 4 | Sqrt() | Round()", 32.0, generic);
+                data.Add("Age + Age |Sqrt()", 30 + Math.Sqrt(30), generic);
+                data.Add("Age + Name| Substring(0, 2)|Length", 32, generic);
+                data.Add("Greatest(1 + 4|Sqrt(), 2)", 3.0, generic);
+                data.Add("(Age + 9|Sqrt())|Round()", 33.0, generic);
             }
             return data;
         }
@@ -72,10 +72,10 @@ public class LiteralPipeTests
     }
 
     [Theory]
-    [InlineData("Age + 4|$FN_MATH_SQRT", "Age + 4|$FN_MATH_SQRT")]
-    [InlineData("Age + 4 | $FN_MATH_SQRT", "Age + 4|$FN_MATH_SQRT")]
-    [InlineData("Age + \"ab\"|$FN_STR_LENGTH", "Age + \"ab\"|$FN_STR_LENGTH")]
-    [InlineData("-4|$FN_MATH_SQRT", "-4|$FN_MATH_SQRT")]
+    [InlineData("Age + 4|Sqrt()", "Age + 4|Sqrt()")]
+    [InlineData("Age + 4 | Sqrt()", "Age + 4|Sqrt()")]
+    [InlineData("Age + \"ab\"|Length", "Age + \"ab\"|Length")]
+    [InlineData("-4|Sqrt()", "-4|Sqrt()")]
     public void ToString_KeepsThePipeOnTheLiteral_AndReparses(string text, string expected)
     {
         foreach (var generic in new[] { true, false })
@@ -92,7 +92,7 @@ public class LiteralPipeTests
     [InlineData(false)]
     public void UnaryMinus_AppliesAfterThePipe(bool generic)
     {
-        var piped = Body(Parse("-4|$FN_MATH_SQRT", generic), out _);
+        var piped = Body(Parse("-4|Sqrt()", generic), out _);
 
         Assert.Equal(ExpressionType.Negate, piped.NodeType);
     }
@@ -140,8 +140,8 @@ public class LiteralPipeTests
     [InlineData(false)]
     public void AMissingOperator_IsStillReported(bool generic)
     {
-        var exception = Assert.Throws<SelectorParseException>(() => Parse("Age + 4 3|$FN_MATH_SQRT", generic));
+        var exception = Assert.Throws<SelectorParseException>(() => Parse("Age + 4 3|Sqrt()", generic));
 
-        Assert.StartsWith("Unexpected '3|$FN_MATH_SQRT': an operator is missing before it.", exception.Message);
+        Assert.StartsWith("Unexpected '3|Sqrt()': an operator is missing before it.", exception.Message);
     }
 }

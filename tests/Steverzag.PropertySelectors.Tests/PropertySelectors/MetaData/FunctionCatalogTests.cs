@@ -56,14 +56,14 @@ public class FunctionCatalogTests
     }
 
     [Theory]
-    [InlineData("$FN_AGGR_SUM", FunctionCategory.Aggregation)]
-    [InlineData("$FN_ELM_FIRST", FunctionCategory.Element)]
-    [InlineData("$FN_ORDER_ASC", FunctionCategory.Ordering)]
-    [InlineData("$FN_MATH_ROUND", FunctionCategory.Math)]
-    [InlineData("$FN_STR_TRIM", FunctionCategory.String)]
-    [InlineData("$FN_DT_ADDDAYS", FunctionCategory.Date)]
-    [InlineData("$FN_DT_DATEONLY", FunctionCategory.Date)]
-    [InlineData("$FN_COALESCE", FunctionCategory.Null)]
+    [InlineData("Sum", FunctionCategory.Aggregation)]
+    [InlineData("First", FunctionCategory.Element)]
+    [InlineData("OrderBy", FunctionCategory.Ordering)]
+    [InlineData("Round", FunctionCategory.Math)]
+    [InlineData("Trim", FunctionCategory.String)]
+    [InlineData("AddDays", FunctionCategory.Date)]
+    [InlineData("DateOnly", FunctionCategory.Date)]
+    [InlineData("Coalesce", FunctionCategory.Null)]
     public void Find_ReportsTheCategory(string token, FunctionCategory category)
     {
         Assert.Equal(category, FunctionCatalog.Find(token)!.Category);
@@ -72,24 +72,24 @@ public class FunctionCatalogTests
     [Fact]
     public void Find_ReportsTheRegistrationDetails()
     {
-        var round = FunctionCatalog.Find("$FN_MATH_ROUND")!;
+        var round = FunctionCatalog.Find("Round")!;
         Assert.Equal(PipedForm.FirstArgument, round.Piped);
         Assert.Equal(ArgumentScope.Root, round.Arguments);
         Assert.Equal(2, round.Signatures.Count);
 
-        var join = FunctionCatalog.Find("$FN_STR_JOIN")!;
+        var join = FunctionCatalog.Find("Join")!;
         Assert.Equal(PipedForm.Rejected, join.Piped);
         Assert.NotNull(join.PipedHint);
 
-        var order = FunctionCatalog.Find("$FN_ORDER_ASC")!;
+        var order = FunctionCatalog.Find("OrderBy")!;
         Assert.Equal(PipedForm.Target, order.Piped);
         Assert.Equal(ArgumentScope.TargetElement, order.Arguments);
     }
 
     [Theory]
-    [InlineData("$FN_NOPE")]
+    [InlineData("Nope")]
     [InlineData("$fn_math_round")]
-    [InlineData("$FN_MATH_ROUND(2)")]
+    [InlineData("Round(2)")]
     public void Find_ReturnsNull_ForAnUnknownToken(string token)
     {
         Assert.Null(FunctionCatalog.Find(token));
@@ -113,7 +113,7 @@ public class FunctionCatalogTests
     [Fact]
     public void After_ANumber_ListsEachOverload_WithoutThePipedArgument()
     {
-        var rounds = FunctionCatalog.After(typeof(decimal)).Where(m => m.Function.Token == "$FN_MATH_ROUND").ToList();
+        var rounds = FunctionCatalog.After(typeof(decimal)).Where(m => m.Function.Token == "Round").ToList();
 
         Assert.Equal(2, rounds.Count);
         Assert.Empty(rounds[0].Parameters);
@@ -124,7 +124,7 @@ public class FunctionCatalogTests
     [Fact]
     public void After_AResultThatDependsOnAnArgument_IsUnknown()
     {
-        var max = Assert.Single(FunctionCatalog.After(typeof(decimal)), m => m.Function.Token == "$FN_MATH_MAX");
+        var max = Assert.Single(FunctionCatalog.After(typeof(decimal)), m => m.Function.Token == "Greatest");
 
         Assert.Same(ArgumentConstraint.Numeric, Assert.Single(max.Parameters));
         Assert.Null(max.ResultType);
@@ -140,9 +140,9 @@ public class FunctionCatalogTests
     [Fact]
     public void After_ANullableValue_OffersCoalesce_AndANonNullableOneDoesNot()
     {
-        Assert.Contains("$FN_COALESCE", TokensAfter(typeof(decimal?)));
-        Assert.Contains("$FN_COALESCE", TokensAfter(typeof(string)));
-        Assert.DoesNotContain("$FN_COALESCE", TokensAfter(typeof(decimal)));
+        Assert.Contains("Coalesce", TokensAfter(typeof(decimal?)));
+        Assert.Contains("Coalesce", TokensAfter(typeof(string)));
+        Assert.DoesNotContain("Coalesce", TokensAfter(typeof(decimal)));
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public class FunctionCatalogTests
     {
         var tokens = TokensAfter(typeof(string));
 
-        Assert.Contains("$FN_STR_TRIM", tokens);
+        Assert.Contains("Trim", tokens);
         Assert.DoesNotContain(tokens, t => t.StartsWith("$FN_AGGR_") || t.StartsWith("$FN_ELM_") || t.StartsWith("$FN_ORDER_"));
     }
 
@@ -160,12 +160,12 @@ public class FunctionCatalogTests
         var matches = FunctionCatalog.After(typeof(List<int>));
         var tokens = matches.Select(m => m.Function.Token).ToList();
 
-        Assert.Contains("$FN_AGGR_AVG", tokens);
-        Assert.Contains("$FN_ELM_FIRST", tokens);
-        Assert.Contains("$FN_ORDER_ASC", tokens);
-        Assert.DoesNotContain("$FN_THEN_ORDER_ASC", tokens);
-        Assert.Equal(typeof(double?), matches.First(m => m.Function.Token == "$FN_AGGR_AVG").ResultType);
-        Assert.Equal(typeof(IOrderedEnumerable<int>), matches.First(m => m.Function.Token == "$FN_ORDER_ASC").ResultType);
+        Assert.Contains("Average", tokens);
+        Assert.Contains("First", tokens);
+        Assert.Contains("OrderBy", tokens);
+        Assert.DoesNotContain("ThenBy", tokens);
+        Assert.Equal(typeof(double?), matches.First(m => m.Function.Token == "Average").ResultType);
+        Assert.Equal(typeof(IOrderedEnumerable<int>), matches.First(m => m.Function.Token == "OrderBy").ResultType);
     }
 
     [Fact]
@@ -173,8 +173,8 @@ public class FunctionCatalogTests
     {
         var matches = FunctionCatalog.After(typeof(List<string>));
 
-        Assert.Contains(matches, m => m.Function.Token == "$FN_AGGR_MAX" && m.Parameters.Count == 0);
-        foreach (var token in new[] { "$FN_AGGR_SUM", "$FN_AGGR_AVG" })
+        Assert.Contains(matches, m => m.Function.Token == "Max" && m.Parameters.Count == 0);
+        foreach (var token in new[] { "Sum", "Average" })
         {
             var match = Assert.Single(matches, m => m.Function.Token == token);
             Assert.Equal("an int, long, float, double or decimal", Assert.Single(match.Parameters).Description);
@@ -185,14 +185,14 @@ public class FunctionCatalogTests
     [Fact]
     public void After_AnOrderedCollection_ListsThenOrder()
     {
-        Assert.Contains("$FN_THEN_ORDER_ASC", TokensAfter(typeof(IOrderedEnumerable<int>)));
-        Assert.Contains("$FN_THEN_ORDER_DESC", TokensAfter(typeof(IOrderedQueryable<int>)));
+        Assert.Contains("ThenBy", TokensAfter(typeof(IOrderedEnumerable<int>)));
+        Assert.Contains("ThenByDescending", TokensAfter(typeof(IOrderedQueryable<int>)));
     }
 
     [Theory]
-    [InlineData(typeof(DateTime), new[] { "$FN_DT_ADDYEARS", "$FN_DT_ADDDAYS", "$FN_DT_ADDHOURS", "$FN_DT_ADDSECONDS", "$FN_DT_ADDMILLISECONDS" }, new string[0])]
-    [InlineData(typeof(DateOnly), new[] { "$FN_DT_ADDYEARS", "$FN_DT_ADDMONTHS", "$FN_DT_ADDDAYS" }, new[] { "$FN_DT_ADDHOURS", "$FN_DT_ADDMINUTES", "$FN_DT_ADDSECONDS" })]
-    [InlineData(typeof(TimeOnly), new[] { "$FN_DT_ADDHOURS", "$FN_DT_ADDMINUTES" }, new[] { "$FN_DT_ADDDAYS", "$FN_DT_ADDSECONDS", "$FN_DT_ADDMILLISECONDS" })]
+    [InlineData(typeof(DateTime), new[] { "AddYears", "AddDays", "AddHours", "AddSeconds", "AddMilliseconds" }, new string[0])]
+    [InlineData(typeof(DateOnly), new[] { "AddYears", "AddMonths", "AddDays" }, new[] { "AddHours", "AddMinutes", "AddSeconds" })]
+    [InlineData(typeof(TimeOnly), new[] { "AddHours", "AddMinutes" }, new[] { "AddDays", "AddSeconds", "AddMilliseconds" })]
     public void After_ADateType_ListsOnlyTheAddsItHas(Type type, string[] offered, string[] missing)
     {
         var tokens = TokensAfter(type);
@@ -229,7 +229,7 @@ public class FunctionCatalogTests
     [
         nameof(Item.Price), nameof(Item.Discount), nameof(Item.Count), nameof(Item.Name), nameof(Item.Created),
         nameof(Item.Stamp), nameof(Item.Day), nameof(Item.OpensAt), nameof(Item.Flag), nameof(Item.Numbers),
-        nameof(Item.Tags), "Numbers|$FN_ORDER_ASC",
+        nameof(Item.Tags), "Numbers|OrderBy()",
     ];
 
     private static string? SampleArgument(ArgumentConstraint constraint)
@@ -256,7 +256,7 @@ public class FunctionCatalogTests
             if (arguments.Contains(null))
                 continue;
 
-            var call = arguments.Count == 0 ? match.Function.Token : $"{match.Function.Token}({string.Join(", ", arguments)})";
+            var call = arguments.Count == 0 ? $"{match.Function.Token}()" : $"{match.Function.Token}({string.Join(", ", arguments)})";
             var text = $"{subject}|{call}";
 
             var selector = (PropertySelector<Item>)text;

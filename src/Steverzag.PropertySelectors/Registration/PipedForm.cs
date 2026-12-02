@@ -6,7 +6,7 @@ namespace Steverzag.PropertySelectors.Registration
 		/// <summary>The piped value is the target the function works on, as for <c>STR_TRIM</c> or the aggregates.</summary>
 		Target,
 		/// <summary>
-		/// The piped value is argument 0, so <c>Price|$FN_MATH_ROUND(2)</c> means <c>$FN_MATH_ROUND(Price, 2)</c>. Resolve
+		/// The piped value is argument 0, so <c>Price|Round(2)</c> means <c>Round(Price, 2)</c>. Resolve
 		/// every argument with <see cref="SelectorExpressions.ResolveArgument"/>.
 		/// </summary>
 		FirstArgument,

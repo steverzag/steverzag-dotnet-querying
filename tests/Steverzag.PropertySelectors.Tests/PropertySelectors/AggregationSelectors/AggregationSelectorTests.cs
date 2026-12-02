@@ -73,7 +73,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Count_OnCollectionProperty_ReturnsElementCount()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.CountAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.CountAggregateFunction}()";
 
         var result = Evaluate<int>(selector, SampleOrder());
 
@@ -84,7 +84,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Count_OnEmptyCollection_ReturnsZero()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.CountAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.CountAggregateFunction}()";
 
         var result = Evaluate<int>(selector, new TestOrder());
 
@@ -94,7 +94,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Count_OnComplexElementCollection_ReturnsElementCount()
     {
-        PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.CountAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Lines{Delimiter}{SelectorDefaults.CountAggregateFunction}()";
 
         var result = Evaluate<int>(selector, SampleOrder());
 
@@ -104,7 +104,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Count_OnNonGenericSelector_ReturnsElementCount()
     {
-        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.CountAggregateFunction}";
+        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.CountAggregateFunction}()";
 
         var result = Evaluate<int>(selector, SampleOrder());
 
@@ -117,7 +117,7 @@ public class AggregationSelectorTests
         // The generic selector validates enumerability in its constructor.
         Assert.Throws<SelectorParseException>(() =>
         {
-            PropertySelector<TestOrder> selector = $"Code{Delimiter}{SelectorDefaults.CountAggregateFunction}";
+            PropertySelector<TestOrder> selector = $"Code{Delimiter}{SelectorDefaults.CountAggregateFunction}()";
         });
     }
 
@@ -136,7 +136,7 @@ public class AggregationSelectorTests
     [Fact]
     public void LongCount_OnCollectionProperty_ReturnsElementCountAsLong()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.LongCountAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.LongCountAggregateFunction}()";
 
         var result = Evaluate<long>(selector, SampleOrder());
 
@@ -149,7 +149,7 @@ public class AggregationSelectorTests
     {
         // Regression guard: the implementation used to bind Enumerable.Count, so the compiled
         // expression yielded an int while PartType declared long.
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.LongCountAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.LongCountAggregateFunction}()";
 
         var parameter = Expression.Parameter(typeof(TestOrder), "x");
         var body = SelectorExpressions.CreateMemberAccess(parameter, selector);
@@ -161,7 +161,7 @@ public class AggregationSelectorTests
     [Fact]
     public void LongCount_OnEmptyCollection_ReturnsZero()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.LongCountAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.LongCountAggregateFunction}()";
 
         Assert.Equal(0L, Evaluate<long>(selector, new TestOrder()));
     }
@@ -169,7 +169,7 @@ public class AggregationSelectorTests
     [Fact]
     public void LongCount_OnNonGenericSelector_ReturnsElementCountAsLong()
     {
-        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.LongCountAggregateFunction}";
+        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.LongCountAggregateFunction}()";
 
         Assert.Equal(3L, Evaluate<long>(selector, SampleOrder()));
     }
@@ -179,7 +179,7 @@ public class AggregationSelectorTests
     [Fact]
     public void CountDistinct_CountsEachValueOnce()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}()";
 
         var result = Evaluate<int>(selector, new TestOrder { Numbers = [10, 20, 10, 30, 20] });
 
@@ -190,7 +190,7 @@ public class AggregationSelectorTests
     [Fact]
     public void CountDistinct_OnProjectedCollection_CountsDistinctValues()
     {
-        PropertySelector<TestOrder> selector = $"Lines.Amount{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Lines.Amount{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}()";
         var order = new TestOrder { Lines = [new() { Amount = 5 }, new() { Amount = 5 }, new() { Amount = 7 }] };
 
         Assert.Equal(2, Evaluate<int>(selector, order));
@@ -200,7 +200,7 @@ public class AggregationSelectorTests
     public void CountDistinct_SkipsNulls()
     {
         // Like SQL's COUNT(DISTINCT x), so the in-memory and translated results agree.
-        PropertySelector<TestOrder> selector = $"NullableInts{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"NullableInts{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}()";
 
         Assert.Equal(3, Evaluate<int>(selector, new TestOrder { NullableInts = [1, null, 2, null, 1, 4] }));
         Assert.Equal(0, Evaluate<int>(selector, new TestOrder { NullableInts = [null, null] }));
@@ -209,7 +209,7 @@ public class AggregationSelectorTests
     [Fact]
     public void CountDistinct_SkipsNullReferences()
     {
-        PropertySelector<TestOrder> selector = $"Names{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Names{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}()";
 
         Assert.Equal(2, Evaluate<int>(selector, new TestOrder { Names = ["a", null!, "b", "a"] }));
     }
@@ -217,7 +217,7 @@ public class AggregationSelectorTests
     [Fact]
     public void CountDistinct_OnEmptyCollection_ReturnsZero()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}()";
 
         Assert.Equal(0, Evaluate<int>(selector, new TestOrder()));
     }
@@ -225,7 +225,7 @@ public class AggregationSelectorTests
     [Fact]
     public void CountDistinct_OnNonGenericSelector_CountsEachValueOnce()
     {
-        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}";
+        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}()";
 
         Assert.Equal(3, Evaluate<int>(selector, new TestOrder { Numbers = [10, 20, 10, 30] }));
     }
@@ -233,9 +233,9 @@ public class AggregationSelectorTests
     [Fact]
     public void CountDistinct_IsNotMistakenForCount()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}()";
 
-        Assert.Equal($"Numbers{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}", selector.ToString());
+        Assert.Equal($"Numbers{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}()", selector.ToString());
     }
 
     [Fact]
@@ -243,7 +243,7 @@ public class AggregationSelectorTests
     {
         Assert.Throws<SelectorParseException>(() =>
         {
-            PropertySelector<TestOrder> selector = $"Code{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}";
+            PropertySelector<TestOrder> selector = $"Code{Delimiter}{SelectorDefaults.CountDistinctAggregateFunction}()";
         });
     }
 
@@ -252,7 +252,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Sum_OnIntegerCollection_ReturnsTotal()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.SumAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.SumAggregateFunction}()";
 
         var result = Evaluate<int>(selector, SampleOrder());
 
@@ -264,7 +264,7 @@ public class AggregationSelectorTests
     public void Sum_OnProjectedCollectionProperty_SumsTheProjectedValues()
     {
         // "Lines.Amount" projects the collection with Select before the aggregation runs.
-        PropertySelector<TestOrder> selector = $"Lines.Amount{Delimiter}{SelectorDefaults.SumAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Lines.Amount{Delimiter}{SelectorDefaults.SumAggregateFunction}()";
 
         var result = Evaluate<int>(selector, SampleOrder());
 
@@ -274,7 +274,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Sum_OnEmptyCollection_ReturnsZero()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.SumAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.SumAggregateFunction}()";
 
         var result = Evaluate<int>(selector, new TestOrder());
 
@@ -285,7 +285,7 @@ public class AggregationSelectorTests
     public void Sum_OnDoubleCollection_ReturnsTotal()
     {
         // Every aggregate used to bind the IEnumerable<int> overload, so this threw an ArgumentException.
-        PropertySelector<TestOrder> selector = $"Weights{Delimiter}{SelectorDefaults.SumAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Weights{Delimiter}{SelectorDefaults.SumAggregateFunction}()";
 
         Assert.Equal(4d, Evaluate<double>(selector, SampleOrder()));
     }
@@ -293,7 +293,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Sum_OnNonGenericSelector_ReturnsTotal()
     {
-        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.SumAggregateFunction}";
+        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.SumAggregateFunction}()";
 
         var result = Evaluate<int>(selector, SampleOrder());
 
@@ -305,7 +305,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Min_OnIntegerCollection_ReturnsSmallestValue()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.MinAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.MinAggregateFunction}()";
 
         var result = Evaluate<int?>(selector, SampleOrder());
 
@@ -316,7 +316,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Max_OnIntegerCollection_ReturnsLargestValue()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.MaxAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.MaxAggregateFunction}()";
 
         var result = Evaluate<int?>(selector, SampleOrder());
 
@@ -327,7 +327,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Max_OnProjectedCollectionProperty_ReturnsLargestProjectedValue()
     {
-        PropertySelector<TestOrder> selector = $"Lines.Amount{Delimiter}{SelectorDefaults.MaxAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Lines.Amount{Delimiter}{SelectorDefaults.MaxAggregateFunction}()";
 
         var result = Evaluate<int?>(selector, SampleOrder());
 
@@ -337,7 +337,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Min_OnNonGenericSelector_ReturnsSmallestValue()
     {
-        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.MinAggregateFunction}";
+        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.MinAggregateFunction}()";
 
         var result = Evaluate<int?>(selector, SampleOrder());
 
@@ -349,7 +349,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Avg_OnIntegerCollection_ReturnsDoubleAverage()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.AvgAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.AvgAggregateFunction}()";
 
         var result = Evaluate<double?>(selector, SampleOrder());
 
@@ -360,7 +360,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Avg_OnProjectedCollectionProperty_ReturnsDoubleAverage()
     {
-        PropertySelector<TestOrder> selector = $"Lines.Amount{Delimiter}{SelectorDefaults.AvgAggregateFunction}";
+        PropertySelector<TestOrder> selector = $"Lines.Amount{Delimiter}{SelectorDefaults.AvgAggregateFunction}()";
 
         var result = Evaluate<double?>(selector, SampleOrder());
 
@@ -370,7 +370,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Avg_OnNonGenericSelector_ReturnsDoubleAverage()
     {
-        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.AvgAggregateFunction}";
+        PropertySelector selector = $"Numbers{Delimiter}{SelectorDefaults.AvgAggregateFunction}()";
 
         var result = Evaluate<double?>(selector, SampleOrder());
 
@@ -427,7 +427,7 @@ public class AggregationSelectorTests
     [MemberData(nameof(EmptyCollectionCases))]
     public void MinMaxAvg_OnEmptyCollection_ReturnNull(string property, string function, Type expectedType)
     {
-        PropertySelector<TestOrder> selector = $"{property}{Delimiter}{function}";
+        PropertySelector<TestOrder> selector = $"{property}{Delimiter}{function}()";
 
         var parameter = Expression.Parameter(typeof(TestOrder), "x");
         var body = SelectorExpressions.CreateMemberAccess(parameter, selector);
@@ -442,7 +442,7 @@ public class AggregationSelectorTests
     [MemberData(nameof(EmptyCollectionCases))]
     public void MinMaxAvg_NonGeneric_OnEmptyCollection_ReturnNull(string property, string function, Type expectedType)
     {
-        PropertySelector selector = $"{property}{Delimiter}{function}";
+        PropertySelector selector = $"{property}{Delimiter}{function}()";
 
         var parameter = Expression.Parameter(typeof(TestOrder), "x");
         var body = SelectorExpressions.CreateMemberAccess(parameter, selector);
@@ -455,7 +455,7 @@ public class AggregationSelectorTests
     [Fact]
     public void Max_InArithmetic_OnEmptyCollection_IsNull()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.MaxAggregateFunction} + 1";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.MaxAggregateFunction}() + 1";
 
         Assert.Null(Evaluate<int?>(selector, new TestOrder()));
         Assert.Equal(31, Evaluate<int?>(selector, SampleOrder()));
@@ -465,7 +465,7 @@ public class AggregationSelectorTests
     [MemberData(nameof(ElementTypeCases))]
     public void Aggregate_FollowsTheElementType(string property, string function, Type expectedType, object expectedValue)
     {
-        PropertySelector<TestOrder> selector = $"{property}{Delimiter}{function}";
+        PropertySelector<TestOrder> selector = $"{property}{Delimiter}{function}()";
 
         var parameter = Expression.Parameter(typeof(TestOrder), "x");
         var body = SelectorExpressions.CreateMemberAccess(parameter, selector);
@@ -480,7 +480,7 @@ public class AggregationSelectorTests
     [MemberData(nameof(ElementTypeCases))]
     public void Aggregate_NonGeneric_FollowsTheElementType(string property, string function, Type expectedType, object expectedValue)
     {
-        PropertySelector selector = $"{property}{Delimiter}{function}";
+        PropertySelector selector = $"{property}{Delimiter}{function}()";
 
         var parameter = Expression.Parameter(typeof(TestOrder), "x");
         var body = SelectorExpressions.CreateMemberAccess(parameter, selector);
@@ -495,9 +495,9 @@ public class AggregationSelectorTests
     {
         var exception = Assert.Throws<SelectorParseException>(() =>
         {
-            PropertySelector<TestOrder> selector = $"Names{Delimiter}{SelectorDefaults.AvgAggregateFunction}";
+            PropertySelector<TestOrder> selector = $"Names{Delimiter}{SelectorDefaults.AvgAggregateFunction}()";
         });
-        Assert.Equal("$FN_AGGR_AVG must be applied to a collection of numbers, not a List<string>: '$FN_AGGR_AVG'.", exception.Detail);
+        Assert.Equal("Average must be applied to a collection of numbers, not a List<string>: 'Average()'.", exception.Detail);
     }
 
     [Theory]
@@ -506,12 +506,12 @@ public class AggregationSelectorTests
     [InlineData("Dates", "DateTime")]
     public void Avg_OnAnUnsupportedValueType_NamesTheElementType(string collection, string elementType)
     {
-        var text = $"{collection}{Delimiter}{SelectorDefaults.AvgAggregateFunction}";
+        var text = $"{collection}{Delimiter}{SelectorDefaults.AvgAggregateFunction}()";
 
         var generic = Assert.Throws<SelectorParseException>(() => { PropertySelector<TestOrder> selector = text; });
         var nonGeneric = Assert.Throws<SelectorParseException>(() => Evaluate<object>((PropertySelector)text, new TestOrder()));
 
-        var expected = $"$FN_AGGR_AVG must be applied to a collection of numbers, not a List<{elementType}>: '$FN_AGGR_AVG'.";
+        var expected = $"Average must be applied to a collection of numbers, not a List<{elementType}>: 'Average()'.";
         Assert.Equal(expected, generic.Detail);
         Assert.Equal(expected, nonGeneric.Detail);
     }
@@ -521,8 +521,8 @@ public class AggregationSelectorTests
     [InlineData("NullableDurations")]
     public void MinAndMax_OnTimeSpans_StillWork(string collection)
     {
-        PropertySelector<TestOrder> min = $"{collection}{Delimiter}{SelectorDefaults.MinAggregateFunction}";
-        PropertySelector<TestOrder> max = $"{collection}{Delimiter}{SelectorDefaults.MaxAggregateFunction}";
+        PropertySelector<TestOrder> min = $"{collection}{Delimiter}{SelectorDefaults.MinAggregateFunction}()";
+        PropertySelector<TestOrder> max = $"{collection}{Delimiter}{SelectorDefaults.MaxAggregateFunction}()";
 
         Assert.Equal(TimeSpan.FromHours(1), Evaluate<TimeSpan?>(min, new TestOrder()));
         Assert.Equal(TimeSpan.FromHours(1), Evaluate<TimeSpan?>(max, new TestOrder()));
@@ -531,8 +531,8 @@ public class AggregationSelectorTests
     [Fact]
     public void Sum_OnNonNumericElements_IsRejectedInBothForms()
     {
-        var text = $"Names{Delimiter}{SelectorDefaults.SumAggregateFunction}";
-        const string expected = "$FN_AGGR_SUM must be applied to a collection of numbers, not a List<string>: '$FN_AGGR_SUM'.";
+        var text = $"Names{Delimiter}{SelectorDefaults.SumAggregateFunction}()";
+        const string expected = "Sum must be applied to a collection of numbers, not a List<string>: 'Sum()'.";
 
         var generic = Assert.Throws<SelectorParseException>(() => { PropertySelector<TestOrder> selector = text; });
         var nonGeneric = Assert.Throws<SelectorParseException>(() => Evaluate<object>((PropertySelector)text, new TestOrder()));
@@ -547,7 +547,7 @@ public class AggregationSelectorTests
     public void Count_AfterOrdering_CountsTheOrderedSequence()
     {
         PropertySelector<TestOrder> selector =
-            $"Numbers{Delimiter}{SelectorDefaults.OrderAscending}{Delimiter}{SelectorDefaults.CountAggregateFunction}";
+            $"Numbers{Delimiter}{SelectorDefaults.OrderAscending}(){Delimiter}{SelectorDefaults.CountAggregateFunction}()";
 
         var result = Evaluate<int>(selector, SampleOrder());
 

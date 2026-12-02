@@ -169,7 +169,7 @@ public class OrderByAscendingSelectorTests
     [Fact]
     public void OrderAscending_WithoutParameters_OrdersElementsByThemselves()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.OrderAscending}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.OrderAscending}()";
 
         var result = Evaluate<IEnumerable<int>>(selector, SampleOrder());
 
@@ -190,7 +190,7 @@ public class OrderByAscendingSelectorTests
     public void OrderAscending_ChainedWithFirstElement_ReturnsSmallestElement()
     {
         PropertySelector<TestOrder> selector =
-            $"Lines{Delimiter}{SelectorDefaults.OrderAscending}(Amount){Delimiter}{SelectorDefaults.ElementFirst}";
+            $"Lines{Delimiter}{SelectorDefaults.OrderAscending}(Amount){Delimiter}{SelectorDefaults.ElementFirst}()";
 
         var result = Evaluate<TestLine>(selector, SampleOrder());
 
@@ -213,7 +213,7 @@ public class OrderByAscendingSelectorTests
         Assert.Throws<SelectorParseException>(() =>
         {
             PropertySelector<TestOrder> selector =
-                $"Lines{Delimiter}{SelectorDefaults.ElementFirst}{Delimiter}{SelectorDefaults.OrderAscending}(Amount)";
+                $"Lines{Delimiter}{SelectorDefaults.ElementFirst}(){Delimiter}{SelectorDefaults.OrderAscending}(Amount)";
         });
     }
 }

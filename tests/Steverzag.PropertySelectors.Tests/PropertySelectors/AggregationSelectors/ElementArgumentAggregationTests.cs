@@ -4,7 +4,7 @@ namespace Steverzag.PropertySelectors.Tests.AggregationSelectors;
 
 /// <summary>
 /// <c>AGGR_SUM</c>, <c>AGGR_AVG</c>, <c>AGGR_MIN</c> and <c>AGGR_MAX</c> with an argument computed per element
-/// (Shapely Shop finding 11): <c>Lines|$FN_AGGR_SUM(Amount * Weight)</c>.
+/// (Shapely Shop finding 11): <c>Lines|Sum(Amount * Weight)</c>.
 /// </summary>
 public class ElementArgumentAggregationTests
 {
@@ -49,13 +49,13 @@ public class ElementArgumentAggregationTests
     }
 
     [Theory]
-    [InlineData("Lines|$FN_AGGR_SUM(Amount * Weight)", typeof(double), 130.0)]
-    [InlineData("Lines|$FN_AGGR_SUM(Amount * 2)", typeof(int), 120)]
-    [InlineData("Lines|$FN_AGGR_AVG(Amount * 2)", typeof(double?), 40.0)]
-    [InlineData("Lines|$FN_AGGR_AVG(Weight)", typeof(double?), 7.0 / 3)]
-    [InlineData("Lines|$FN_AGGR_MIN(Amount * 2)", typeof(int?), 20)]
-    [InlineData("Lines|$FN_AGGR_MAX(Amount * Weight)", typeof(double?), 60.0)]
-    [InlineData("Lines|$FN_AGGR_MAX(Name)", typeof(string), "c")]
+    [InlineData("Lines|Sum(Amount * Weight)", typeof(double), 130.0)]
+    [InlineData("Lines|Sum(Amount * 2)", typeof(int), 120)]
+    [InlineData("Lines|Average(Amount * 2)", typeof(double?), 40.0)]
+    [InlineData("Lines|Average(Weight)", typeof(double?), 7.0 / 3)]
+    [InlineData("Lines|Min(Amount * 2)", typeof(int?), 20)]
+    [InlineData("Lines|Max(Amount * Weight)", typeof(double?), 60.0)]
+    [InlineData("Lines|Max(Name)", typeof(string), "c")]
     public void TheArgumentIsComputedPerElement_ThenAggregated(string text, Type type, object expected)
     {
         PropertySelector<Order> generic = text;
@@ -69,7 +69,7 @@ public class ElementArgumentAggregationTests
     [Fact]
     public void ANullableArgument_SumsWithoutTheNulls()
     {
-        PropertySelector<Order> selector = "Lines|$FN_AGGR_SUM(Discount)";
+        PropertySelector<Order> selector = "Lines|Sum(Discount)";
 
         Assert.Equal(typeof(decimal?), selector.Type);
         Assert.Equal(0.4m, Evaluate(selector, Sample()));
@@ -78,16 +78,16 @@ public class ElementArgumentAggregationTests
     [Fact]
     public void AFunctionInTheArgument_IsAppliedPerElement()
     {
-        PropertySelector<Order> selector = "Lines|$FN_AGGR_SUM(Weight|$FN_MATH_CEILING)";
+        PropertySelector<Order> selector = "Lines|Sum(Weight|Ceiling())";
 
         Assert.Equal(8.0, Evaluate(selector, Sample()));
     }
 
     [Theory]
-    [InlineData("Lines|$FN_AGGR_SUM(Amount * Weight)", 0.0)]
-    [InlineData("Lines|$FN_AGGR_AVG(Amount * Weight)", null)]
-    [InlineData("Lines|$FN_AGGR_MIN(Amount)", null)]
-    [InlineData("Lines|$FN_AGGR_MAX(Amount)", null)]
+    [InlineData("Lines|Sum(Amount * Weight)", 0.0)]
+    [InlineData("Lines|Average(Amount * Weight)", null)]
+    [InlineData("Lines|Min(Amount)", null)]
+    [InlineData("Lines|Max(Amount)", null)]
     public void OnAnEmptyCollection_SumIsZero_AndTheOthersAreNull(string text, object? expected)
     {
         PropertySelector<Order> selector = text;
@@ -99,7 +99,7 @@ public class ElementArgumentAggregationTests
     [Fact]
     public void TheResultCanBePipedFurther()
     {
-        PropertySelector<Order> selector = "Lines|$FN_AGGR_SUM(Amount * Weight)|$FN_MATH_ROUND";
+        PropertySelector<Order> selector = "Lines|Sum(Amount * Weight)|Round()";
 
         Assert.Equal(130.0, Evaluate(selector, Sample()));
     }
@@ -107,15 +107,15 @@ public class ElementArgumentAggregationTests
     [Fact]
     public void WithoutAnArgument_NothingChanges()
     {
-        PropertySelector<Order> selector = "Lines.Amount|$FN_AGGR_SUM";
+        PropertySelector<Order> selector = "Lines.Amount|Sum()";
 
         Assert.Equal(typeof(int), selector.Type);
         Assert.Equal(60, Evaluate(selector, Sample()));
     }
 
     [Theory]
-    [InlineData("Lines|$FN_AGGR_SUM(Name)")]
-    [InlineData("Lines|$FN_AGGR_AVG(Name)")]
+    [InlineData("Lines|Sum(Name)")]
+    [InlineData("Lines|Average(Name)")]
     public void SumAndAvg_RejectANonNumericArgument(string text)
     {
         var error = Assert.Throws<SelectorParseException>(() => { PropertySelector<Order> _ = text; });
@@ -126,9 +126,9 @@ public class ElementArgumentAggregationTests
     [Fact]
     public void AShortHasNoSum_ButArithmeticWidensIt()
     {
-        Assert.Throws<SelectorParseException>(() => { PropertySelector<Order> _ = "Lines|$FN_AGGR_SUM(Stock)"; });
+        Assert.Throws<SelectorParseException>(() => { PropertySelector<Order> _ = "Lines|Sum(Stock)"; });
 
-        PropertySelector<Order> widened = "Lines|$FN_AGGR_SUM(Stock * 1)";
+        PropertySelector<Order> widened = "Lines|Sum(Stock * 1)";
         Assert.Equal(typeof(int), widened.Type);
         Assert.Equal(15, Evaluate(widened, Sample()));
     }
@@ -136,12 +136,12 @@ public class ElementArgumentAggregationTests
     [Fact]
     public void TheArgumentIsReadOnTheElement_NotOnTheRoot()
     {
-        Assert.Throws<SelectorParseException>(() => { PropertySelector<Order> _ = "Lines|$FN_AGGR_SUM(Code)"; });
+        Assert.Throws<SelectorParseException>(() => { PropertySelector<Order> _ = "Lines|Sum(Code)"; });
     }
 
     [Theory]
-    [InlineData("Code|$FN_AGGR_SUM(Length)")]
-    [InlineData("Lines|$FN_AGGR_SUM(Amount, Weight)")]
+    [InlineData("Code|Sum(Length)")]
+    [InlineData("Lines|Sum(Amount, Weight)")]
     public void ATargetThatIsNotACollection_OrTwoArguments_AreRejected(string text)
     {
         Assert.Throws<SelectorParseException>(() => { PropertySelector<Order> _ = text; });
@@ -150,7 +150,7 @@ public class ElementArgumentAggregationTests
     [Fact]
     public void ToString_ParsesBackToTheSameSelector()
     {
-        PropertySelector<Order> selector = "Lines|$FN_AGGR_SUM(Amount * Weight)";
+        PropertySelector<Order> selector = "Lines|Sum(Amount * Weight)";
         PropertySelector<Order> again = selector.ToString();
 
         Assert.Equal(selector.Type, again.Type);

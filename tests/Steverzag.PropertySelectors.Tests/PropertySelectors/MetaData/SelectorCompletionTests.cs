@@ -37,9 +37,9 @@ public class SelectorCompletionTests
     [Fact]
     public void AfterAFunctionThatReturnsAnEntity_ItsMembersFollow()
     {
-        var next = MemberFilter.All.Next<Product>("Reviews|$FN_ELM_FIRST|");
+        var next = MemberFilter.All.Next<Product>("Reviews|First()|");
 
-        Assert.Equal("Reviews|$FN_ELM_FIRST", next.Prefix);
+        Assert.Equal("Reviews|First()", next.Prefix);
         Assert.Equal(SelectorSeparator.Pipe, next.Separator);
         Assert.Equal("", next.Partial);
         Assert.Equal(typeof(Review), next.ChainType);
@@ -90,12 +90,19 @@ public class SelectorCompletionTests
         Assert.Equal(["Name", "Price", "Created", "Deleted", "Reviews", "Replacement"], Names(next));
     }
 
+    private static readonly HashSet<string> BuiltInNames = typeof(SelectorDefaults)
+        .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+        .Where(f => f.IsLiteral && f.FieldType == typeof(string)).Select(f => (string)f.GetValue(null)!).ToHashSet();
+
+    private static List<string> BuiltIn(SelectorContinuations next) =>
+        [.. next.Functions.Select(f => f.Function.Token).Where(BuiltInNames.Contains).Order()];
+
     [Theory]
     [InlineData("Rev", "", SelectorSeparator.None, "Rev")]
-    [InlineData("Reviews|$FN_ELM_FIRST|St", "Reviews|$FN_ELM_FIRST", SelectorSeparator.Pipe, "St")]
+    [InlineData("Reviews|First()|St", "Reviews|First()", SelectorSeparator.Pipe, "St")]
     [InlineData("Reviews.Cust", "Reviews", SelectorSeparator.Dot, "Cust")]
-    [InlineData("Reviews|$FN_ORDER_DESC(CreatedAt)|$FN_ELM_FIRST|", "Reviews|$FN_ORDER_DESC(CreatedAt)|$FN_ELM_FIRST", SelectorSeparator.Pipe, "")]
-    [InlineData("Name|$FN_STR_REPLACE(\"a|b.c\", \"x\")|Le", "Name|$FN_STR_REPLACE(\"a|b.c\", \"x\")", SelectorSeparator.Pipe, "Le")]
+    [InlineData("Reviews|OrderByDescending(CreatedAt)|First()|", "Reviews|OrderByDescending(CreatedAt)|First()", SelectorSeparator.Pipe, "")]
+    [InlineData("Name|Replace(\"a|b.c\", \"x\")|Le", "Name|Replace(\"a|b.c\", \"x\")", SelectorSeparator.Pipe, "Le")]
     public void TheTextIsSplitAtItsLastTopLevelSeparator_AndThePartialDoesNotNarrow(string prefix, string head, SelectorSeparator separator, string partial)
     {
         var next = MemberFilter.All.Next<Product>(prefix);
@@ -105,7 +112,8 @@ public class SelectorCompletionTests
         Assert.Equal(separator, next.Separator);
         Assert.Equal(partial, next.Partial);
         Assert.Equal(Names(unnarrowed), Names(next));
-        Assert.Equal(unnarrowed.Functions.Count, next.Functions.Count);
+        // Other test classes register test functions in parallel; compare the built-ins, which can't change mid-test.
+        Assert.Equal(BuiltIn(unnarrowed), BuiltIn(next));
     }
 
     [Fact]
@@ -114,7 +122,7 @@ public class SelectorCompletionTests
         var match = FunctionCatalog.After(typeof(DateTime?)).First(f => f.Function.Token == SelectorDefaults.Coalesce);
         Assert.Null(match.ResultType);
 
-        var next = MemberFilter.All.Next<Product>("Deleted|$FN_COALESCE(Created)|");
+        var next = MemberFilter.All.Next<Product>("Deleted|Coalesce(Created)|");
 
         Assert.Equal(typeof(DateTime), next.ChainType);
         Assert.Equal(typeof(int), Member(next, "Year").ChainType);
@@ -132,7 +140,7 @@ public class SelectorCompletionTests
     [Fact]
     public void ANameThatReadsAsALiteral_IsEscaped()
     {
-        var member = Member(MemberFilter.All.Next<Product>("Reviews|$FN_ELM_FIRST|"), "True");
+        var member = Member(MemberFilter.All.Next<Product>("Reviews|First()|"), "True");
 
         Assert.Equal("@True", member.Text);
         Assert.Equal(typeof(bool?), member.ChainType);
@@ -143,8 +151,8 @@ public class SelectorCompletionTests
     {
         var filter = MemberFilter.All.Hide<Customer>(c => c.PasswordHash);
 
-        Assert.Equal(["Name"], Names(filter.Next<Product>("Reviews|$FN_ELM_FIRST|Customer.")));
-        Assert.Contains("PasswordHash", Names(MemberFilter.All.Next<Product>("Reviews|$FN_ELM_FIRST|Customer.")));
+        Assert.Equal(["Name"], Names(filter.Next<Product>("Reviews|First()|Customer.")));
+        Assert.Contains("PasswordHash", Names(MemberFilter.All.Next<Product>("Reviews|First()|Customer.")));
     }
 
     [Fact]
@@ -172,7 +180,7 @@ public class SelectorCompletionTests
     [Fact]
     public void AfterADotOnAFunction_NothingFollows()
     {
-        var next = MemberFilter.All.Next<Product>("Reviews|$FN_ELM_FIRST.");
+        var next = MemberFilter.All.Next<Product>("Reviews|First().");
 
         Assert.Empty(next.Members);
         Assert.Empty(next.Functions);
@@ -182,8 +190,8 @@ public class SelectorCompletionTests
     public void TheNonGenericForm_GivesTheSameAnswer()
     {
         var filter = MemberFilter.All.Hide<Customer>(c => c.PasswordHash);
-        var generic = filter.Next<Product>("Reviews|$FN_ELM_FIRST|Customer.");
-        var nonGeneric = filter.Next(typeof(Product), "Reviews|$FN_ELM_FIRST|Customer.");
+        var generic = filter.Next<Product>("Reviews|First()|Customer.");
+        var nonGeneric = filter.Next(typeof(Product), "Reviews|First()|Customer.");
 
         Assert.Equal(generic.Members, nonGeneric.Members);
         Assert.Equal(generic.ChainType, nonGeneric.ChainType);
@@ -225,7 +233,7 @@ public class SelectorCompletionTests
 
                 foreach (var function in next.Functions.Where(f => f.Parameters.Count == 0 && f.Rest is null))
                 {
-                    var candidate = text + separator + function.Function.Token;
+                    var candidate = text + separator + function.Function.Token + "()";
                     filter.Parse<Product>(candidate);
                     checkedTexts++;
                     Walk(candidate, depth - 1);

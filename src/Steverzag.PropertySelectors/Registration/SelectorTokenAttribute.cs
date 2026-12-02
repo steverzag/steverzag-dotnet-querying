@@ -1,13 +1,13 @@
 namespace Steverzag.PropertySelectors.Registration
 {
 	/// <summary>
-	/// Marks a function selector with the token it implements, such as <c>$FN_ACME_CLAMP</c>, so
+	/// Marks a function selector with the name of the function it implements, such as <c>Clamp</c>, so
 	/// <see cref="SelectorRegistry.RegisterAssembly"/> finds it. Put it on both the generic and the non-generic form.
 	/// </summary>
 	[AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 	public sealed class SelectorTokenAttribute : Attribute
 	{
-		/// <summary>The function's token.</summary>
+		/// <summary>The function's name.</summary>
 		public string Token { get; }
 
 		/// <summary>What a value piped into the function means for it. <see cref="PipedForm.Target"/> by default.</summary>
@@ -29,13 +29,13 @@ namespace Steverzag.PropertySelectors.Registration
 		public FunctionCategory Category { get; set; }
 
 		/// <summary>
-		/// Whether the function deals with a null piped value itself, like <c>$FN_COALESCE</c>. <see langword="false"/> by
+		/// Whether the function deals with a null piped value itself, like <c>Coalesce()</c>. <see langword="false"/> by
 		/// default: a null piped value gives null without calling the function, and the result type is made nullable.
 		/// </summary>
 		public bool HandlesNull { get; set; }
 
-		/// <summary>Marks a function selector with its token.</summary>
-		/// <param name="token">The token. It must start with <see cref="SelectorDefaults.FunctionStart"/>.</param>
+		/// <summary>Marks a function selector with its function's name.</summary>
+		/// <param name="token">The name, an identifier such as <c>Clamp</c>.</param>
 		public SelectorTokenAttribute(string token)
 		{
 			Token = token;

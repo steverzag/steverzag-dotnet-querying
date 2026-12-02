@@ -70,7 +70,35 @@ namespace Steverzag.PropertySelectors
 			return factory(selectorPart);
 		}
 
-		internal static SelectorParseException UnknownFunction(string selectorPart)
+		internal static bool IsFunctionPart(string part)
+		{
+			if (part.Length == 0 || !IsNameStart(part[0]))
+				return false;
+
+			var i = 1;
+			while (i < part.Length && IsNamePart(part[i]))
+				i++;
+			while (i < part.Length && char.IsWhiteSpace(part[i]))
+				i++;
+
+			return i < part.Length && part[i] == '(';
+		}
+
+		internal static bool IsIdentifier(ReadOnlySpan<char> text)
+		{
+			if (text.Length == 0 || !IsNameStart(text[0]))
+				return false;
+
+			foreach (var c in text[1..])
+			{
+				if (!IsNamePart(c))
+					return false;
+			}
+
+			return true;
+		}
+
+		internal static SelectorParseException UnknownFunction(string selectorPart, Type? scope = null)
 		{
 			var name = FunctionName(selectorPart);
 
@@ -79,14 +107,21 @@ namespace Steverzag.PropertySelectors
 				return new SelectorParseException(
 					$"No space is allowed between a function and its '(': write '{trimmed}('.", selectorPart, trimmed.Length, name[trimmed.Length..]);
 
-			var dot = name.IndexOf('.');
-			if (dot > 0 && SelectorRegistry.IsRegistered(name[..dot]))
-				return MemberAfterFunction(selectorPart, name[..dot], name[(dot + 1)..], dot);
-
 			var differentlyCased = SelectorRegistry.FindTokenIgnoringCase(name);
-			var hint = differentlyCased is null ? string.Empty : $" Function names are case-sensitive: '{differentlyCased}'.";
+			var hint = differentlyCased is not null ? $" Function names are case-sensitive: '{differentlyCased}'."
+				: IsPropertyOf(scope, name) ? $" '{name}' is a property: write it without '()'."
+				: string.Empty;
 
 			return new SelectorParseException($"Unknown function '{name}'.{hint}", selectorPart, 0, name);
+		}
+
+		private static bool IsPropertyOf(Type? scope, string name)
+		{
+			if (scope is null || MemberFilter.IsActive)
+				return false;
+
+			var type = Nullable.GetUnderlyingType(scope) ?? scope;
+			return type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance) is not null;
 		}
 
 		internal static void ValidatePropertyPath(string path)
@@ -128,7 +163,15 @@ namespace Steverzag.PropertySelectors
 					continue;
 
 				if (c == '(')
-					throw new SelectorParseException("'(' can't follow a property name: only a function ('$FN_…') takes arguments.", path, i, "(");
+				{
+					if (nameStart > start || start == 0)
+						throw new SelectorParseException("'(' can't follow a property name: an escaped name is never a function.", path, i, "(");
+
+					var function = path[start..];
+					throw new SelectorParseException(
+						$"A function can't follow '.'. Write it after a pipe: '{path[..(start - 1)]}{SelectorDefaults.PropertyDelimiter}{function}'.",
+						path, start, path[start..i]);
+				}
 
 				if (char.IsWhiteSpace(c))
 					throw new SelectorParseException("A property name can't contain whitespace.", path, i, c.ToString());

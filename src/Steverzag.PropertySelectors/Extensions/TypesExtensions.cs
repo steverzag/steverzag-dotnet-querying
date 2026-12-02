@@ -18,7 +18,9 @@ internal static class TypesExtensions
 			.Where(property => !MemberFilter.Hides(type, property, source))
 			.Select(property => property.Name)
 			.FirstOrDefault(name => name != propertyName && string.Equals(name, propertyName, StringComparison.OrdinalIgnoreCase));
-		var hint = differentlyCased is null ? string.Empty : $" Property names are case-sensitive: '{differentlyCased}'.";
+		var hint = differentlyCased is not null ? $" Property names are case-sensitive: '{differentlyCased}'."
+			: Registration.SelectorRegistry.IsRegistered(propertyName) ? $" To call the function, write '{propertyName}()'."
+			: string.Empty;
 
 		return new($"Property '{propertyName}' was not found on type '{TypeDisplay.Name(type)}'.{hint}", propertyPath, offset, propertyName, innerException);
 	}

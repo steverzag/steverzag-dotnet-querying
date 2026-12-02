@@ -18,12 +18,12 @@ public class FunctionSpaceTests
             var data = new TheoryData<string, string, int, string, bool>();
             foreach (var generic in new[] { true, false })
             {
-                data.Add("$FN_MATH_MAX (Age, 1)", "$FN_MATH_MAX", 12, " ", generic);
-                data.Add("$FN_MATH_MAX   (Age, 1)", "$FN_MATH_MAX", 12, "   ", generic);
-                data.Add("Price|$FN_MATH_ROUND (2)", "$FN_MATH_ROUND", 20, " ", generic);
-                data.Add("$FN_MATH_MAX(Age, $FN_MATH_MIN (Age, 1))", "$FN_MATH_MIN", 30, " ", generic);
-                data.Add("$FN_MATH_MAX (Age, 1) + 1", "$FN_MATH_MAX", 12, " ", generic);
-                data.Add("$FOO (1)", "$FOO", 4, " ", generic);
+                data.Add("Greatest (Age, 1)", "Greatest", 8, " ", generic);
+                data.Add("Greatest   (Age, 1)", "Greatest", 8, "   ", generic);
+                data.Add("Price|Round (2)", "Round", 11, " ", generic);
+                data.Add("Greatest(Age, Least (Age, 1))", "Least", 19, " ", generic);
+                data.Add("Greatest (Age, 1) + 1", "Greatest", 8, " ", generic);
+                data.Add("Nope (1)", "Nope", 4, " ", generic);
             }
             return data;
         }
@@ -42,14 +42,14 @@ public class FunctionSpaceTests
     }
 
     [Theory]
-    [InlineData("$FN_MATH_MAX(Age, 1)", true)]
-    [InlineData("$FN_MATH_MAX(Age, 1)", false)]
-    [InlineData("Price|$FN_MATH_ROUND ", true)]
-    [InlineData("Price|$FN_MATH_ROUND ", false)]
-    [InlineData("Price | $FN_MATH_ROUND(1) | $FN_MATH_SQRT", true)]
-    [InlineData("Price | $FN_MATH_ROUND(1) | $FN_MATH_SQRT", false)]
-    [InlineData("$FN_MATH_MAX(Age, 1) + 1", true)]
-    [InlineData("$FN_MATH_MAX(Age, 1) + 1", false)]
+    [InlineData("Greatest(Age, 1)", true)]
+    [InlineData("Greatest(Age, 1)", false)]
+    [InlineData("Price|Round() ", true)]
+    [InlineData("Price|Round() ", false)]
+    [InlineData("Price | Round(1) | Sqrt()", true)]
+    [InlineData("Price | Round(1) | Sqrt()", false)]
+    [InlineData("Greatest(Age, 1) + 1", true)]
+    [InlineData("Greatest(Age, 1) + 1", false)]
     public void WithoutASpaceBeforeTheArguments_ItParses(string text, bool generic)
     {
         Parse(text, generic);

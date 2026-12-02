@@ -41,65 +41,65 @@ public class PipedFormTests
 
     public static TheoryData<string, string> UnaryMath => new()
     {
-        { "Ratio|$FN_MATH_ACOS", "$FN_MATH_ACOS(Ratio)" },
-        { "Ratio|$FN_MATH_ASIN", "$FN_MATH_ASIN(Ratio)" },
-        { "Ratio|$FN_MATH_ATAN", "$FN_MATH_ATAN(Ratio)" },
-        { "Ratio|$FN_MATH_CEILING", "$FN_MATH_CEILING(Ratio)" },
-        { "Ratio|$FN_MATH_COS", "$FN_MATH_COS(Ratio)" },
-        { "Ratio|$FN_MATH_EXP", "$FN_MATH_EXP(Ratio)" },
-        { "Ratio|$FN_MATH_FLOOR", "$FN_MATH_FLOOR(Ratio)" },
-        { "Ratio|$FN_MATH_LOG10", "$FN_MATH_LOG10(Ratio)" },
-        { "Ratio|$FN_MATH_LOG", "$FN_MATH_LOG(Ratio)" },
-        { "Ratio|$FN_MATH_ROUND", "$FN_MATH_ROUND(Ratio)" },
-        { "Ratio|$FN_MATH_SIGN", "$FN_MATH_SIGN(Ratio)" },
-        { "Ratio|$FN_MATH_SIN", "$FN_MATH_SIN(Ratio)" },
-        { "Ratio|$FN_MATH_SQRT", "$FN_MATH_SQRT(Ratio)" },
-        { "Ratio|$FN_MATH_TAN", "$FN_MATH_TAN(Ratio)" },
-        { "Ratio|$FN_MATH_TRUNCATE", "$FN_MATH_TRUNCATE(Ratio)" },
+        { "Ratio|Acos()", "Acos(Ratio)" },
+        { "Ratio|Asin()", "Asin(Ratio)" },
+        { "Ratio|Atan()", "Atan(Ratio)" },
+        { "Ratio|Ceiling()", "Ceiling(Ratio)" },
+        { "Ratio|Cos()", "Cos(Ratio)" },
+        { "Ratio|Exp()", "Exp(Ratio)" },
+        { "Ratio|Floor()", "Floor(Ratio)" },
+        { "Ratio|Log10()", "Log10(Ratio)" },
+        { "Ratio|Log()", "Log(Ratio)" },
+        { "Ratio|Round()", "Round(Ratio)" },
+        { "Ratio|Sign()", "Sign(Ratio)" },
+        { "Ratio|Sin()", "Sin(Ratio)" },
+        { "Ratio|Sqrt()", "Sqrt(Ratio)" },
+        { "Ratio|Tan()", "Tan(Ratio)" },
+        { "Ratio|Truncate()", "Truncate(Ratio)" },
     };
 
     public static TheoryData<string, string> WithArguments => new()
     {
-        { "Price|$FN_MATH_ROUND(2)", "$FN_MATH_ROUND(Price, 2)" },
-        { "Price|$FN_MATH_ROUND(Digits)", "$FN_MATH_ROUND(Price, Digits)" },
-        { "Details.Price|$FN_MATH_ROUND(Digits)", "$FN_MATH_ROUND(Details.Price, Digits)" },
-        { "Ratio|$FN_MATH_POW(2)", "$FN_MATH_POW(Ratio, 2)" },
-        { "Ratio|$FN_MATH_ATAN2(1)", "$FN_MATH_ATAN2(Ratio, 1)" },
-        { "Quantity|$FN_MATH_MAX(10)", "$FN_MATH_MAX(Quantity, 10)" },
-        { "Quantity|$FN_MATH_MIN(Digits)", "$FN_MATH_MIN(Quantity, Digits)" },
-        { "Price|$FN_MATH_MAX(Ratio)", "$FN_MATH_MAX(Price, Ratio)" },
-        { "Price|$FN_MATH_CEILING", "$FN_MATH_CEILING(Price)" },
-        { "Price|$FN_MATH_FLOOR", "$FN_MATH_FLOOR(Price)" },
-        { "Price|$FN_MATH_TRUNCATE", "$FN_MATH_TRUNCATE(Price)" },
-        { "Price|$FN_MATH_ROUND", "$FN_MATH_ROUND(Price)" },
-        { "Quantity|$FN_MATH_ROUND", "$FN_MATH_ROUND(Quantity)" },
-        { "Name|$FN_STR_CONCAT(\"!\")", "$FN_STR_CONCAT(Name, \"!\")" },
-        { "Name|$FN_STR_CONCAT(\"-\", Nickname)", "$FN_STR_CONCAT(Name, \"-\", Nickname)" },
-        { "Name|$FN_STR_CONCAT(\"a\", \"b\", \"c\")", "$FN_STR_CONCAT(Name, \"a\", \"b\", \"c\")" },
-        { "Name|$FN_STR_COMPARE(\"b\")", "$FN_STR_COMPARE(Name, \"b\")" },
-        { "Nickname|$FN_STR_ISNULLOREMPTY", "$FN_STR_ISNULLOREMPTY(Nickname)" },
-        { "Name|$FN_STR_ISNULLORWHITESPACE", "$FN_STR_ISNULLORWHITESPACE(Name)" },
-        { "Created|$FN_DT_ADDYEARS(1)", "$FN_DT_ADDYEARS(Created, 1)" },
-        { "Created|$FN_DT_ADDMONTHS(1)", "$FN_DT_ADDMONTHS(Created, 1)" },
-        { "Created|$FN_DT_ADDDAYS(3)", "$FN_DT_ADDDAYS(Created, 3)" },
-        { "Created|$FN_DT_ADDHOURS(Quantity)", "$FN_DT_ADDHOURS(Created, Quantity)" },
-        { "Created|$FN_DT_ADDMINUTES(1)", "$FN_DT_ADDMINUTES(Created, 1)" },
-        { "Created|$FN_DT_ADDSECONDS(1)", "$FN_DT_ADDSECONDS(Created, 1)" },
-        { "Created|$FN_DT_ADDMILLISECONDS(1)", "$FN_DT_ADDMILLISECONDS(Created, 1)" },
-        { "Day|$FN_DT_ADDDAYS(Quantity)", "$FN_DT_ADDDAYS(Day, Quantity)" },
-        { "Stamp|$FN_DT_ADDHOURS(1)", "$FN_DT_ADDHOURS(Stamp, 1)" },
+        { "Price|Round(2)", "Round(Price, 2)" },
+        { "Price|Round(Digits)", "Round(Price, Digits)" },
+        { "Details.Price|Round(Digits)", "Round(Details.Price, Digits)" },
+        { "Ratio|Pow(2)", "Pow(Ratio, 2)" },
+        { "Ratio|Atan2(1)", "Atan2(Ratio, 1)" },
+        { "Quantity|Greatest(10)", "Greatest(Quantity, 10)" },
+        { "Quantity|Least(Digits)", "Least(Quantity, Digits)" },
+        { "Price|Greatest(Ratio)", "Greatest(Price, Ratio)" },
+        { "Price|Ceiling()", "Ceiling(Price)" },
+        { "Price|Floor()", "Floor(Price)" },
+        { "Price|Truncate()", "Truncate(Price)" },
+        { "Price|Round()", "Round(Price)" },
+        { "Quantity|Round()", "Round(Quantity)" },
+        { "Name|Concat(\"!\")", "Concat(Name, \"!\")" },
+        { "Name|Concat(\"-\", Nickname)", "Concat(Name, \"-\", Nickname)" },
+        { "Name|Concat(\"a\", \"b\", \"c\")", "Concat(Name, \"a\", \"b\", \"c\")" },
+        { "Name|Compare(\"b\")", "Compare(Name, \"b\")" },
+        { "Nickname|IsNullOrEmpty()", "IsNullOrEmpty(Nickname)" },
+        { "Name|IsNullOrWhiteSpace()", "IsNullOrWhiteSpace(Name)" },
+        { "Created|AddYears(1)", "AddYears(Created, 1)" },
+        { "Created|AddMonths(1)", "AddMonths(Created, 1)" },
+        { "Created|AddDays(3)", "AddDays(Created, 3)" },
+        { "Created|AddHours(Quantity)", "AddHours(Created, Quantity)" },
+        { "Created|AddMinutes(1)", "AddMinutes(Created, 1)" },
+        { "Created|AddSeconds(1)", "AddSeconds(Created, 1)" },
+        { "Created|AddMilliseconds(1)", "AddMilliseconds(Created, 1)" },
+        { "Day|AddDays(Quantity)", "AddDays(Day, Quantity)" },
+        { "Stamp|AddHours(1)", "AddHours(Stamp, 1)" },
     };
 
     public static TheoryData<string, string> InContext => new()
     {
-        { "Name|$FN_STR_TRIM|$FN_STR_CONCAT(\"!\")", "$FN_STR_CONCAT(Name|$FN_STR_TRIM, \"!\")" },
-        { "Numbers|$FN_AGGR_SUM|$FN_MATH_SQRT", "$FN_MATH_SQRT(Numbers|$FN_AGGR_SUM)" },
-        { "Nickname|$FN_COALESCE(Name)|$FN_STR_CONCAT(\"!\")", "$FN_STR_CONCAT(Nickname|$FN_COALESCE(Name), \"!\")" },
-        { "Price|$FN_MATH_ROUND(2) * 3", "$FN_MATH_ROUND(Price, 2) * 3" },
-        { "Quantity|$FN_MATH_MAX(10) - Digits", "$FN_MATH_MAX(Quantity, 10) - Digits" },
-        { "Created|$FN_DT_ADDDAYS(1)|$FN_DT_ADDHOURS(2)", "$FN_DT_ADDHOURS($FN_DT_ADDDAYS(Created, 1), 2)" },
-        { "Ratio|$FN_MATH_POW(2)|$FN_MATH_SQRT", "$FN_MATH_SQRT($FN_MATH_POW(Ratio, 2))" },
-        { "Nickname|$FN_COALESCE(Name|$FN_STR_CONCAT(\"?\"))", "Nickname|$FN_COALESCE($FN_STR_CONCAT(Name, \"?\"))" },
+        { "Name|Trim()|Concat(\"!\")", "Concat(Name|Trim(), \"!\")" },
+        { "Numbers|Sum()|Sqrt()", "Sqrt(Numbers|Sum())" },
+        { "Nickname|Coalesce(Name)|Concat(\"!\")", "Concat(Nickname|Coalesce(Name), \"!\")" },
+        { "Price|Round(2) * 3", "Round(Price, 2) * 3" },
+        { "Quantity|Greatest(10) - Digits", "Greatest(Quantity, 10) - Digits" },
+        { "Created|AddDays(1)|AddHours(2)", "AddHours(AddDays(Created, 1), 2)" },
+        { "Ratio|Pow(2)|Sqrt()", "Sqrt(Pow(Ratio, 2))" },
+        { "Nickname|Coalesce(Name|Concat(\"?\"))", "Nickname|Coalesce(Concat(Name, \"?\"))" },
     };
 
     [Theory]
@@ -134,10 +134,10 @@ public class PipedFormTests
     }
 
     [Theory]
-    [InlineData("Price|$FN_MATH_ROUND(2)", 12.35)]
-    [InlineData("Details.Price|$FN_MATH_ROUND(Digits)", 9.9)]
-    [InlineData("Price|$FN_MATH_ROUND(2) * 3", 37.05)]
-    [InlineData("Quantity|$FN_MATH_MIN(Digits)", 1)]
+    [InlineData("Price|Round(2)", 12.35)]
+    [InlineData("Details.Price|Round(Digits)", 9.9)]
+    [InlineData("Price|Round(2) * 3", 37.05)]
+    [InlineData("Quantity|Least(Digits)", 1)]
     public void PipedForm_GivesTheExpectedValue(string text, double expected)
     {
         foreach (var selector in BothForms(text))
@@ -146,16 +146,16 @@ public class PipedFormTests
 
     public static TheoryData<string, object> ExactlyTyped => new()
     {
-        { "Price|$FN_MATH_ROUND(2)", 12.35m },
-        { "Price|$FN_MATH_ROUND", 12m },
-        { "Price|$FN_MATH_CEILING", 13m },
-        { "Price|$FN_MATH_FLOOR", 12m },
-        { "Price|$FN_MATH_TRUNCATE", 12m },
-        { "Price|$FN_MATH_MAX(1)", 12.3456m },
-        { "Quantity|$FN_MATH_MAX(10)", 10 },
-        { "Quantity|$FN_MATH_MIN(Digits)", 1 },
-        { "Ratio|$FN_MATH_ROUND", 0d },
-        { "Quantity|$FN_MATH_ROUND", 7d },
+        { "Price|Round(2)", 12.35m },
+        { "Price|Round()", 12m },
+        { "Price|Ceiling()", 13m },
+        { "Price|Floor()", 12m },
+        { "Price|Truncate()", 12m },
+        { "Price|Greatest(1)", 12.3456m },
+        { "Quantity|Greatest(10)", 10 },
+        { "Quantity|Least(Digits)", 1 },
+        { "Ratio|Round()", 0d },
+        { "Quantity|Round()", 7d },
     };
 
     [Theory]
@@ -175,19 +175,19 @@ public class PipedFormTests
     {
         var item = new Product { Price = 0.5015m };
 
-        foreach (var selector in BothForms("Price|$FN_MATH_ROUND(3)"))
+        foreach (var selector in BothForms("Price|Round(3)"))
         {
             var value = Expression.Lambda<Func<Product, decimal>>(Body(selector), Root).Compile()(item);
 
             Assert.Equal(0.502m, value);
         }
 
-        Assert.Equal(typeof(decimal), ((PropertySelector<Product>)"Price|$FN_MATH_ROUND(3)").Type);
+        Assert.Equal(typeof(decimal), ((PropertySelector<Product>)"Price|Round(3)").Type);
     }
 
     [Theory]
-    [InlineData("Price|$FN_MATH_MAX(1)")]
-    [InlineData("Price|$FN_MATH_MIN(1)")]
+    [InlineData("Price|Greatest(1)")]
+    [InlineData("Price|Least(1)")]
     public void DecimalMaxAndMin_AreDecimal(string text)
     {
         Assert.Equal(typeof(decimal), ((PropertySelector<Product>)text).Type);
@@ -196,18 +196,18 @@ public class PipedFormTests
     [Fact]
     public void PipedDateFunction_KeepsTheSubjectType()
     {
-        foreach (var selector in BothForms("Day|$FN_DT_ADDDAYS(3)"))
+        foreach (var selector in BothForms("Day|AddDays(3)"))
             Assert.Equal(new DateOnly(2024, 3, 18), Evaluate(Body(selector)));
 
-        foreach (var selector in BothForms("Stamp|$FN_DT_ADDHOURS(1)"))
+        foreach (var selector in BothForms("Stamp|AddHours(1)"))
             Assert.Equal(new DateTimeOffset(2024, 3, 15, 11, 0, 0, TimeSpan.FromHours(2)), Evaluate(Body(selector)));
     }
 
     [Theory]
-    [InlineData("Quantity|$FN_MATH_MAX(Quantity, 10)")]
-    [InlineData("Ratio|$FN_MATH_SQRT(Ratio)")]
-    [InlineData("Created|$FN_DT_ADDDAYS(Created, 3)")]
-    [InlineData("Name|$FN_STR_ISNULLOREMPTY(Name)")]
+    [InlineData("Quantity|Greatest(Quantity, 10)")]
+    [InlineData("Ratio|Sqrt(Ratio)")]
+    [InlineData("Created|AddDays(Created, 3)")]
+    [InlineData("Name|IsNullOrEmpty(Name)")]
     public void PipedForm_WithTheSubjectRepeatedAsAnArgument_IsRejected(string text)
     {
         Assert.Throws<SelectorParseException>(() => (PropertySelector)text);
@@ -215,10 +215,10 @@ public class PipedFormTests
     }
 
     [Theory]
-    [InlineData("Price|$FN_MATH_ROUND")]
-    [InlineData("Price|$FN_MATH_ROUND(2)")]
-    [InlineData("Name|$FN_STR_CONCAT(\"-\", Nickname)")]
-    [InlineData("Created|$FN_DT_ADDDAYS(3)|$FN_DT_ADDHOURS(Quantity)")]
+    [InlineData("Price|Round()")]
+    [InlineData("Price|Round(2)")]
+    [InlineData("Name|Concat(\"-\", Nickname)")]
+    [InlineData("Created|AddDays(3)|AddHours(Quantity)")]
     public void ToString_KeepsThePipedForm(string text)
     {
         foreach (var selector in BothForms(text))

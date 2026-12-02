@@ -8,12 +8,6 @@ namespace Steverzag.PropertySelectors.StringSelectors
 {
 	internal static class Implementations
 	{
-		public static Expression CreateStringLengthAccess(this Expression? target)
-		{
-			var instanceExpr = target.CreateStringInstanceExpression(nameof(string.Length));
-			return Expression.Property(instanceExpr, nameof(string.Length));
-		}
-
 		public static Expression CreateStringInstanceFunction(this Expression? target, MethodInfo methodInfo, params PropertySelector[] parameters)
 		{
 			var instanceExpr = target.CreateStringInstanceExpression(methodInfo.Name);

@@ -6,7 +6,7 @@ namespace Steverzag.PropertySelectors.Tests.Registration;
 
 public record TestUnsignedSelector<T> : FunctionPropertySelector<T>
 {
-    public const string Token = "$FN_TESTSIG_UNSIGNED";
+    public const string Token = "TestSigUnsigned";
     public TestUnsignedSelector() : base(Token) { }
     public TestUnsignedSelector(List<PropertySelector> parameters) : base(Token, parameters) { }
 }
@@ -76,8 +76,8 @@ public class FunctionSignaturesTests
     [Fact]
     public void AResolvedSelector_UsesASignatureFromItsTable()
     {
-        var generic = (FunctionPropertySelector<Item>)(PropertySelector<Item>)"$FN_MATH_ROUND(Price, 2)";
-        var nonGeneric = (FunctionPropertySelector)(PropertySelector)"$FN_MATH_ROUND(Price, 2)";
+        var generic = (FunctionPropertySelector<Item>)(PropertySelector<Item>)"Round(Price, 2)";
+        var nonGeneric = (FunctionPropertySelector)(PropertySelector)"Round(Price, 2)";
 
         Assert.Same(MathRoundSelector.Signatures[1], generic.Signature);
         Assert.Same(MathRoundSelector.Signatures[1], nonGeneric.Signature);

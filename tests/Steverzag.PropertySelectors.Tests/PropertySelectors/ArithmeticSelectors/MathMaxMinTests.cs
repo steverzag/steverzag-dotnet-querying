@@ -35,18 +35,18 @@ public class MathMaxMinTests
     // ── Result type: the operands' common type, nullable only when both are ─
 
     [Theory]
-    [InlineData("$FN_MATH_MAX(Small, Large)", typeof(int))]
-    [InlineData("$FN_MATH_MAX(Small, Views)", typeof(long))]
-    [InlineData("$FN_MATH_MAX(Price, Small)", typeof(decimal))]
-    [InlineData("$FN_MATH_MAX(Price, Ratio)", typeof(decimal))]
-    [InlineData("$FN_MATH_MAX(Ratio, 1)", typeof(double))]
-    [InlineData("$FN_MATH_MAX(MaybeSmall, Large)", typeof(int))]
-    [InlineData("$FN_MATH_MAX(Large, MaybeSmall)", typeof(int))]
-    [InlineData("$FN_MATH_MAX(MaybeSmall, MaybeLarge)", typeof(int?))]
-    [InlineData("$FN_MATH_MAX(MaybePrice, Price)", typeof(decimal))]
-    [InlineData("$FN_MATH_MIN(MaybeSmall, MaybeLarge)", typeof(int?))]
-    [InlineData("$FN_MATH_MIN(Price, Ratio)", typeof(decimal))]
-    [InlineData("Price|$FN_MATH_MAX(Cost)", typeof(decimal))]
+    [InlineData("Greatest(Small, Large)", typeof(int))]
+    [InlineData("Greatest(Small, Views)", typeof(long))]
+    [InlineData("Greatest(Price, Small)", typeof(decimal))]
+    [InlineData("Greatest(Price, Ratio)", typeof(decimal))]
+    [InlineData("Greatest(Ratio, 1)", typeof(double))]
+    [InlineData("Greatest(MaybeSmall, Large)", typeof(int))]
+    [InlineData("Greatest(Large, MaybeSmall)", typeof(int))]
+    [InlineData("Greatest(MaybeSmall, MaybeLarge)", typeof(int?))]
+    [InlineData("Greatest(MaybePrice, Price)", typeof(decimal))]
+    [InlineData("Least(MaybeSmall, MaybeLarge)", typeof(int?))]
+    [InlineData("Least(Price, Ratio)", typeof(decimal))]
+    [InlineData("Price|Greatest(Cost)", typeof(decimal))]
     public void DeclaresTheTypeItBuilds(string text, Type expected)
     {
         PropertySelector<Item> selector = text;
@@ -59,12 +59,12 @@ public class MathMaxMinTests
     // ── Values ──────────────────────────────────────────────────────────────
 
     [Theory]
-    [InlineData("$FN_MATH_MAX(Small, Large)", 5)]
-    [InlineData("$FN_MATH_MAX(Large, Small)", 5)]
-    [InlineData("$FN_MATH_MIN(Small, Large)", 3)]
-    [InlineData("$FN_MATH_MIN(Large, Small)", 3)]
-    [InlineData("Small|$FN_MATH_MAX(Large)", 5)]
-    [InlineData("Large|$FN_MATH_MIN(Small)", 3)]
+    [InlineData("Greatest(Small, Large)", 5)]
+    [InlineData("Greatest(Large, Small)", 5)]
+    [InlineData("Least(Small, Large)", 3)]
+    [InlineData("Least(Large, Small)", 3)]
+    [InlineData("Small|Greatest(Large)", 5)]
+    [InlineData("Large|Least(Small)", 3)]
     public void PicksTheLargerOrSmaller(string text, int expected)
     {
         foreach (var selector in BothForms(text))
@@ -74,10 +74,10 @@ public class MathMaxMinTests
     [Fact]
     public void DecimalsAreExact()
     {
-        foreach (var selector in BothForms("Price|$FN_MATH_MAX(Cost)"))
+        foreach (var selector in BothForms("Price|Greatest(Cost)"))
             Assert.Equal(0.5015m, Evaluate(selector, new Item()));
 
-        foreach (var selector in BothForms("Price|$FN_MATH_MIN(Cost)"))
+        foreach (var selector in BothForms("Price|Least(Cost)"))
             Assert.Equal(0.5014m, Evaluate(selector, new Item()));
     }
 
@@ -93,10 +93,10 @@ public class MathMaxMinTests
     {
         var item = new Item { MaybeSmall = a, MaybeLarge = b };
 
-        foreach (var selector in BothForms("$FN_MATH_MAX(MaybeSmall, MaybeLarge)"))
+        foreach (var selector in BothForms("Greatest(MaybeSmall, MaybeLarge)"))
             Assert.Equal(max, Evaluate(selector, item));
 
-        foreach (var selector in BothForms("$FN_MATH_MIN(MaybeSmall, MaybeLarge)"))
+        foreach (var selector in BothForms("Least(MaybeSmall, MaybeLarge)"))
             Assert.Equal(min, Evaluate(selector, item));
     }
 
@@ -108,17 +108,17 @@ public class MathMaxMinTests
     {
         var item = new Item { MaybeSmall = a };
 
-        foreach (var selector in BothForms("MaybeSmall|$FN_MATH_MAX(Large)"))
+        foreach (var selector in BothForms("MaybeSmall|Greatest(Large)"))
             Assert.Equal(max, Evaluate(selector, item));
 
-        foreach (var selector in BothForms("$FN_MATH_MIN(Small, MaybeSmall)"))
+        foreach (var selector in BothForms("Least(Small, MaybeSmall)"))
             Assert.Equal(min, Evaluate(selector, item));
     }
 
     [Fact]
     public void DoesNotCallMath()
     {
-        var body = Body((PropertySelector<Item>)"$FN_MATH_MAX(Small, Large)", out _);
+        var body = Body((PropertySelector<Item>)"Greatest(Small, Large)", out _);
 
         Assert.IsAssignableFrom<ConditionalExpression>(body);
     }

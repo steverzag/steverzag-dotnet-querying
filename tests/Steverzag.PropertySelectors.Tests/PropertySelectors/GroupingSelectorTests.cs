@@ -49,12 +49,12 @@ public class GroupingSelectorTests
         { "Key", Key },
         { "Key.Name", "Tools" },
         { "Key|Name", "Tools" },
-        { "Key.Name|$FN_STR_LENGTH", 5 },
-        { "Key.Name|$FN_STR_TOUPPER", "TOOLS" },
-        { "Quantity|$FN_AGGR_SUM", 7 },
-        { "Quantity|$FN_AGGR_MAX", 4 },
-        { "Tags|$FN_AGGR_COUNT", 3 },
-        { "$FN_AGGR_COUNT", 2 },
+        { "Key.Name|Length", 5 },
+        { "Key.Name|ToUpper()", "TOOLS" },
+        { "Quantity|Sum()", 7 },
+        { "Quantity|Max()", 4 },
+        { "Tags|Count()", 3 },
+        { "Count()", 2 },
     };
 
     [Theory]
@@ -107,7 +107,7 @@ public class GroupingSelectorTests
     [Fact]
     public void GenericForm_RejectsAnElementMemberThatDoesNotExist()
     {
-        var e = Assert.Throws<SelectorParseException>(() => { PropertySelector<IGrouping<GroupKey, Product>> selector = "Missing|$FN_AGGR_SUM"; });
+        var e = Assert.Throws<SelectorParseException>(() => { PropertySelector<IGrouping<GroupKey, Product>> selector = "Missing|Sum()"; });
 
         Assert.Equal("Property 'Missing' was not found on type 'Product'.", e.Detail);
     }
@@ -118,7 +118,7 @@ public class GroupingSelectorTests
     {
         { "Names|Length", 2 },
         { "Products|Count", 2 },
-        { "Products|Quantity|$FN_AGGR_SUM", 3 },
+        { "Products|Quantity|Sum()", 3 },
     };
 
     [Theory]

@@ -23,23 +23,23 @@ public class BuildTimeTypeErrorTests
 
     public static TheoryData<string> Mismatches =>
     [
-        "true|$FN_STR_LENGTH",
-        "Age|$FN_STR_TRIM",
-        "Created|$FN_STR_TOUPPER",
-        "$FN_AGGR_COUNT",
-        "Age|$FN_AGGR_SUM",
-        "Tags|$FN_AGGR_SUM",
-        "Tags|$FN_AGGR_AVG",
-        "Age|$FN_ELM_FIRST",
-        "Name|$FN_MATH_SQRT",
-        "Lines|$FN_MATH_ROUND",
-        "$FN_MATH_MAX(Name, 1)",
-        "Age|$FN_MATH_POW(Name)",
-        "Name|$FN_DT_ADDDAYS(1)",
-        "Created|$FN_DT_ADDDAYS(Name)",
-        "Name|$FN_STR_CONCAT(Age)",
-        "Age|$FN_COALESCE(Name)",
-        "Lines|$FN_ORDER_ASC(Id)|$FN_STR_LENGTH",
+        "true|Trim()",
+        "Age|Trim()",
+        "Created|ToUpper()",
+        "Count()",
+        "Age|Sum()",
+        "Tags|Sum()",
+        "Tags|Average()",
+        "Age|First()",
+        "Name|Sqrt()",
+        "Lines|Round()",
+        "Greatest(Name, 1)",
+        "Age|Pow(Name)",
+        "Name|AddDays(1)",
+        "Created|AddDays(Name)",
+        "Name|Concat(Age)",
+        "Age|Coalesce(Name)",
+        "Lines|OrderBy(Id)|Trim()",
     ];
 
     [Theory]
@@ -55,10 +55,10 @@ public class BuildTimeTypeErrorTests
     }
 
     [Theory]
-    [InlineData("true|$FN_STR_LENGTH", "$FN_STR_LENGTH", 0, "$FN_STR_LENGTH")]
-    [InlineData("Name|$FN_MATH_SQRT", "Name|$FN_MATH_SQRT", 5, "$FN_MATH_SQRT")]
-    [InlineData("$FN_MATH_MAX(Name, 1)", "$FN_MATH_MAX(Name, 1)", 0, "$FN_MATH_MAX(Name, 1)")]
-    [InlineData("Created|$FN_DT_ADDDAYS(Name)", "Created|$FN_DT_ADDDAYS(Name)", 8, "$FN_DT_ADDDAYS(Name)")]
+    [InlineData("true|Trim()", "Trim()", 0, "Trim()")]
+    [InlineData("Name|Sqrt()", "Name|Sqrt()", 5, "Sqrt()")]
+    [InlineData("Greatest(Name, 1)", "Greatest(Name, 1)", 0, "Greatest(Name, 1)")]
+    [InlineData("Created|AddDays(Name)", "Created|AddDays(Name)", 8, "AddDays(Name)")]
     public void WhenBuilt_TheErrorPointsAtTheFunction_InItsOwnText(string text, string selector, int position, string token)
     {
         PropertySelector nonGeneric = text;
@@ -70,12 +70,12 @@ public class BuildTimeTypeErrorTests
     }
 
     [Theory]
-    [InlineData("Lines|$FN_AGGR_COUNT")]
-    [InlineData("Name|$FN_STR_LENGTH")]
-    [InlineData("Age|$FN_MATH_SQRT")]
-    [InlineData("Created|$FN_DT_ADDDAYS(Age)")]
-    [InlineData("$FN_DT_DATEONLY(\"2024-01-31\")")]
-    [InlineData("$FN_DT_NOW|Year")]
+    [InlineData("Lines|Count()")]
+    [InlineData("Name|Length")]
+    [InlineData("Age|Sqrt()")]
+    [InlineData("Created|AddDays(Age)")]
+    [InlineData("DateOnly(\"2024-01-31\")")]
+    [InlineData("Now()|Year")]
     public void AWellTypedNonGenericSelector_StillBuilds(string text)
     {
         PropertySelector nonGeneric = text;

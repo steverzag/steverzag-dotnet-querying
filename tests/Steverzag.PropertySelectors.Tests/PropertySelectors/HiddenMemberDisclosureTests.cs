@@ -36,8 +36,8 @@ public class HiddenMemberDisclosureTests
     [InlineData("PasswordHash", 0)]
     [InlineData("Friends.PasswordHash", 8)]
     [InlineData("Friends|PasswordHash", 8)]
-    [InlineData("$FN_MATH_MAX(Id, PasswordHash|$FN_STR_LENGTH)", 17)]
-    [InlineData("Id + PasswordHash|$FN_STR_LENGTH", 5)]
+    [InlineData("Greatest(Id, PasswordHash|Length)", 13)]
+    [InlineData("Id + PasswordHash|Length", 5)]
     public void AHiddenMember_IsReportedLikeAMissingOne(string selector, int position)
     {
         var hidden = Fails<Account>(NoHash, selector);
@@ -62,7 +62,7 @@ public class HiddenMemberDisclosureTests
     [InlineData("PASSWORDHASH")]
     [InlineData("Friends.passwordhash")]
     [InlineData("Friends|passwordHash")]
-    [InlineData("$FN_MATH_MAX(Id, passwordHash|$FN_STR_LENGTH)")]
+    [InlineData("Greatest(Id, passwordHash|Length)")]
     public void AWronglyCasedHiddenMember_GetsNoHint(string selector)
     {
         var ex = Fails<Account>(NoHash, selector);

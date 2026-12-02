@@ -169,7 +169,7 @@ public class OrderByDescendingSelectorTests
     [Fact]
     public void OrderDescending_WithoutParameters_OrdersElementsByThemselves()
     {
-        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.OrderDescending}";
+        PropertySelector<TestOrder> selector = $"Numbers{Delimiter}{SelectorDefaults.OrderDescending}()";
 
         var result = Evaluate<IEnumerable<int>>(selector, SampleOrder());
 
@@ -190,7 +190,7 @@ public class OrderByDescendingSelectorTests
     public void OrderDescending_ChainedWithFirstElement_ReturnsLargestElement()
     {
         PropertySelector<TestOrder> selector =
-            $"Lines{Delimiter}{SelectorDefaults.OrderDescending}(Amount){Delimiter}{SelectorDefaults.ElementFirst}";
+            $"Lines{Delimiter}{SelectorDefaults.OrderDescending}(Amount){Delimiter}{SelectorDefaults.ElementFirst}()";
 
         var result = Evaluate<TestLine>(selector, SampleOrder());
 
@@ -213,7 +213,7 @@ public class OrderByDescendingSelectorTests
         Assert.Throws<SelectorParseException>(() =>
         {
             PropertySelector<TestOrder> selector =
-                $"Lines{Delimiter}{SelectorDefaults.ElementFirst}{Delimiter}{SelectorDefaults.OrderDescending}(Amount)";
+                $"Lines{Delimiter}{SelectorDefaults.ElementFirst}(){Delimiter}{SelectorDefaults.OrderDescending}(Amount)";
         });
     }
 }

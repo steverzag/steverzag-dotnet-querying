@@ -1,5 +1,9 @@
 namespace Steverzag.PropertySelectors.Tests;
 
+/// <summary>
+/// Grammar 0.4 (decision 077): '$' is reserved outside quoted strings, text in the old '$FN_' form gets a migration
+/// hint, and a function is a name followed by '('.
+/// </summary>
 public class ReservedDollarTests
 {
     public class Line
@@ -11,11 +15,86 @@ public class ReservedDollarTests
     {
         public int Age { get; set; } = 30;
         public string Name { get; set; } = "Ann";
+        public decimal Price { get; set; } = 2.5m;
         public List<Line> Lines { get; set; } = [new() { Id = 4 }];
     }
 
     private static PropertySelector Parse(string text, bool generic)
         => generic ? (PropertySelector<Item>)text : (PropertySelector)text;
+
+    private const string Reserved = "'$' is reserved; write it inside a quoted string to use it as text.";
+
+    public static TheoryData<string, int, bool> ADollar
+    {
+        get
+        {
+            var data = new TheoryData<string, int, bool>();
+            foreach (var generic in new[] { true, false })
+            {
+                data.Add("$", 0, generic);
+                data.Add("$FOO", 0, generic);
+                data.Add("$ARITH_OPERATION", 0, generic);
+                data.Add("Age|$FOO", 4, generic);
+                data.Add("Lines|First()|$FOO", 14, generic);
+                data.Add("$FOO|Age", 0, generic);
+                data.Add("Age + $FOO", 6, generic);
+                data.Add("(Age + 1)|$FOO", 10, generic);
+                data.Add("Greatest(Age, $FOO)", 14, generic);
+            }
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(ADollar))]
+    public void ADollarOutsideQuotes_IsReserved(string text, int position, bool generic)
+    {
+        var exception = Assert.Throws<SelectorParseException>(() => Parse(text, generic));
+
+        Assert.Equal(Reserved, exception.Detail);
+        Assert.Equal("$", exception.Token);
+        Assert.Equal(position, exception.Position);
+        Assert.Equal(text, exception.Selector);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ADollarInsideQuotes_IsText(bool generic)
+    {
+        var selector = Parse("\"$5\"|Concat(Name)", generic);
+
+        Assert.Equal("\"$5\"|Concat(Name)", selector.ToString());
+    }
+
+    public static TheoryData<string, string, string, int, bool> OldSyntax
+    {
+        get
+        {
+            var data = new TheoryData<string, string, string, int, bool>();
+            foreach (var generic in new[] { true, false })
+            {
+                data.Add("$FN_ELM_FIRST", "$FN_ELM_FIRST", "'First()'", 0, generic);
+                data.Add("Lines|$FN_AGGR_COUNT", "$FN_AGGR_COUNT", "'Count()'", 6, generic);
+                data.Add("Price|$FN_MATH_MAX(1)", "$FN_MATH_MAX", "'Greatest()'", 6, generic);
+                data.Add("Greatest(Age, $FN_MATH_MIN(Age, 1))", "$FN_MATH_MIN", "'Least()'", 14, generic);
+                data.Add("Age + Name|$FN_STR_LENGTH", "$FN_STR_LENGTH", "the 'Length' property", 11, generic);
+                data.Add("$FN_ACME_PERCENT(Age)", "$FN_ACME_PERCENT", "the function by its name, such as 'First()'", 0, generic);
+            }
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(OldSyntax))]
+    public void TheOldSyntax_SaysWhatToWriteInstead(string text, string token, string replacement, int position, bool generic)
+    {
+        var exception = Assert.Throws<SelectorParseException>(() => Parse(text, generic));
+
+        Assert.Equal($"'{token}' is the old syntax. Write {replacement}.", exception.Detail);
+        Assert.Equal(token, exception.Token);
+        Assert.Equal(position, exception.Position);
+    }
 
     public static TheoryData<string, string, int, bool> Unknown
     {
@@ -24,18 +103,13 @@ public class ReservedDollarTests
             var data = new TheoryData<string, string, int, bool>();
             foreach (var generic in new[] { true, false })
             {
-                data.Add("$", "$", 0, generic);
-                data.Add("$FOO", "$FOO", 0, generic);
-                data.Add("$FOO(Age)", "$FOO", 0, generic);
-                data.Add("$ARITH_OPERATION", "$ARITH_OPERATION", 0, generic);
-                data.Add("$VAL_INT", "$VAL_INT", 0, generic);
-                data.Add("$FN_NOPE", "$FN_NOPE", 0, generic);
-                data.Add("Age|$FOO", "$FOO", 4, generic);
-                data.Add("Lines|$FN_ELM_FIRST|$FOO", "$FOO", 20, generic);
-                data.Add("$FOO|Age", "$FOO", 0, generic);
-                data.Add("Age + $FOO", "$FOO", 6, generic);
-                data.Add("(Age + 1)|$FOO", "$FOO", 10, generic);
-                data.Add("$FN_MATH_MAX(Age, $FOO)", "$FOO", 18, generic);
+                data.Add("Nope()", "Nope", 0, generic);
+                data.Add("Nope(Age)", "Nope", 0, generic);
+                data.Add("Age|Nope()", "Nope", 4, generic);
+                data.Add("Lines|First()|Nope()", "Nope", 14, generic);
+                data.Add("Age + Nope()", "Nope", 6, generic);
+                data.Add("(Age + 1)|Nope()", "Nope", 10, generic);
+                data.Add("Greatest(Age, Nope())", "Nope", 14, generic);
             }
             return data;
         }
@@ -43,12 +117,12 @@ public class ReservedDollarTests
 
     [Theory]
     [MemberData(nameof(Unknown))]
-    public void AnUnregisteredDollarToken_IsAnUnknownFunction(string text, string token, int position, bool generic)
+    public void AnUnregisteredName_IsAnUnknownFunction(string text, string name, int position, bool generic)
     {
         var exception = Assert.Throws<SelectorParseException>(() => Parse(text, generic));
 
-        Assert.Equal($"Unknown function '{token}'.", exception.Detail);
-        Assert.Equal(token, exception.Token);
+        Assert.Equal($"Unknown function '{name}'.", exception.Detail);
+        Assert.Equal(name, exception.Token);
         Assert.Equal(position, exception.Position);
         Assert.Equal(text, exception.Selector);
     }
@@ -60,10 +134,10 @@ public class ReservedDollarTests
             var data = new TheoryData<string, string, string, int, bool>();
             foreach (var generic in new[] { true, false })
             {
-                data.Add("Name|$fn_str_trim", "$fn_str_trim", "$FN_STR_TRIM", 5, generic);
-                data.Add("$fn_math_max(Age, 1)", "$fn_math_max", "$FN_MATH_MAX", 0, generic);
-                data.Add("Lines|$Fn_Aggr_Count", "$Fn_Aggr_Count", "$FN_AGGR_COUNT", 6, generic);
-                data.Add("Age + Name|$FN_STR_length", "$FN_STR_length", "$FN_STR_LENGTH", 11, generic);
+                data.Add("Name|trim()", "trim", "Trim", 5, generic);
+                data.Add("greatest(Age, 1)", "greatest", "Greatest", 0, generic);
+                data.Add("Lines|COUNT()", "COUNT", "Count", 6, generic);
+                data.Add("Age + Name|toUpper()", "toUpper", "ToUpper", 11, generic);
             }
             return data;
         }
@@ -71,22 +145,12 @@ public class ReservedDollarTests
 
     [Theory]
     [MemberData(nameof(WronglyCased))]
-    public void AWronglyCasedToken_IsUnknown_AndNamesTheRegisteredOne(string text, string token, string registered, int position, bool generic)
+    public void AWronglyCasedName_IsUnknown_AndNamesTheRegisteredOne(string text, string name, string registered, int position, bool generic)
     {
         var exception = Assert.Throws<SelectorParseException>(() => Parse(text, generic));
 
-        Assert.Equal($"Unknown function '{token}'. Function names are case-sensitive: '{registered}'.", exception.Detail);
-        Assert.Equal(token, exception.Token);
+        Assert.Equal($"Unknown function '{name}'. Function names are case-sensitive: '{registered}'.", exception.Detail);
+        Assert.Equal(name, exception.Token);
         Assert.Equal(position, exception.Position);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void AMemberAfterAnUnknownToken_IsStillAnUnknownFunction(bool generic)
-    {
-        var exception = Assert.Throws<SelectorParseException>(() => Parse("$FOO.Age", generic));
-
-        Assert.Equal("Unknown function '$FOO.Age'.", exception.Detail);
     }
 }

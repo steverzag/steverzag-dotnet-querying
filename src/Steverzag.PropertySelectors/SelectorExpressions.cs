@@ -99,7 +99,7 @@ namespace Steverzag.PropertySelectors
 		/// <example>
 		/// <code>
 		/// var order = Expression.Parameter(typeof(Order), "o");
-		/// var body = SelectorExpressions.CreateMemberAccess(order, (PropertySelector&lt;Order&gt;)"Lines.Amount|$FN_AGGR_SUM");
+		/// var body = SelectorExpressions.CreateMemberAccess(order, (PropertySelector&lt;Order&gt;)"Lines.Amount|Sum()");
 		/// var total = Expression.Lambda&lt;Func&lt;Order, decimal&gt;&gt;(body, order); // o => o.Lines.Select(y => y.Amount).Sum()
 		/// </code>
 		/// </example>

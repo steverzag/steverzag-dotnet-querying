@@ -141,7 +141,7 @@ public class DateSelectorTests
         var generic = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)text);
         var nonGeneric = Assert.Throws<SelectorParseException>(() => Evaluate<TimeOnly>((PropertySelector)text, new TestItem()));
 
-        Assert.Equal("$FN_DT_ADDSECONDS: argument 1 ('StartTime') must be a DateTime or DateTimeOffset, not a TimeOnly: '$FN_DT_ADDSECONDS(StartTime, 30)'.", generic.Detail);
+        Assert.Equal("AddSeconds: argument 1 ('StartTime') must be a DateTime or DateTimeOffset, not a TimeOnly: 'AddSeconds(StartTime, 30)'.", generic.Detail);
         Assert.Equal(generic.Detail, nonGeneric.Detail);
     }
 
@@ -150,7 +150,7 @@ public class DateSelectorTests
     [Fact]
     public void DateNow_WithoutParameters_ReturnsCurrentDateTime()
     {
-        PropertySelector<TestItem> selector = SelectorDefaults.DateNow;
+        PropertySelector<TestItem> selector = SelectorDefaults.DateNow + "()";
 
         var before = DateTime.Now;
         var result = Evaluate<DateTime>(selector, new TestItem());
@@ -162,7 +162,7 @@ public class DateSelectorTests
     [Fact]
     public void DateUtcNow_WithoutParameters_ReturnsCurrentUtcDateTime()
     {
-        PropertySelector<TestItem> selector = SelectorDefaults.DateUtcNow;
+        PropertySelector<TestItem> selector = SelectorDefaults.DateUtcNow + "()";
 
         var before = DateTime.UtcNow;
         var result = Evaluate<DateTime>(selector, new TestItem());
@@ -174,7 +174,7 @@ public class DateSelectorTests
     [Fact]
     public void DateToday_WithoutParameters_ReturnsTodayAtMidnight()
     {
-        PropertySelector<TestItem> selector = SelectorDefaults.DateToday;
+        PropertySelector<TestItem> selector = SelectorDefaults.DateToday + "()";
 
         var result = Evaluate<DateTime>(selector, new TestItem());
 
@@ -218,11 +218,11 @@ public class DateSelectorTests
 
     public static TheoryData<string, object> DateLiterals() => new()
     {
-        { "$FN_DT_DATETIME(\"2024-03-15T10:30:45\")", new DateTime(2024, 3, 15, 10, 30, 45) },
-        { "$FN_DT_DATETIME(\"2024-03-15\")", new DateTime(2024, 3, 15) },
-        { "$FN_DT_DATEONLY(\"2024-03-15\")", new DateOnly(2024, 3, 15) },
-        { "$FN_DT_TIMEONLY(\"10:30\")", new TimeOnly(10, 30) },
-        { "$FN_DT_TIMEONLY(\"10:30:45.5\")", new TimeOnly(10, 30, 45, 500) },
+        { "DateTime(\"2024-03-15T10:30:45\")", new DateTime(2024, 3, 15, 10, 30, 45) },
+        { "DateTime(\"2024-03-15\")", new DateTime(2024, 3, 15) },
+        { "DateOnly(\"2024-03-15\")", new DateOnly(2024, 3, 15) },
+        { "TimeOnly(\"10:30\")", new TimeOnly(10, 30) },
+        { "TimeOnly(\"10:30:45.5\")", new TimeOnly(10, 30, 45, 500) },
     };
 
     [Theory]
@@ -253,9 +253,9 @@ public class DateSelectorTests
     }
 
     [Theory]
-    [InlineData("$FN_DT_DATETIME(\"2024-13-01\")")]
-    [InlineData("$FN_DT_DATEONLY(\"not a date\")")]
-    [InlineData("$FN_DT_TIMEONLY(\"25:00\")")]
+    [InlineData("DateTime(\"2024-13-01\")")]
+    [InlineData("DateOnly(\"not a date\")")]
+    [InlineData("TimeOnly(\"25:00\")")]
     public void DateLiteral_WithAnInvalidValue_FailsWhenParsed(string text)
     {
         Assert.Throws<SelectorParseException>(() => { PropertySelector<TestItem> _ = text; });
@@ -263,20 +263,20 @@ public class DateSelectorTests
     }
 
     [Theory]
-    [InlineData("$FN_DT_DATETIME(CreatedAt)", "argument 1 ('CreatedAt')")]
-    [InlineData("$FN_DT_DATETIME(5)", "argument 1 ('5')")]
+    [InlineData("DateTime(CreatedAt)", "argument 1 ('CreatedAt')")]
+    [InlineData("DateTime(5)", "argument 1 ('5')")]
     public void DateLiteral_WithANonLiteralArgument_FailsWhenParsed_InBothForms(string text, string argument)
     {
         var generic = Assert.Throws<SelectorParseException>(() => { PropertySelector<TestItem> _ = text; });
         var nonGeneric = Assert.Throws<SelectorParseException>(() => { PropertySelector _ = text; });
 
-        Assert.Equal($"$FN_DT_DATETIME: {argument} must be a quoted string: '{text}'.", generic.Detail);
+        Assert.Equal($"DateTime: {argument} must be a quoted string: '{text}'.", generic.Detail);
         Assert.Equal(generic.Message, nonGeneric.Message);
     }
 
     [Theory]
-    [InlineData("$FN_DT_DATETIME")]
-    [InlineData("$FN_DT_DATEONLY(\"2024-01-01\", \"2024-01-02\")")]
+    [InlineData("DateTime()")]
+    [InlineData("DateOnly(\"2024-01-01\", \"2024-01-02\")")]
     public void DateLiteral_WithoutExactlyOneArgument_IsRejected(string text)
     {
         Assert.ThrowsAny<Exception>(() => { PropertySelector<TestItem> _ = text; });
@@ -294,11 +294,11 @@ public class DateSelectorTests
     [Fact]
     public void DateLiteral_ToString_ReparsesToTheSameValue()
     {
-        PropertySelector<TestItem> selector = $"UpdatedAt|$FN_COALESCE({SelectorDefaults.DateTimeLiteral}(\"2024-03-15T10:30:00\"))";
+        PropertySelector<TestItem> selector = $"UpdatedAt|Coalesce({SelectorDefaults.DateTimeLiteral}(\"2024-03-15T10:30:00\"))";
 
         PropertySelector<TestItem> reparsed = selector.ToString();
 
-        Assert.Equal("UpdatedAt|$FN_COALESCE($FN_DT_DATETIME(\"2024-03-15T10:30:00\"))", selector.ToString());
+        Assert.Equal("UpdatedAt|Coalesce(DateTime(\"2024-03-15T10:30:00\"))", selector.ToString());
         Assert.Equal(new DateTime(2024, 3, 15, 10, 30, 0), Evaluate<DateTime>(reparsed, new TestItem()));
     }
 

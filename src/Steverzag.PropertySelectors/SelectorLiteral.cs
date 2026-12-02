@@ -78,19 +78,19 @@ namespace Steverzag.PropertySelectors
 			return text.AsSpan().IndexOfAny('.', 'E') < 0 ? text + ".0" : text;
 		}
 
-		/// <summary>Writes a <c>$FN_DT_DATETIME</c> literal in the round-trip format, which keeps the value's kind.</summary>
+		/// <summary>Writes a <c>DateTime()</c> literal in the round-trip format, which keeps the value's kind.</summary>
 		/// <param name="value">The value.</param>
 		/// <returns>The literal.</returns>
 		public static string Format(DateTime value)
 			=> $"{SelectorDefaults.DateTimeLiteral}({Format(value.ToString("O", CultureInfo.InvariantCulture))})";
 
-		/// <summary>Writes a <c>$FN_DT_DATEONLY</c> literal, such as <c>$FN_DT_DATEONLY("2024-01-31")</c>.</summary>
+		/// <summary>Writes a <c>DateOnly()</c> literal, such as <c>DateOnly("2024-01-31")</c>.</summary>
 		/// <param name="value">The value.</param>
 		/// <returns>The literal.</returns>
 		public static string Format(DateOnly value)
 			=> $"{SelectorDefaults.DateOnlyLiteral}({Format(value.ToString("O", CultureInfo.InvariantCulture))})";
 
-		/// <summary>Writes a <c>$FN_DT_TIMEONLY</c> literal in the round-trip format.</summary>
+		/// <summary>Writes a <c>TimeOnly()</c> literal in the round-trip format.</summary>
 		/// <param name="value">The value.</param>
 		/// <returns>The literal.</returns>
 		public static string Format(TimeOnly value)

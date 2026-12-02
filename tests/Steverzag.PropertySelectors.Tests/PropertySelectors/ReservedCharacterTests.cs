@@ -32,17 +32,17 @@ public class ReservedCharacterTests
                 data.Add(":", 0, generic);
                 data.Add("Age:a", 3, generic);
                 data.Add(":a|Age", 0, generic);
-                data.Add("Lines|$FN_ELM_FIRST:a|Id", 19, generic);
-                data.Add("Lines|$FN_ELM_FIRST:a|Id|$FN_MATH_MIN(:a|Id - 1)", 19, generic);
-                data.Add("Age|$FN_MATH_MIN(:a|Age)", 17, generic);
-                data.Add("$FN_MATH_MAX(Age, $FN_MATH_MIN(Age, :b))", 36, generic);
-                data.Add("Age + Name:x|$FN_STR_LENGTH", 10, generic);
+                data.Add("Lines|First():a|Id", 13, generic);
+                data.Add("Lines|First():a|Id|Least(:a|Id - 1)", 13, generic);
+                data.Add("Age|Least(:a|Age)", 10, generic);
+                data.Add("Greatest(Age, Least(Age, :b))", 25, generic);
+                data.Add("Age + Name:x|Length", 10, generic);
                 data.Add("Age * 2:x", 7, generic);
                 data.Add("Age + : 1", 6, generic);
                 data.Add("(Age:x + 1) * 2", 4, generic);
-                data.Add("(Age + 1)|$FN_MATH_ROUND:r", 24, generic);
-                data.Add("$VAL_INT:5", 8, generic);
-                data.Add("Name|$FN_STR_CONCAT(\"a\", :x)", 25, generic);
+                data.Add("(Age + 1)|Round():r", 17, generic);
+                data.Add("VAL_INT:5", 7, generic);
+                data.Add("Name|Concat(\"a\", :x)", 17, generic);
             }
             return data;
         }
@@ -68,11 +68,11 @@ public class ReservedCharacterTests
             foreach (var generic in new[] { true, false })
             {
                 data.Add("\"a:b\"", "a:b", generic);
-                data.Add("Name|$FN_STR_CONCAT(\":\")", "Ann:", generic);
-                data.Add("Age + \"1:2\"|$FN_STR_LENGTH", 33, generic);
-                data.Add("$FN_DT_TIMEONLY(\"08:30\")", new TimeOnly(8, 30), generic);
-                data.Add("$FN_DT_DATETIME(\"2024-01-01T10:15:00\")|Minute", 15, generic);
-                data.Add("Name|$FN_STR_REPLACE(\"n\", \"::\")", "A::::", generic);
+                data.Add("Name|Concat(\":\")", "Ann:", generic);
+                data.Add("Age + \"1:2\"|Length", 33, generic);
+                data.Add("TimeOnly(\"08:30\")", new TimeOnly(8, 30), generic);
+                data.Add("DateTime(\"2024-01-01T10:15:00\")|Minute", 15, generic);
+                data.Add("Name|Replace(\"n\", \"::\")", "A::::", generic);
             }
             return data;
         }

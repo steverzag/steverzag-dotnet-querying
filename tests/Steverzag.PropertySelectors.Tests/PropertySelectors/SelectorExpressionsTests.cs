@@ -189,7 +189,7 @@ public class SelectorExpressionsTests
     {
         // Arrange - three parts: property, function, function
         PropertySelector selector =
-            $"Phones{SelectorDefaults.PropertyDelimiter}{SelectorDefaults.ElementFirst}"
+            $"Phones{SelectorDefaults.PropertyDelimiter}{SelectorDefaults.ElementFirst}()"
             + $"{SelectorDefaults.PropertyDelimiter}Number";
 
         // Act
@@ -224,10 +224,10 @@ public class SelectorExpressionsTests
     {
         "Name",
         "Phones.Number",
-        "Name|$FN_STR_TRIM",
-        "Nickname|$FN_COALESCE(\"x\")",
-        "$FN_MATH_MAX(5, Id)",
-        "$FN_STR_JOIN(\",\", \"a\", Name)",
+        "Name|Trim()",
+        "Nickname|Coalesce(\"x\")",
+        "Greatest(5, Id)",
+        "Join(\",\", \"a\", Name)",
         "Id + 1",
         "1 + Id",
     };
@@ -253,8 +253,8 @@ public class SelectorExpressionsTests
     }
 
     [Theory]
-    [InlineData("Nickname|$FN_COALESCE(\"x\")|$FN_STR_CONTAINS(Name)", false)]
-    [InlineData("Nickname|$FN_COALESCE(Name)|$FN_STR_CONTAINS(Name)", true)]
+    [InlineData("Nickname|Coalesce(\"x\")|Contains(Name)", false)]
+    [InlineData("Nickname|Coalesce(Name)|Contains(Name)", true)]
     public void AFunctionChainedAfterCoalesce_ResolvesItsArgumentsAgainstTheRoot(string text, bool expected)
     {
         var param = Expression.Parameter(typeof(TestPerson), "x");

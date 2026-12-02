@@ -18,14 +18,14 @@ public class PipedRejectionTests
 
     public static TheoryData<string, string> RejectedFunctions => new()
     {
-        { "Created", "$FN_DT_NOW" },
-        { "Created", "$FN_DT_UTCNOW" },
-        { "Created", "$FN_DT_TODAY" },
-        { "Name", "$FN_DT_DATETIME(\"2024-01-01T08:30:00\")" },
-        { "Name", "$FN_DT_DATEONLY(\"2024-01-01\")" },
-        { "Name", "$FN_DT_TIMEONLY(\"08:30\")" },
-        { "Name", "$FN_STR_JOIN(\",\", \"x\")" },
-        { "Name|$FN_STR_TRIM", "$FN_DT_NOW" },
+        { "Created", "Now()" },
+        { "Created", "UtcNow()" },
+        { "Created", "Today()" },
+        { "Name", "DateTime(\"2024-01-01T08:30:00\")" },
+        { "Name", "DateOnly(\"2024-01-01\")" },
+        { "Name", "TimeOnly(\"08:30\")" },
+        { "Name", "Join(\",\", \"x\")" },
+        { "Name|Trim()", "Now()" },
     };
 
     [Theory]
@@ -56,7 +56,7 @@ public class PipedRejectionTests
     {
         foreach (var parse in BothParsers)
         {
-            var exception = Assert.Throws<SelectorParseException>(() => parse("Name|$FN_STR_JOIN(\",\", \"x\")"));
+            var exception = Assert.Throws<SelectorParseException>(() => parse("Name|Join(\",\", \"x\")"));
             Assert.EndsWith(
                 "Its first argument is the separator. To join the piped value, pass it as one of the values after the separator.",
                 exception.Detail);
@@ -68,20 +68,20 @@ public class PipedRejectionTests
     {
         foreach (var parse in BothParsers)
         {
-            var exception = Assert.Throws<SelectorParseException>(() => parse("Inner|$FN_MATH_MAX(A, 1)"));
+            var exception = Assert.Throws<SelectorParseException>(() => parse("Inner|Greatest(A, 1)"));
             Assert.Equal(
-                "$FN_MATH_MAX can't be called with 2 arguments besides the piped value: 'Inner|$FN_MATH_MAX(A, 1)'. " +
+                "Greatest can't be called with 2 arguments besides the piped value: 'Inner|Greatest(A, 1)'. " +
                 "It takes 1 argument besides the piped value. " +
-                "The piped value is its first argument, so 'Inner|$FN_MATH_MAX(…)' means '$FN_MATH_MAX(Inner, …)'.",
+                "The piped value is its first argument, so 'Inner|Greatest(…)' means 'Greatest(Inner, …)'.",
                 exception.Detail);
         }
     }
 
     [Theory]
-    [InlineData("$FN_MATH_MAX(1)", "$FN_MATH_MAX can't be called with 1 argument: '$FN_MATH_MAX(1)'. It takes 2 arguments.")]
-    [InlineData("$FN_MATH_ROUND", "$FN_MATH_ROUND can't be called with no arguments: '$FN_MATH_ROUND'. It takes 1 or 2 arguments.")]
-    [InlineData("$FN_MATH_ROUND(1, 2, 3)", "$FN_MATH_ROUND can't be called with 3 arguments: '$FN_MATH_ROUND(1, 2, 3)'. It takes 1 or 2 arguments.")]
-    [InlineData("Name|$FN_STR_TRIM(1)", "$FN_STR_TRIM can't be called with 1 argument: '$FN_STR_TRIM(1)'. It takes no arguments.")]
+    [InlineData("Greatest(1)", "Greatest can't be called with 1 argument: 'Greatest(1)'. It takes 2 arguments.")]
+    [InlineData("Round()", "Round can't be called with no arguments: 'Round()'. It takes 1 or 2 arguments.")]
+    [InlineData("Round(1, 2, 3)", "Round can't be called with 3 arguments: 'Round(1, 2, 3)'. It takes 1 or 2 arguments.")]
+    [InlineData("Name|Trim(1)", "Trim can't be called with 1 argument: 'Trim(1)'. It takes no arguments.")]
     public void WrongArgumentCount_SaysWhatWasWritten(string text, string expected)
     {
         foreach (var parse in BothParsers)

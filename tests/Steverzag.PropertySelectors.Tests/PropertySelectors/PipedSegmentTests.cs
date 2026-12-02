@@ -49,24 +49,24 @@ public class PipedSegmentTests
     public static TheoryData<string, object?> Values => new()
     {
         { "Address|City", "Lima" },
-        { "Address|City|$FN_STR_LENGTH", 4 },
+        { "Address|City|Length", 4 },
         { "Created|Year", 2024 },
-        { "Created|$FN_DT_ADDDAYS(30)|Month", 2 },
-        { "Created|$FN_DT_ADDDAYS(30)|Date.Day", 9 },
-        { "Created|$FN_DT_ADDDAYS(30)|Month|$FN_MATH_MAX(Quantity)", 4 },
+        { "Created|AddDays(30)|Month", 2 },
+        { "Created|AddDays(30)|Date.Day", 9 },
+        { "Created|AddDays(30)|Month|Greatest(Quantity)", 4 },
         { "Deleted|Year", null },
-        { "Deleted|$FN_COALESCE(Created)|Year", 2024 },
-        { "Deleted.Year|$FN_MATH_MAX(Quantity)", 4 },
-        { "Name|$FN_STR_TRIM|Length", 3 },
-        { "Nickname|$FN_COALESCE(Name)|Length", 6 },
-        { "Phones|$FN_ELM_FIRST|Number", "111" },
-        { "Phones|$FN_ELM_LAST|Number|$FN_STR_LENGTH", 4 },
-        { "Phones|$FN_ELM_FIRST|Tags|$FN_AGGR_COUNT", 2 },
-        { "Phones|$FN_ORDER_DESC(Id)|$FN_ELM_FIRST|Number", "2222" },
-        { "Phones|Id|$FN_AGGR_SUM", 3 },
-        { "Phones|Number|$FN_AGGR_COUNT", 2 },
-        { "Created|$FN_DT_ADDDAYS(30)|Month * 2", 4 },
-        { "$FN_MATH_MAX(Created|$FN_DT_ADDDAYS(30)|Month, 1)", 2 },
+        { "Deleted|Coalesce(Created)|Year", 2024 },
+        { "Deleted.Year|Greatest(Quantity)", 4 },
+        { "Name|Trim()|Length", 3 },
+        { "Nickname|Coalesce(Name)|Length", 6 },
+        { "Phones|First()|Number", "111" },
+        { "Phones|Last()|Number|Length", 4 },
+        { "Phones|First()|Tags|Count()", 2 },
+        { "Phones|OrderByDescending(Id)|First()|Number", "2222" },
+        { "Phones|Id|Sum()", 3 },
+        { "Phones|Number|Count()", 2 },
+        { "Created|AddDays(30)|Month * 2", 4 },
+        { "Greatest(Created|AddDays(30)|Month, 1)", 2 },
     };
 
     [Theory]
@@ -104,7 +104,7 @@ public class PipedSegmentTests
     [InlineData(false)]
     public void ANowFunction_IsFollowedByAMember(bool generic)
     {
-        var selector = Parse("$FN_DT_NOW|Year", generic);
+        var selector = Parse("Now()|Year", generic);
 
         Assert.Equal(DateTime.Now.Year, Evaluate(selector, new Order()));
     }
@@ -114,7 +114,7 @@ public class PipedSegmentTests
     [InlineData("Address|City", "Address.City", false)]
     [InlineData("Phones|Number", "Phones.Number", true)]
     [InlineData("Phones|Number", "Phones.Number", false)]
-    [InlineData("Phones|$FN_ELM_FIRST|Tags", "Phones|$FN_ELM_FIRST|Tags", true)]
+    [InlineData("Phones|First()|Tags", "Phones|First()|Tags", true)]
     public void APipedProperty_BuildsWhatTheDottedPathBuilds(string piped, string dotted, bool generic)
     {
         var pipedSelector = Parse(piped, generic);
@@ -137,15 +137,15 @@ public class PipedSegmentTests
     [Fact]
     public void GenericForm_DeclaresTheMemberType()
     {
-        PropertySelector<Order> selector = "Created|$FN_DT_ADDDAYS(3)|Year";
+        PropertySelector<Order> selector = "Created|AddDays(3)|Year";
 
         Assert.Equal(typeof(int), selector.Type);
     }
 
     [Theory]
-    [InlineData("Created|$FN_DT_ADDDAYS(3)|Year")]
+    [InlineData("Created|AddDays(3)|Year")]
     [InlineData("Address|City")]
-    [InlineData("Phones|$FN_ELM_FIRST|Number")]
+    [InlineData("Phones|First()|Number")]
     public void ToString_WritesThePipedForm(string text)
     {
         Assert.Equal(text, ((PropertySelector<Order>)text).ToString());
@@ -161,13 +161,13 @@ public class PipedSegmentTests
     {
         var e = Assert.Throws<SelectorParseException>(() =>
         {
-            var selector = Parse("Created|$FN_DT_ADDDAYS(3)|Missing", generic);
+            var selector = Parse("Created|AddDays(3)|Missing", generic);
             Body(selector, out _);
         });
 
         Assert.Equal("Property 'Missing' was not found on type 'DateTime'.", e.Detail);
         if (generic)
-            Assert.Equal(26, e.Position);
+            Assert.Equal(19, e.Position);
     }
 
     [Theory]
@@ -175,10 +175,10 @@ public class PipedSegmentTests
     [InlineData(false)]
     public void ADotAfterTheArguments_IsRejectedWithThePipedForm(bool generic)
     {
-        var e = Assert.Throws<SelectorParseException>(() => Parse("Created|$FN_DT_ADDDAYS(3).Year", generic));
+        var e = Assert.Throws<SelectorParseException>(() => Parse("Created|AddDays(3).Year", generic));
 
-        Assert.Equal("A member can't follow a function with '.'. Write it after a pipe: '$FN_DT_ADDDAYS(3)|Year'.", e.Detail);
-        Assert.Equal(25, e.Position);
+        Assert.Equal("A member can't follow a function with '.'. Write it after a pipe: 'AddDays(3)|Year'.", e.Detail);
+        Assert.Equal(18, e.Position);
     }
 
     [Theory]
@@ -186,9 +186,9 @@ public class PipedSegmentTests
     [InlineData(false)]
     public void ADotAfterAFunctionName_IsRejectedWithThePipedForm(bool generic)
     {
-        var e = Assert.Throws<SelectorParseException>(() => Parse("Phones|$FN_ELM_FIRST.Number", generic));
+        var e = Assert.Throws<SelectorParseException>(() => Parse("Phones|First().Number", generic));
 
-        Assert.Equal("A member can't follow a function with '.'. Write it after a pipe: '$FN_ELM_FIRST|Number'.", e.Detail);
-        Assert.Equal(20, e.Position);
+        Assert.Equal("A member can't follow a function with '.'. Write it after a pipe: 'First()|Number'.", e.Detail);
+        Assert.Equal(14, e.Position);
     }
 }

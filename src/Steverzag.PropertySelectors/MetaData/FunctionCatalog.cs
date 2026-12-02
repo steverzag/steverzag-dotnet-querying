@@ -5,7 +5,7 @@ using Steverzag.PropertySelectors.Registration;
 namespace Steverzag.PropertySelectors.MetaData
 {
 	/// <summary>A registered function as <see cref="FunctionCatalog"/> describes it, for UIs and documentation.</summary>
-	/// <param name="Token">The function's token, such as <c>$FN_MATH_ROUND</c>.</param>
+	/// <param name="Token">The function's token, such as <c>Round()</c>.</param>
 	/// <param name="Category">The group the function belongs to, for UIs.</param>
 	/// <param name="Piped">What a value piped into the function with <c>|</c> means for it.</param>
 	/// <param name="PipedHint">An extra sentence for the error when the function rejects a piped value, if any.</param>
@@ -66,7 +66,7 @@ namespace Steverzag.PropertySelectors.MetaData
 			[.. SelectorRegistry.Snapshot().Select(entry => Describe(entry.Key, entry.Value))];
 
 		/// <summary>Finds a registered function by its token.</summary>
-		/// <param name="token">The token, such as <c>$FN_MATH_ROUND</c>. Tokens are case-sensitive.</param>
+		/// <param name="token">The token, such as <c>Round()</c>. Tokens are case-sensitive.</param>
 		/// <returns>The function, or <see langword="null"/> if no function has that token.</returns>
 		public static FunctionDescriptor? Find(string token) =>
 			SelectorRegistry.TryGetRegistration(token, out var registration) ? Describe(token, registration) : null;

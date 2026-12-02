@@ -16,24 +16,26 @@ known at compile time, a plain lambda is the better tool.
 ```csharp
 PropertySelector<Person> name   = "Name";                               // p => p.Name
 PropertySelector<Person> city   = "Address.City";                       // p => p.Address.City
-PropertySelector<Person> avgId  = "Phones.Id|$FN_AGGR_AVG";             // p => p.Phones.Select(x => x.Id).Average()
+PropertySelector<Person> avgId  = "Phones.Id|Average()";                // p => p.Phones.Select(x => x.Id).Average()
 PropertySelector<Person> calc   = "(Salary + 100) * 2";                 // arithmetic
-PropertySelector<Person> pow    = SelectorDefaults.MathPower + "(2, 2)";// function with arguments
-PropertySelector<Person> round  = "Salary|$FN_MATH_ROUND(2)";           // piped: Math.Round(p.Salary, 2)
+PropertySelector<Person> pow    = "Pow(2, 2)";                          // function with arguments
+PropertySelector<Person> round  = "Salary|Round(2)";                    // piped: Math.Round(p.Salary, 2)
+PropertySelector<Person> first  = "Phones|OrderBy(Number)|First()|Number"; // a property after a function
 PropertySelector<Person> lit    = "42";                                 // literal value
-PropertySelector<Person> since  = "$FN_DT_DATEONLY(\"2024-01-01\")";    // date literal
+PropertySelector<Person> since  = "DateOnly(\"2024-01-01\")";           // date literal
 
 Expression body = avgId.PropertyAccess(parameter);
 ```
 
 ## Grammar
 
-This section is the specification of the selector language, **grammar 0.3**, shipped with PropertySelectors
-`0.3.0-preview`; 0.3 changed declared and built types through [null propagation](#null-propagation). What it
-promises across versions is set by decision 032: for any selector that parses, whether it parses, its value,
-its declared and built types, its `ToString()` round trip and the type and position of its errors
-are contract; new functions and new meanings for text that's rejected today are additive. Both forms (generic and
-non-generic) follow the same grammar.
+This section is the specification of the selector language, **grammar 0.4**, for PropertySelectors `0.4.0-preview`
+(**unreleased**: specified, not implemented yet). 0.4 writes functions by name with `()` instead of `$FN_` tokens
+(decision 077); grammar 0.3 changed declared and built types through [null propagation](#null-propagation). What the
+grammar promises across versions is set by decision 032: for any selector that parses, whether it parses, its value,
+its declared and built types, its `ToString()` round trip and the type and position of its errors are contract; new
+overloads and new meanings for text that's rejected today are additive, and a new built-in function name ships in a
+minor release (077.8). Both forms (generic and non-generic) follow the same grammar.
 
 ### Syntax
 
@@ -51,8 +53,8 @@ path       = name , { "." , name } ;
 name       = [ "@" ] , identifier ;                 (* matched exactly against a public instance property *)
 identifier = ( letter | "_" ) , { letter | digit | "_" | mark | connector | format } ;
                                                     (* a C# identifier; Unicode letters count *)
-function   = token , [ "(" , [ argument , { "," , argument } ] , ")" ] ;
-token      = "$" , { character - "(" } ;            (* built-ins and registered tokens start with "$FN_" *)
+function   = identifier , "(" , [ argument , { "," , argument } ] , ")" ;
+                                                    (* no whitespace between the name and "(" *)
 argument   = selector - empty ;                     (* resolved against the scope root *)
 
 literal    = number | boolean | string ;
@@ -71,29 +73,32 @@ group      = "(" , sum , ")" ;
 operand    = chain ;                                (* with no "+ - * /" outside quotes and parentheses *)
 ```
 
-Date and time literals are functions (`$FN_DT_DATETIME("…")`), so they need no rule of their own.
+A function and a path both start with an identifier; the `(` right after it is what makes it a function. So the
+parentheses are required even with no arguments: `Phones|First()` is the function, `Phones|First` is a property
+named `First`. Date and time literals are functions (`DateTime("…")`), so they need no rule of their own.
 
 ### Which rule applies
 
 1. **A selector that is exactly a number literal is that literal**, so `-3` and `1e-3` aren't arithmetic.
 2. **A selector is arithmetic** when it has a `+`, `-`, `*` or `/` outside quoted strings and parentheses, or when
-   it starts with `(`. `$FN_DT_ADDDAYS(Created, -3)` isn't arithmetic: the `-` is inside parentheses.
+   it starts with `(`. `AddDays(Created, -3)` isn't arithmetic: the `-` is inside parentheses.
 3. **Otherwise it's a chain**, split at every `|` outside quoted strings and parentheses. Each part is, in order:
-   a **function** if it starts with `$` (an unregistered token is "Unknown function", never a property); a
-   **literal** if it's a whole string, boolean or number literal; otherwise a **path**. A leading `@` on a name
-   makes it a path segment even when it reads as a literal (`@True`).
+   a **function** if it's an identifier directly followed by `(` (an unregistered name is "Unknown function", never
+   a property); a **literal** if it's a whole string, boolean or number literal; otherwise a **path**. A leading `@`
+   on a name makes it a path segment even when it reads as a literal (`@True`) or is followed by `(` (rejected, see
+   [Names](#names)).
 4. **A literal can only start a chain** (decision 033). After `|` it's rejected, because it would discard the value
    before it: `Age|5` and `Name|"x"` are "A literal can't follow '|': it would discard the value before it.",
-   positioned at the literal. At the head it can be piped as usual (`5|$FN_MATH_SQRT`, `"ab"|$FN_STR_LENGTH`), and
-   a property named like a literal is reached with `@` (`Inner|@True`).
-5. **A group can only start a selector.** `(Age + 1)|$FN_MATH_ROUND` is allowed; `Age|(Age + 1)` is rejected.
+   positioned at the literal. At the head it can be piped as usual (`5|Sqrt()`, `"ab"|Length`), and a property
+   named like a literal is reached with `@` (`Inner|@True`).
+5. **A group can only start a selector.** `(Age + 1)|Round()` is allowed; `Age|(Age + 1)` is rejected.
 
 ### Precedence and associativity
 
 | Binds | Construct | Notes |
 |---|---|---|
 | tightest | `.` | member access inside one path |
-| | `\|` | `A + B\|$FN_X` is `A + (B\|$FN_X)`; `-Age\|$FN_MATH_SQRT` is `-(sqrt(Age))` |
+| | `\|` | `A + B\|Round()` is `A + (B\|Round())`; `-Age\|Sqrt()` is `-(sqrt(Age))` |
 | | unary `-` | `--3` is `3` |
 | | `*` `/` | left-associative |
 | loosest | `+` `-` | left-associative: `Amount - 3 - 2` is `(Amount - 3) - 2` |
@@ -103,20 +108,33 @@ literal `-3`. Anywhere else, a `-` where an operand is expected is negation.
 
 ### Whitespace
 
-Allowed, and ignored, at both ends of a selector, around `|`, around operators, around `,` and inside a group's
-parentheses. Not allowed inside a name, a number, a token, or between a token and its `(`:
-`$FN_MATH_MAX (Age, 1)` is "No space is allowed between a function and its '(': write '$FN_MATH_MAX('.", at the space, also inside arithmetic and arguments. A selector made only of whitespace is rejected
-(it's an empty part), while the empty string is the root itself.
+Allowed, and ignored, at both ends of a selector, around `|`, around operators, around `,` and inside a group's or a
+function's parentheses. Not allowed inside a name or a number, or between a function's name and its `(`:
+`Greatest (Age, 1)` is "No space is allowed between a function and its '(': write 'Greatest('.", at the space, also
+inside arithmetic and arguments. A selector made only of whitespace is rejected (it's an empty part), while the empty
+string is the root itself.
 
 ### Functions and arguments
 
-- The `(` after a token opens the arguments, and the **last** `)` of the part closes them. Nothing but whitespace
-  may follow it: `$FN_MATH_MAX(Age, 1)x` is "Unexpected 'x' after the closing ')'"; `$FN_ELM_FIRST.Number` and
-  `$FN_ELM_FIRST(…).Number` are "A member can't follow a function with '.'" (use `|`).
+- A function is its name directly followed by `(`, and the **last** `)` of the part closes the arguments. Nothing
+  but whitespace may follow it: `Greatest(Age, 1)x` is "Unexpected 'x' after the closing ')'"; `First().Number` is
+  "A member can't follow a function with '.'" (use `|`).
+- `()` is required, also when there are no arguments: `Items|Count()`. A function that takes no arguments and gets
+  some is "First takes no arguments."; one that needs arguments and gets none is "Substring needs arguments."
 - Arguments are split at `,` outside quoted strings and parentheses. An empty argument (`f(a,,b)`) is rejected.
-  Empty parentheses are the same as none: `Items|$FN_AGGR_COUNT()` ≡ `Items|$FN_AGGR_COUNT`.
-- Each argument is a full selector, resolved against the scope root (decision 031), except the ordering functions,
-  whose arguments resolve against the collection's element. The piped value is the first argument (decision 016).
+- Each argument is a full selector, resolved against the scope root (decision 031), except the ordering and
+  aggregate functions, whose arguments resolve against the collection's element. The piped value is the first
+  argument (decision 016): `Price|Round(2)` ≡ `Round(Price, 2)`.
+- **A function follows `|`, never `.`.** `Reviews.First()` is "A function can't follow '.'. Write it after a pipe:
+  'Reviews|First()'.", positioned at the function's name. `.` is only for navigation inside a path.
+- **Function names are case-sensitive**, like property names. A name that matches a registered one except for case
+  says so: "Unknown function 'first'. Function names are case-sensitive: 'First'."
+- **A missing `()` is reported with a hint** when the property isn't found and a function with that name exists:
+  `Phones|First` on a `List<Phone>` is "Property 'First' was not found on type 'List<Phone>'. To call the function,
+  write 'First()'." When the element type has a property with that name, the path projects to it, as in C#; that
+  case can't be told from a forgotten `()`.
+- **A property written as a call** is "Unknown function", with a hint when a property of that name exists:
+  `Age()` is "Unknown function 'Age'. 'Age' is a property: write it without '()'."
 
 ### Size and depth
 
@@ -128,7 +146,7 @@ A selector longer than `SelectorLimits.MaxLength` (default 2,000 characters) or 
 A path is checked when the selector is parsed, in both forms, before any property is looked up:
 - Each name is an `identifier` (above), optionally escaped with `@`. Anything else is rejected at the character:
   `Age#` is "Unexpected character '#' in a property name.", `Inner . Value` is "A property name can't contain
-  whitespace.", `Age()` is "'(' can't follow a property name: only a function ('$FN_…') takes arguments.", and
+  whitespace.", `@Age()` is "'(' can't follow a property name: an escaped name is never a function.", and
   `Inner.1st` is "A property name can't start with a digit."
 - An empty name (`.Age`, `Inner.`, `Age..Age`) is "Empty property name: '.' must sit between two names."
 - A part that starts like a number but isn't one is a malformed number, not a name: `1.` and `.5` are "'1.' isn't a
@@ -140,42 +158,50 @@ A path is checked when the selector is parsed, in both forms, before any propert
 | Construct | Form | Example |
 |---|---|---|
 | Property path | `Name(.Name)*`. Any public instance property works, including properties of value types, so date parts are plain paths. Fields are not members, in either form, so a `ValueTuple`'s `Item1` or a struct's public field can't be selected. On a nullable struct, a member that `Nullable<T>` doesn't have is read from `T` and the result is lifted to nullable: `Deleted.Year` is `int?`, and it's null when `Deleted` is (it builds `x.Deleted == null ? null : (int?)x.Deleted.Value.Year`). `Value` and `HasValue` keep their usual meaning. Through a nullable navigation (`Category? Parent`), a value is lifted the same way: `Category.Parent.Id` is `int?` (see [Null propagation](#null-propagation)). | `Address.City`, `Created.Year`, `Deleted.Year` |
-| Pipe / chain | `part\|part\|…`. A pipe separates two selectors. Each part applies to the previous result: it's resolved against the piped value's type exactly as if that type were the root. A property after a function goes after a pipe, because `.` is only for navigation inside a path. See [Dot and pipe](#dot-and-pipe). | `Phones.Id\|$FN_AGGR_SUM`, `Phones\|$FN_ELM_FIRST\|Number`, `Created\|$FN_DT_ADDDAYS(3)\|Year` |
-| Function | `$FN_<NAME>` or `$FN_<NAME>(arg, …)`. Arguments are selectors themselves, resolved against the scope root. A function gets its subject from the pipe or from its first argument; see [Piped and static forms](#piped-and-static-forms). | `$FN_STR_SUBSTRING(0, 3)`, `Price\|$FN_MATH_ROUND(2)` |
+| Pipe / chain | `part\|part\|…`. A pipe separates two selectors. Each part applies to the previous result: it's resolved against the piped value's type exactly as if that type were the root. A function, and a property after a function, go after a pipe, because `.` is only for navigation inside a path. See [Dot and pipe](#dot-and-pipe). | `Phones.Id\|Sum()`, `Phones\|First()\|Number`, `Created\|AddDays(3)\|Year` |
+| Function | `Name(arg, …)`, or `Name()` with no arguments. The parentheses are what make it a function. Arguments are selectors themselves, resolved against the scope root. A function gets its subject from the pipe or from its first argument; see [Piped and static forms](#piped-and-static-forms). | `Substring(0, 3)`, `Price\|Round(2)`, `UtcNow()` |
 | Number literal | Read with the invariant culture on every machine (decision 017). An integer is `int`, or `long` if it doesn't fit. A `.` or an exponent makes it `double`. The suffix `L` gives `long` and `m` gives `decimal`. A minus sign in front of a number is part of it. A number that doesn't fit its type is rejected. | `55`, `-3`, `1.5`, `1e-3`, `5L`, `9.99m` |
 | Boolean literal | `true` / `false`, in any case. A property with one of these names is written with the `@` escape (`@True`). | `true` |
-| String literal | `"quoted string"`. Everything between the quotes is text, including `\| + - * / ( ) ,`. Write a `"` inside as `""`. | `"Hi"`, `"n/a"`, `"say ""hi"""` |
-| Date/time literal | A constructor function taking one quoted string, read with the invariant culture and checked when the selector is parsed. A date-time keeps its kind (a trailing `Z` stays UTC). | `$FN_DT_DATETIME("2025-01-31T08:30:00")`, `$FN_DT_DATEONLY("2025-01-31")`, `$FN_DT_TIMEONLY("08:30")` |
-| Arithmetic | `+ - * /`, unary `-`, parentheses. Operands are paths, literals or chains, and `\|` binds tighter than every operator (`A + B\|$FN_X` is `A + (B\|$FN_X)`), unary `-` included (`-4\|$FN_MATH_SQRT` is `-(sqrt(4))`). Any operand can be piped, a literal too (`Age + 2\|$FN_MATH_POW(3)`, `Age + "ab"\|$FN_STR_LENGTH`), and whitespace is allowed around `\|`. A parenthesized group can start a chain (decision 026), and a selector wrapped entirely in parentheses is arithmetic too. Operands must be numeric; dates and durations go through the date functions (decision 027). Both operands are widened to their common type, which is the result type (`Quantity + 1` → `int`, `Price * 3` → `decimal`, nullable if either operand is). | `Amount - 3 - 2`, `(Age + 1)\|$FN_MATH_ROUND` |
+| String literal | `"quoted string"`. Everything between the quotes is text, including `\| + - * / ( ) , $ :`. Write a `"` inside as `""`. | `"Hi"`, `"n/a"`, `"say ""hi"""` |
+| Date/time literal | A constructor function taking one quoted string, read with the invariant culture and checked when the selector is parsed. A date-time keeps its kind (a trailing `Z` stays UTC). | `DateTime("2025-01-31T08:30:00")`, `DateOnly("2025-01-31")`, `TimeOnly("08:30")` |
+| Arithmetic | `+ - * /`, unary `-`, parentheses. Operands are paths, literals, functions or chains, and `\|` binds tighter than every operator (`A + B\|Round()` is `A + (B\|Round())`), unary `-` included (`-4\|Sqrt()` is `-(sqrt(4))`). Any operand can be piped, a literal too (`Age + 2\|Pow(3)`, `Age + "ab"\|Length`), and whitespace is allowed around `\|`. A parenthesized group can start a chain (decision 026), and a selector wrapped entirely in parentheses is arithmetic too. A function's `(` is never a group: `Round(Price) * 2` multiplies the function's result. Operands must be numeric; dates and durations go through the date functions (decision 027). Both operands are widened to their common type, which is the result type (`Quantity + 1` → `int`, `Price * 3` → `decimal`, nullable if either operand is). | `Amount - 3 - 2`, `(Age + 1)\|Round()` |
 
-**Reserved character.** `:` is reserved outside quoted strings (decision 031), for a possible way to name a chain
-value later. An unquoted `:` anywhere, in either form, is a `SelectorParseException`: "':' is reserved; write it
-inside a quoted string to use it as text." Inside quotes it's ordinary text (`"a:b"`, `$FN_DT_TIMEONLY("08:30")`).
+**Reserved characters.** `$` and `:` are reserved outside quoted strings. An unquoted one anywhere, in either form,
+is a `SelectorParseException`:
+- `:` (decision 031), for a possible way to name a chain value later: "':' is reserved; write it inside a quoted
+  string to use it as text."
+- `$` (decision 077.4), kept free for a later use. Text in the grammar 0.3 form gets a migration hint:
+  "'$FN_ELM_FIRST' is the old syntax. Write 'First()'."; any other `$` is "'$' is reserved; write it inside a quoted
+  string to use it as text."
 
-**Reserved prefix.** A part that starts with `$` is always a function (decision 030.3), never a property lookup. If no
-function is registered under that token, it's "Unknown function '…'", in either form and wherever the part appears
-(head of a chain, after `|`, in arithmetic, as an argument). Tokens are case-sensitive; a token that matches a
-registered one except for case says so: "Unknown function '$fn_str_trim'. Function names are case-sensitive:
-'$FN_STR_TRIM'."
+Inside quotes both are ordinary text (`"a:b"`, `"$5"`, `TimeOnly("08:30")`).
+
+**Function names.** A part that's an identifier directly followed by `(` is always a function (decision 077.1),
+never a property lookup. If no function is registered under that name, it's "Unknown function '…'", in either form
+and wherever the part appears (head of a chain, after `|`, in arithmetic, as an argument). Names are case-sensitive
+(above). A name belongs to one registration, whatever its signatures; see
+[Extending: custom functions](#extending-custom-functions).
 
 **Case.** Property names are case-sensitive in both forms (decision 030.2): `age` doesn't find `Age`, and two
 properties that differ only by case (`Code`, `code`) are two properties. A name that matches a public property
 except for case says so: "Property 'age' was not found on type 'Item'. Property names are case-sensitive: 'Age'."
 Only public instance properties are members; a property hidden with `new` resolves to the most derived one.
 
-**Escaping a name.** A leading `@` on a name segment makes it a property name, never a literal (decision 030.4), as
-with C# verbatim identifiers. It's needed only for a property named like a boolean literal (`True`, `false`), which
-would otherwise be read as `true`/`false`; on any other name it's allowed and changes nothing (`@Age` ≡ `Age`). It
+**Escaping a name.** A leading `@` on a name segment makes it a property name, never a literal or a function
+(decision 030.4), as with C# verbatim identifiers. It's needed only for a property named like a boolean literal
+(`True`, `false`), which would otherwise be read as `true`/`false`; on any other name it's allowed and changes nothing
+(`@Age` ≡ `Age`). A property and a function can share a name without an escape, since only the function has `(`. `@`
 works on any segment and anywhere a property can appear: `@True`, `Inner.@True`, `Inner|@True`, `@True + 1`,
-`$FN_MATH_MAX(@True, 1)`. `ToString()` keeps it. A `@` with no name after it (`@`, `@@True`, `Inner.@`) is "'@' must
-be followed by a property name."; an unknown escaped name is reported without the `@` ("Property 'Missing' was not
+`Greatest(@True, 1)`. `ToString()` keeps it. A `@` with no name after it (`@`, `@@True`, `Inner.@`) is "'@' must be
+followed by a property name."; an unknown escaped name is reported without the `@` ("Property 'Missing' was not
 found", positioned at the name).
 
 `SelectorLiteral.Format(value)` writes any of these literals from a .NET value (`int`, `long`, `double`, `float`,
 `decimal`, `bool`, `string`, `DateTime`, `DateOnly`, `TimeOnly`). Use it instead of building literal text by hand.
 Values typed by end users should travel as filter values (QueryShaper's `ConditionNode.Value`), not inside selector text.
 
-All tokens are constants on `SelectorDefaults`. Prefer those constants to string literals in your code.
+All built-in function names are constants on `SelectorDefaults` (`SelectorDefaults.ElementFirst` is `"First"`).
+Prefer those constants to string literals in your code.
 
 ### Dot and pipe
 
@@ -184,59 +210,64 @@ All tokens are constants on `SelectorDefaults`. Prefer those constants to string
 - **`.` navigates** inside one property selector: `Address.City`, `Phones.Number`, `Created.Year`. It's plain member
   access, with projection over collections and lifting over nullable structs, so it always translates.
 - **`|` separates two selectors.** You need it wherever the next step isn't a member of the previous one: a function
-  (`Phones|$FN_AGGR_COUNT`), or a property after a function (`Phones|$FN_ELM_FIRST|Number`,
-  `Created|$FN_DT_ADDDAYS(3)|Year`, `Nickname|$FN_COALESCE(Name)|Length`).
+  (`Phones|Count()`), or a property after a function (`Phones|First()|Number`, `Created|AddDays(3)|Year`,
+  `Nickname|Coalesce(Name)|Length`).
 - **A selector after `|` is resolved against the piped value**, exactly as it would be against a root of that type.
   So `Address|City` builds the same as `Address.City`, and a collection piped into a property projects:
   `Phones|Number` builds `Phones.Number`. Both are allowed, but `.` is the preferred way to write navigation.
 - **At the start of a part, a collection's own members come first** (decision 023). A property is looked up on the
   value itself, and only if it isn't there, on its elements, which projects. So on an `IGrouping<K, T>`, `Key` is the
   grouping's key and `Quantity` projects the rows. On a piped `string[]`, `Names|Length` is the array's length, and
-  `Phones|Count` is the list's `Count`. **Inside a dotted path**, a collection always projects: `Names.Length` is
-  each name's length (`IEnumerable<int>`). So when a collection and its elements have a member with the same name,
-  `Names|Length` and `Names.Length` mean different things. To count elements, prefer `$FN_AGGR_COUNT`.
-- **`.` after a function is rejected**, and the message shows the piped form. `$FN_ELM_FIRST.Number` gives
-  "A member can't follow a function with '.'. Write it after a pipe: '$FN_ELM_FIRST|Number'.", and
-  `$FN_DT_ADDDAYS(3).Year` gives the same message with `'$FN_DT_ADDDAYS(3)|Year'`.
+  `Phones|Count` is the list's `Count` property (`Phones|Count()` is the aggregate). **Inside a dotted path**, a
+  collection always projects: `Names.Length` is each name's length (`IEnumerable<int>`). So when a collection and its
+  elements have a member with the same name, `Names|Length` and `Names.Length` mean different things.
+- **`.` before or after a function is rejected**, and the message shows the piped form. `First().Number` gives "A
+  member can't follow a function with '.'. Write it after a pipe: 'First()|Number'.", `AddDays(3).Year` gives the same
+  message with `'AddDays(3)|Year'`, and `Reviews.First()` gives "A function can't follow '.'. Write it after a pipe:
+  'Reviews|First()'."
 - Function **arguments** follow a different rule: they resolve against the scope root, not the piped value
   (see [Piped and static forms](#piped-and-static-forms)).
 
 ## Function catalog
 
-| Family | Tokens |
+| Family | Functions |
 |---|---|
-| Aggregation | `AGGR_COUNT`, `AGGR_LONG_COUNT`, `AGGR_COUNTDISTINCT`, `AGGR_SUM`, `AGGR_AVG`, `AGGR_MIN`, `AGGR_MAX` |
-| Element | `ELM_FIRST`, `ELM_LAST`, `ELM_ATINDEX` |
-| Ordering | `ORDER_ASC`, `ORDER_DESC`, `THEN_ORDER_ASC`, `THEN_ORDER_DESC` |
-| Math | `MATH_CEILING`, `FLOOR`, `ROUND`, `TRUNCATE`, `SIGN`, `POW`, `SQRT`, `EXP`, `LOG`, `LOG10`, `SIN`, `COS`, `TAN`, `ASIN`, `ACOS`, `ATAN`, `ATAN2`, `MAX`, `MIN` |
-| String | `STR_LENGTH`, `TOUPPER`, `TOLOWER`, `TRIM`, `TRIMSTART`, `TRIMEND`, `SUBSTRING`, `INDEXOF`, `REPLACE`, `CONTAINS`, `STARTSWITH`, `ENDSWITH`, `CONCAT`, `JOIN`, `COMPARE`, `ISNULLOREMPTY`, `ISNULLORWHITESPACE` |
-| Date | `DT_DATETIME`, `DATEONLY`, `TIMEONLY` (literals), `DT_ADDYEARS`, `ADDMONTHS`, `ADDDAYS`, `ADDHOURS`, `ADDMINUTES`, `ADDSECONDS`, `ADDMILLISECONDS`, `DT_DIFFYEARS`, `DIFFMONTHS`, `DIFFWEEKS`, `DIFFDAYS`, `DIFFHOURS`, `DIFFMINUTES`, `DIFFSECONDS`, `NOW`, `UTCNOW`, `NOWOFFSET`, `UTCNOWOFFSET`, `TODAY`. The family is meant to grow (decision 017.9; roadmap). |
-| Null handling | `COALESCE` |
+| Aggregation | `Count`, `LongCount`, `CountDistinct`, `Sum`, `Average`, `Min`, `Max` |
+| Element | `First`, `Last`, `ElementAt` |
+| Ordering | `OrderBy`, `OrderByDescending`, `ThenBy`, `ThenByDescending` |
+| Math | `Ceiling`, `Floor`, `Round`, `Truncate`, `Sign`, `Pow`, `Sqrt`, `Exp`, `Log`, `Log10`, `Sin`, `Cos`, `Tan`, `Asin`, `Acos`, `Atan`, `Atan2`, `Greatest`, `Least` |
+| String | `ToUpper`, `ToLower`, `Trim`, `TrimStart`, `TrimEnd`, `Substring`, `IndexOf`, `Replace`, `Contains`, `StartsWith`, `EndsWith`, `Concat`, `Join`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`. A string's length is its `Length` property. |
+| Date | `DateTime`, `DateOnly`, `TimeOnly` (literals), `AddYears`, `AddMonths`, `AddDays`, `AddHours`, `AddMinutes`, `AddSeconds`, `AddMilliseconds`, `DiffYears`, `DiffMonths`, `DiffWeeks`, `DiffDays`, `DiffHours`, `DiffMinutes`, `DiffSeconds`, `Now`, `UtcNow`, `NowOffset`, `UtcNowOffset`, `Today`. The family is meant to grow (decision 017.9; roadmap). |
+| Null handling | `Coalesce` |
+
+`Min` and `Max` are aggregates over a collection; the scalar pair is `Greatest` and `Least` (SQL's `GREATEST` /
+`LEAST`): `Price|Greatest(1)` ≡ `Greatest(Price, 1)`. The token each function had in grammar 0.3 is in decision 077's
+name table.
 
 Each `DT_ADD*` accepts only the date types that have that method: `ADDYEARS`, `ADDMONTHS` and `ADDDAYS` take `DateTime`,
 `DateTimeOffset` and `DateOnly`; `ADDHOURS` and `ADDMINUTES` take `DateTime`, `DateTimeOffset` and `TimeOnly`;
 `ADDSECONDS` and `ADDMILLISECONDS` take `DateTime` and `DateTimeOffset`. `THEN_ORDER_*` needs an ordered collection, so
-it follows `ORDER_ASC` or `ORDER_DESC`. Both are checked when the selector is parsed (decision 035).
+it follows `OrderBy` or `OrderByDescending`. Both are checked when the selector is parsed (decision 035).
 
-**Date differences** (decision 065). `DT_DIFFDAYS`, `DT_DIFFHOURS`, `DT_DIFFMINUTES` and `DT_DIFFSECONDS` give the
-time elapsed from a start to an end, as a `double`, fractions included: `ShippedAt|$FN_DT_DIFFDAYS(CreatedAt)` is
-`(ShippedAt - CreatedAt).TotalDays`, the same as `$FN_DT_DIFFDAYS(ShippedAt, CreatedAt)`, and is negative when the
+**Date differences** (decision 065). `DiffDays`, `DiffHours`, `DiffMinutes` and `DiffSeconds` give the
+time elapsed from a start to an end, as a `double`, fractions included: `ShippedAt|DiffDays(CreatedAt)` is
+`(ShippedAt - CreatedAt).TotalDays`, the same as `DiffDays(ShippedAt, CreatedAt)`, and is negative when the
 end comes first. Both sides must be the same type: two `DateTime`, two `DateTimeOffset` (compared as instants,
 whatever their offsets) or two `DateOnly` (whole days, through `DayNumber`). `TimeOnly` isn't accepted, since a time
 of day has no direction across midnight. If either side is nullable the result is `double?`, `null` when either is.
 Arithmetic stays numeric (decision 027), so `ShippedAt - CreatedAt` is rejected with a pointer to these functions.
-For an age, start from now: `$FN_DT_UTCNOW|$FN_DT_DIFFDAYS(CreatedAt)` on a `DateTime`, and
-`$FN_DT_UTCNOWOFFSET|$FN_DT_DIFFDAYS(CreatedAt)` on a `DateTimeOffset`. `NOWOFFSET` and `UTCNOWOFFSET` are
+For an age, start from now: `UtcNow()|DiffDays(CreatedAt)` on a `DateTime`, and
+`UtcNowOffset()|DiffDays(CreatedAt)` on a `DateTimeOffset`. `NOWOFFSET` and `UTCNOWOFFSET` are
 `DateTimeOffset.Now` and `DateTimeOffset.UtcNow`.
 
 ```csharp
-PropertySelector<Shipment> transit = "DeliveredAt|$FN_DT_DIFFHOURS(ShippedAt)";   // double? if DeliveredAt is nullable
-PropertySelector<Order> age = "$FN_DT_UTCNOWOFFSET|$FN_DT_DIFFDAYS(CreatedAt)";   // CreatedAt is a DateTimeOffset
+PropertySelector<Shipment> transit = "DeliveredAt|DiffHours(ShippedAt)";   // double? if DeliveredAt is nullable
+PropertySelector<Order> age = "UtcNowOffset()|DiffDays(CreatedAt)";   // CreatedAt is a DateTimeOffset
 ```
 
-`DT_DIFFWEEKS` is the same, divided by 7.
+`DiffWeeks` is the same, divided by 7.
 
-**Complete months and years** (decision 066). `DT_DIFFMONTHS` and `DT_DIFFYEARS` count whole units, as an `int`
+**Complete months and years** (decision 066). `DiffMonths` and `DiffYears` count whole units, as an `int`
 (`int?` with a nullable side): the calendar months from start to end, less one while the end's day of the month and
 time of day haven't reached the start's. Years are complete months / 12. So an age or a tenure reads as people
 expect, and a negative span counts toward zero:
@@ -255,8 +286,8 @@ land on Feb 28. A `DateOnly` has no time of day, so only the day counts. A `Date
 values in different offsets are compared on one calendar.
 
 ```csharp
-PropertySelector<Customer> age = "$FN_DT_TODAY|$FN_DT_DIFFYEARS(BirthDate)";        // BirthDate is a DateTime
-PropertySelector<Subscription> tenure = "$FN_DT_UTCNOWOFFSET|$FN_DT_DIFFMONTHS(StartedAt)";
+PropertySelector<Customer> age = "Today()|DiffYears(BirthDate)";        // BirthDate is a DateTime
+PropertySelector<Subscription> tenure = "UtcNowOffset()|DiffMonths(StartedAt)";
 ```
 
 Only PostgreSQL translates a date subtraction. SQL Server and SQLite need `UseDateDifferenceTranslation()` from the
@@ -264,54 +295,54 @@ EF add-on. Even with it, SQLite has no difference of any unit on a `DateTimeOffs
 `DateOnly`. Complete months and years are built from date parts, so on a `DateOnly` they need no fallback anywhere. See `query-shaper.md` → "Date differences per provider".
 
 **Aggregate result types** follow `Enumerable`'s overload for the element type, and the selector's `Type` matches
-the expression it builds. `AGGR_MIN`, `AGGR_MAX` and `AGGR_AVG` first lift a non-nullable value element to its
+the expression it builds. `Min`, `Max` and `Average` first lift a non-nullable value element to its
 nullable form (`Numbers.Select(x => (int?)x).Max()`), so **an empty collection gives `null`**, both in memory and
 in SQL (decision 014):
 
 | Function | Element type → result |
 |---|---|
-| `AGGR_COUNT`, `AGGR_COUNTDISTINCT` | `int` (`AGGR_LONG_COUNT`: `long`). `AGGR_COUNTDISTINCT` counts distinct **non-null** values, like SQL's `COUNT(DISTINCT x)`, so `[1, null, 1, 2]` gives 2 in memory and in SQL (decision 020). |
-| `AGGR_SUM` | the element type: `int` → `int`, `decimal?` → `decimal?`, … An empty collection sums to 0. |
-| `AGGR_MIN`, `AGGR_MAX` | the nullable element type: `int` → `int?`, `decimal?` → `decimal?`, … |
-| `AGGR_AVG` | `int`, `long`, `double` → `double?`; `float` → `float?`; `decimal` → `decimal?` (nullable elements give the same) |
-| `AGGR_MIN`, `AGGR_MAX` on other comparable types | `DateTime` → `DateTime?` (any value type is lifted); reference types such as `string` stay as they are, through the generic overload |
+| `Count`, `CountDistinct` | `int` (`LongCount`: `long`). `CountDistinct` counts distinct **non-null** values, like SQL's `COUNT(DISTINCT x)`, so `[1, null, 1, 2]` gives 2 in memory and in SQL (decision 020). |
+| `Sum` | the element type: `int` → `int`, `decimal?` → `decimal?`, … An empty collection sums to 0. |
+| `Min`, `Max` | the nullable element type: `int` → `int?`, `decimal?` → `decimal?`, … |
+| `Average` | `int`, `long`, `double` → `double?`; `float` → `float?`; `decimal` → `decimal?` (nullable elements give the same) |
+| `Min`, `Max` on other comparable types | `DateTime` → `DateTime?` (any value type is lifted); reference types such as `string` stay as they are, through the generic overload |
 
-`AGGR_SUM` and `AGGR_AVG` support the numeric types `int`, `long`, `float`, `double` and `decimal`, and their nullable
+`Sum` and `Average` support the numeric types `int`, `long`, `float`, `double` and `decimal`, and their nullable
 forms. Anything else is rejected by their signature, which takes "a collection of numbers", with the collection type as
-written: "$FN_AGGR_AVG must be applied to a collection of numbers, not a List<TimeSpan>: '$FN_AGGR_AVG'." (or
+written: "Average() must be applied to a collection of numbers, not a List<TimeSpan>: 'Average()'." (or
 `List<TimeSpan?>` for a nullable element). It's a `SelectorParseException` in both forms: when parsed in the generic
 form, and when built in the non-generic form.
 
-**An aggregate of a per-element value (decision 063).** `AGGR_SUM`, `AGGR_AVG`, `AGGR_MIN` and `AGGR_MAX` also take one
+**An aggregate of a per-element value (decision 063).** `Sum`, `Average`, `Min` and `Max` also take one
 argument, computed on each element and then aggregated, so the value doesn't have to be a property:
 
 ```text
-Lines|$FN_AGGR_SUM(Quantity * UnitPrice)                 an order's total
-Lines|$FN_AGGR_MAX(UnitPrice * 1.21)                     its most expensive line, with tax
-Shipments|$FN_AGGR_AVG(Weight|$FN_MATH_CEILING)          a function per element
-$FN_AGGR_SUM(Quantity * UnitPrice)|$FN_MATH_ROUND(2)     on a group of lines (QueryShaper's ApplySelect)
+Lines|Sum(Quantity * UnitPrice)                 an order's total
+Lines|Max(UnitPrice * 1.21)                     its most expensive line, with tax
+Shipments|Average(Weight|Ceiling())          a function per element
+Sum(Quantity * UnitPrice)|Round(2)     on a group of lines (QueryShaper's ApplySelect)
 ```
 
 The argument is read on the element, like an ordering key, and the target can be any collection. It builds
 `Lines.Select(x => x.Quantity * x.UnitPrice).Sum()`, which EF Core translates to one SQL aggregate (checked on SQLite,
 SQL Server and PostgreSQL). The result type follows the table above with the argument's type in place of the element
 type: `Sum` of an `int` expression is an `int`, `Avg` of one a `double?`, and `MIN`/`MAX` lift it to nullable, so an empty
-collection still sums to 0 and gives `null` otherwise. `AGGR_SUM` and `AGGR_AVG` need the argument to be an `int`,
+collection still sums to 0 and gives `null` otherwise. `Sum` and `Average` need the argument to be an `int`,
 `long`, `float`, `double` or `decimal` (or nullable), the types `Enumerable.Sum` takes; a `short` property can be
-widened with arithmetic (`Stock * 1`). `AGGR_MIN` and `AGGR_MAX` take any value. Without an argument the four functions
-are unchanged, and `AGGR_COUNT` takes none (a "count where" is a different function).
+widened with arithmetic (`Stock * 1`). `Min` and `Max` take any value. Without an argument the four functions
+are unchanged, and `Count` takes none (a "count where" is a different function).
 
 **Math result types.** `ROUND`, `CEILING`, `FLOOR` and `TRUNCATE` use the `Math` overload for the operand type when
 there is one, and `double` otherwise (`CEILING` on an `int` → `double`). **On a `decimal` they are exact** and return
-`decimal` (decision 024): `Price|$FN_MATH_ROUND(3)` on `0.5015m` is `0.502m`. The other math functions return
+`decimal` (decision 024): `Price|Round(3)` on `0.5015m` is `0.502m`. The other math functions return
 `double`, and `SIGN` returns `int`. What each provider translates (measured, see `query-shaper.md` → "Math functions
 per provider"): SQL Server translates every math function on every numeric type. SQLite can't translate the four on a
 `decimal`; register `UseDecimalMathAsDouble()` there. PostgreSQL can't translate `ROUND` with digits on anything but
-a `decimal` (`Reviews.Stars|$FN_AGGR_AVG|$FN_MATH_ROUND(2)`, since the average of an `int` is a `double`), because it
+a `decimal` (`Reviews.Stars|Average()|Round(2)`, since the average of an `int` is a `double`), because it
 has no `round(double precision, int)`; register `UseDoubleRoundingAsDecimal()` there.
 
 **`MAX` and `MIN`** (decision 025) pick the larger or smaller of two values in the same row. For the largest value
-across a collection, use `AGGR_MAX`/`AGGR_MIN`. They're built as a conditional (`a >= b ? a : b`), not as a call to
+across a collection, use `Max`/`Min`. They're built as a conditional (`a >= b ? a : b`), not as a call to
 `Math.Max`, so they translate on every provider: as `CASE WHEN … END` in SQL, including SQL Server before 2022, which
 has no `GREATEST`. On SQLite a `decimal` comparison stays exact (EF's `ef_compare`).
 - **Type:** the operands' common type, widened as in arithmetic: `MAX(int, long)` → `long`, `MAX(Price, 1)` → `decimal`,
@@ -320,27 +351,27 @@ has no `GREATEST`. On SQLite a `decimal` comparison stays exact (EF's `ef_compar
   nullable only when both operand types are (`MAX(int?, int)` → `int`, `MAX(int?, int?)` → `int?`). To get null whenever
   either is null, coalesce first, or test for null separately.
 - **Cost:** each operand appears twice in the SQL, and a nullable one three times. That's free for columns, but an operand
-  that is itself a subquery (`Reviews|$FN_AGGR_COUNT`) may be computed more than once per row.
+  that is itself a subquery (`Reviews|Count()`) may be computed more than once per row.
 - In memory, `NaN` isn't propagated the way `Math.Max` does it: `MAX(NaN, 1)` is 1. Note that SQL and .NET round halves differently: SQLite rounds
 4.5 to 5, and .NET's `Math.Round` gives 4 (to even).
 
 **Declared type (`Type`).** A selector's declared type is either the type of the expression it builds, or `null` when
 that can't be known until the expression is built. It is never a different type. In the generic form it is known
-when the selector is parsed, function arguments included (decision 018): `$FN_MATH_MAX(Amount, 5.0)` declares `double`
-and `Quantity|$FN_MATH_MAX(Views)` declares `long` on a `long` `Views`. In the non-generic form a property has no type
+when the selector is parsed, function arguments included (decision 018): `Greatest(Amount, 5.0)` declares `double`
+and `Quantity|Greatest(Views)` declares `long` on a `long` `Views`. In the non-generic form a property has no type
 until the expression is built, so anything that depends on one declares `null`. `ToGeneric<T>()` reparses the text
 and gives you the types.
 
 `Type` is the whole chain's type. Each part of the chain (the selector itself, then each `ChildSelector` after a `|`)
-also has a `PartType`: the type that part alone declares. In `Phones|$FN_AGGR_COUNT` the first part's `PartType` is
+also has a `PartType`: the type that part alone declares. In `Phones|Count()` the first part's `PartType` is
 `List<Phone>` and `Type` is `int`. Use `Type` unless you are walking the parts yourself.
 
 **Typed function arguments (decision 018).** In the generic form, each argument is parsed in the generic form against
 its scope type:
-- **The scope root** for almost every function. In `PropertySelector<Order>`, the `Views` in `Quantity|$FN_MATH_MAX(Views)` is read on
+- **The scope root** for almost every function. In `PropertySelector<Order>`, the `Views` in `Quantity|Greatest(Views)` is read on
   `Order`, the same place it is resolved when the expression is built.
-- **The element of the target** for the ordering functions and for `AGGR_SUM`, `AGGR_AVG`, `AGGR_MIN` and `AGGR_MAX`
-  with an argument. In `Lines|$FN_ORDER_ASC(Weight)` and `Lines|$FN_AGGR_SUM(Quantity * UnitPrice)`, the argument is
+- **The element of the target** for the ordering functions and for `Sum`, `Average`, `Min` and `Max`
+  with an argument. In `Lines|OrderBy(Weight)` and `Lines|Sum(Quantity * UnitPrice)`, the argument is
   read on a line. Functions nested inside that argument resolve against the line too.
 
 So an unknown property inside an argument fails **when the selector is parsed** in the generic form ("Property
@@ -352,48 +383,48 @@ argument also names an unknown property.
 
 A function gets the value it works on, its *subject*, in one of two ways (decision 016):
 
-- **Piped:** the subject is the value before the `|`. `Name|$FN_STR_TRIM`, `Price|$FN_MATH_ROUND(2)`.
-- **Static:** the subject is the first argument, and the function starts the chain. `$FN_MATH_ROUND(Price, 2)`.
+- **Piped:** the subject is the value before the `|`. `Name|Trim()`, `Price|Round(2)`.
+- **Static:** the subject is the first argument, and the function starts the chain. `Round(Price, 2)`.
 
-**The rule: the piped value is the first argument.** `Price|$FN_MATH_ROUND(2)` and `$FN_MATH_ROUND(Price, 2)` build
+**The rule: the piped value is the first argument.** `Price|Round(2)` and `Round(Price, 2)` build
 the same expression. To turn one into the other, move the first argument in front of the `|`. Every other argument
-resolves against the scope root in both forms, so `Details.Price|$FN_MATH_ROUND(Digits)` reads `p.Digits`, not
+resolves against the scope root in both forms, so `Details.Price|Round(Digits)` reads `p.Digits`, not
 `p.Details.Digits`.
 
 | Functions | Piped | Static |
 |---|---|---|
-| `AGGR_*`, `ELM_*`, `ORDER_*`, `THEN_ORDER_*`, the instance string functions (`STR_LENGTH`, `TOUPPER`, `TOLOWER`, `TRIM*`, `SUBSTRING`, `INDEXOF`, `REPLACE`, `CONTAINS`, `STARTSWITH`, `ENDSWITH`), `COALESCE` | ✅ the usual form | ❌ (at the head of a chain the subject is the root itself, e.g. `$FN_AGGR_COUNT` on a group) |
-| every `MATH_*`, `STR_CONCAT`, `STR_COMPARE`, `STR_ISNULLOREMPTY`, `STR_ISNULLORWHITESPACE`, every `DT_ADD*` | ✅ | ✅ |
-| `DT_NOW`, `DT_UTCNOW`, `DT_TODAY`, `DT_DATETIME`, `DT_DATEONLY`, `DT_TIMEONLY`, `STR_JOIN` | ❌ rejected | ✅ the only form |
+| `AGGR_*`, `ELM_*`, `ORDER_*`, `THEN_ORDER_*`, the instance string functions (`STR_LENGTH`, `TOUPPER`, `TOLOWER`, `TRIM*`, `SUBSTRING`, `INDEXOF`, `REPLACE`, `CONTAINS`, `STARTSWITH`, `ENDSWITH`), `Coalesce` | ✅ the usual form | ❌ (at the head of a chain the subject is the root itself, e.g. `Count()` on a group) |
+| every `MATH_*`, `Concat`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`, every `DT_ADD*` | ✅ | ✅ |
+| `Now`, `UtcNow`, `Today`, `DateTime`, `DateOnly`, `TimeOnly`, `Join` | ❌ rejected | ✅ the only form |
 
 ```csharp
-"Created|$FN_DT_ADDDAYS(3)"                     // p.Created.AddDays(3); declares DateOnly on a DateOnly
-"Name|$FN_STR_TRIM|$FN_STR_CONCAT(\"!\")"        // string.Concat(p.Name.Trim(), "!")
-"Reviews.Stars|$FN_AGGR_MAX|$FN_COALESCE(0)|$FN_MATH_MAX(3)"
-"Price|$FN_MATH_ROUND(2) * 3"                   // inside arithmetic
+"Created|AddDays(3)"                     // p.Created.AddDays(3); declares DateOnly on a DateOnly
+"Name|Trim()|Concat(\"!\")"        // string.Concat(p.Name.Trim(), "!")
+"Reviews.Stars|Max()|Coalesce(0)|Greatest(3)"
+"Price|Round(2) * 3"                   // inside arithmetic
 ```
 
-- **Symmetric functions** (`MATH_MAX`, `MATH_POW`, `STR_CONCAT`, …) follow the same rule: `A|$FN_MATH_MAX(B)` is
+- **Symmetric functions** (`Greatest`, `Pow`, `Concat`, …) follow the same rule: `A|Greatest(B)` is
   `Math.Max(A, B)`.
-- **Don't repeat the subject.** `Inner|$FN_MATH_MAX(A, 1)` is `Math.Max(Inner, A, 1)`, which is one argument too many.
+- **Don't repeat the subject.** `Inner|Greatest(A, 1)` is `Math.Max(Inner, A, 1)`, which is one argument too many.
   It's rejected with `SelectorParseException`: "…can't be called with 2 arguments besides the piped value… The piped value
-  is its first argument, so 'Inner|$FN_MATH_MAX(…)' means '$FN_MATH_MAX(Inner, …)'."
-- **Functions without a subject reject the pipe** when the selector is parsed: "$FN_DT_NOW takes no piped value, but
-  'Created' is piped into it. Write it at the start of a chain: '$FN_DT_NOW'." `STR_JOIN` is rejected too, because its
-  first argument is the separator, so `Tags|$FN_STR_JOIN(", ")` would mean `string.Join(Tags, ", ")`. Pass the value
-  after the separator instead: `$FN_STR_JOIN(", ", Name, Nickname)`.
+  is its first argument, so 'Inner|Greatest(…)' means 'Greatest(Inner, …)'."
+- **Functions without a subject reject the pipe** when the selector is parsed: "Now() takes no piped value, but
+  'Created' is piped into it. Write it at the start of a chain: 'Now()'." `Join` is rejected too, because its
+  first argument is the separator, so `Tags|Join(", ")` would mean `string.Join(Tags, ", ")`. Pass the value
+  after the separator instead: `Join(", ", Name, Nickname)`.
 - **Declared type:** in the generic form the subject's type comes from the chain, so a piped function knows it when
-  the selector is parsed (`Day|$FN_DT_ADDDAYS(3)` declares `DateOnly`). Since decision 018 the static form does too,
-  because its arguments are typed: `$FN_DT_ADDDAYS(Day, 3)` declares `DateOnly`, and `$FN_MATH_MAX(A, B)` the wider
+  the selector is parsed (`Day|AddDays(3)` declares `DateOnly`). Since decision 018 the static form does too,
+  because its arguments are typed: `AddDays(Day, 3)` declares `DateOnly`, and `Greatest(A, B)` the wider
   of the two types.
 - **The chain moves the subject; the arguments stay on the root** (decision 031). Each `|` step works on the value
   before it, but a function's arguments are always read from the scope root, the query's row type. On `AppPerson`,
-  `Phones|$FN_ELM_FIRST|Id|$FN_MATH_MIN(Id)` is `Math.Min(p.Phones.First().Id, p.Id)`: the subject is the phone's `Id`,
-  and the argument is the person's. To use a value from the chain, put it in the chain (`…|Id|$FN_MATH_MIN(5)`). The
+  `Phones|First()|Id|Least(Id)` is `Math.Min(p.Phones.First().Id, p.Id)`: the subject is the phone's `Id`,
+  and the argument is the person's. To use a value from the chain, put it in the chain (`…|Id|Least(5)`). The
   ordering functions are the exception: their arguments read from the collection's element. (`:` is reserved
   for a possible way to name a chain value in an argument; see the roadmap, Phase 6.)
 - **Wherever the chain starts**, arguments resolve against the scope root: after a literal or a function without a
-  subject too (decision 030.5). `5|$FN_MATH_MAX(Age)` builds `Math.Max(5, x.Age)`, and `$FN_DT_NOW|$FN_DT_ADDDAYS(Days)`
+  subject too (decision 030.5). `5|Greatest(Age)` builds `Math.Max(5, x.Age)`, and `Now()|AddDays(Days)`
   builds `DateTime.Now.AddDays(x.Days)`. Inside an ordering function's argument, the scope root is the element.
   The root is the target that `SelectorExpressions.CreateMemberAccess` was given, so a caller that invokes a selector's
   `PropertyAccess` directly, without it, still gets the root only from the piped value.
@@ -401,32 +432,32 @@ resolves against the scope root in both forms, so `Details.Price|$FN_MATH_ROUND(
 
 ## Coalesce: a default for null
 
-`$FN_COALESCE` takes its first operand from the pipe, and its arguments are the fallbacks in order (decision 015):
+`Coalesce()` takes its first operand from the pipe, and its arguments are the fallbacks in order (decision 015):
 
 ```csharp
-PropertySelector<Product> stars   = "Reviews.Stars|$FN_AGGR_MAX|$FN_COALESCE(0)"; // p.Reviews.Select(r => (int?)r.Stars).Max() ?? 0  → int
-PropertySelector<Product> touched = "DeletedAt|$FN_COALESCE(CreatedAt)";          // p.DeletedAt ?? p.CreatedAt                   → DateTime
-PropertySelector<Item>    first   = "First|$FN_COALESCE(Second, Third, 0)";         // x.First ?? x.Second ?? x.Third ?? 0
+PropertySelector<Product> stars   = "Reviews.Stars|Max()|Coalesce(0)"; // p.Reviews.Select(r => (int?)r.Stars).Max() ?? 0  → int
+PropertySelector<Product> touched = "DeletedAt|Coalesce(CreatedAt)";          // p.DeletedAt ?? p.CreatedAt                   → DateTime
+PropertySelector<Item>    first   = "First|Coalesce(Second, Third, 0)";         // x.First ?? x.Second ?? x.Third ?? 0
 ```
 
 - Every argument is a selector (a literal, a property, a chain, a function), resolved against the scope root.
-  EF translates the result to SQL `COALESCE`.
+  EF translates the result to SQL `Coalesce`.
 - Every operand except the last must be able to be null (`Nullable<>` or a reference type). Otherwise the selector is
-  rejected, including a non-nullable piped value (`Quantity|$FN_COALESCE(0)` on an `int`), with a
+  rejected, including a non-nullable piped value (`Quantity|Coalesce(0)` on an `int`), with a
   `SelectorParseException`: when parsed, or when built if the non-generic form only finds out then.
 - Types unify like C#'s `??`: numbers widen (`decimal? ?? 0` → `decimal`, `int? ?? long` → `long`), and other types
   must match exactly (`DateTime?` with `DateTime`, an enum with the same enum). The result is nullable only if the last
   operand is.
-- Collections can't be coalesced, and the function needs a piped value: `$FN_COALESCE(a, 0)` at the head of a chain
+- Collections can't be coalesced, and the function needs a piped value: `Coalesce(a, 0)` at the head of a chain
   is rejected.
 - **Declared type (`Type`) when the selector is parsed:** exact in the generic form, property fallbacks included
-  (decision 018), so a function can be chained after it (`DeletedAt|$FN_COALESCE(CreatedAt)|$FN_DT_ADDDAYS(1)`). The
-  rules above are also checked then, so `LastUpdated|$FN_COALESCE(Name)` is rejected when parsed. In the non-generic
+  (decision 018), so a function can be chained after it (`DeletedAt|Coalesce(CreatedAt)|AddDays(1)`). The
+  rules above are also checked then, so `LastUpdated|Coalesce(Name)` is rejected when parsed. In the non-generic
   form a property fallback has no type until the expression is built, except that a string subject declares
   `string`. Code that builds the expression first, such as the QueryShaper mapper, still checks the result type.
-- Coalesce works inside arithmetic (`A|$FN_COALESCE(0) + 1`). A quoted default can hold any character, with `"`
-  written as `""` (`Nickname|$FN_COALESCE("n/a")`), and a date default is a date literal
-  (`DeletedAt|$FN_COALESCE($FN_DT_DATETIME("2024-01-01"))`).
+- Coalesce works inside arithmetic (`A|Coalesce(0) + 1`). A quoted default can hold any character, with `"`
+  written as `""` (`Nickname|Coalesce("n/a")`), and a date default is a date literal
+  (`DeletedAt|Coalesce(DateTime("2024-01-01"))`).
 
 ## Null propagation
 
@@ -436,29 +467,29 @@ the declared type, the built type, the value in memory and the value from the da
 
 | Selector | Type | When the input is null |
 |---|---|---|
-| `MaybeAverage\|$FN_MATH_ROUND(2)` (a `double?`) | `double?` | null |
-| `Deleted\|$FN_DT_ADDDAYS(1)` (a `DateTime?`) | `DateTime?` | null |
-| `$FN_MATH_POW(MaybeQuantity, 2)`, `Created\|$FN_DT_ADDDAYS(MaybeDays)` | `double?`, `DateTime?` | null if any operand is |
-| `Description\|$FN_STR_LENGTH` (a `string?`) | `int?` | null |
+| `MaybeAverage\|Round(2)` (a `double?`) | `double?` | null |
+| `Deleted\|AddDays(1)` (a `DateTime?`) | `DateTime?` | null |
+| `Pow(MaybeQuantity, 2)`, `Created\|AddDays(MaybeDays)` | `double?`, `DateTime?` | null if any operand is |
+| `Description\|Length` (a `string?`) | `int?` | null |
 | `Category.Parent.Id` (`Category? Parent`) | `int?` | null when there's no parent |
-| `Reviews\|$FN_ELM_FIRST\|Stars` | `int?` | null when there are no reviews |
+| `Reviews\|First()\|Stars` | `int?` | null when there are no reviews |
 
 - **What can be null:** a `Nullable<T>` value; a property declared with a nullable reference type (`Category? Parent`,
   `string? Description`), read from the C# nullable annotations; anything read through one of those; and the result of
-  `ELM_FIRST`, `ELM_LAST` or `ELM_AT` on a collection of objects, which is null when there's no such element. Code
+  `First`, `Last` or `ELM_AT` on a collection of objects, which is null when there's no such element. Code
   compiled without nullable annotations is read as not null, as before.
 - **What isn't:** a required navigation (`Category Category`), a non-nullable string, a collection, and a value read
   element by element inside a collection unless its own path can be null (`Parts.Next.Id` is `IEnumerable<int?>`).
-  `ELM_FIRST` on a collection of values (`Numbers|$FN_ELM_FIRST`) gives the type's default, as `FirstOrDefault` does.
-- **Functions that handle null themselves** are called with it, and keep their types: `COALESCE`,
-  `STR_ISNULLOREMPTY`, `STR_ISNULLORWHITESPACE`, `STR_CONCAT`, `STR_COMPARE`, `MATH_MAX`, `MATH_MIN` and the `DT_DIFF*`
+  `First` on a collection of values (`Numbers|First()`) gives the type's default, as `FirstOrDefault` does.
+- **Functions that handle null themselves** are called with it, and keep their types: `Coalesce`,
+  `IsNullOrEmpty`, `IsNullOrWhiteSpace`, `Concat`, `Compare`, `Greatest`, `Least` and the `DT_DIFF*`
   family (which already gave a nullable result). A custom function says so with `HandlesNull = true` on
   `SelectorTokenAttribute` or `FunctionOptions`; by default a null piped value gives null without calling it.
 - **How it's built:** a null check in front of the step, `x.Optional == null ? null : (int?)x.Optional.Id`. EF Core
   translates it on SQLite, SQL Server and PostgreSQL.
 - `MemberFilter.Next`, `FunctionCatalog.After` and QueryShaper's descriptions report the nullable types, so a UI
   offers `IsEmpty` on these values, and QueryShaper's `OrderNulls` moves them.
-- Not covered: an argument that can be null in the string functions (`Name|$FN_STR_SUBSTRING(MaybeIndex)`) still
+- Not covered: an argument that can be null in the string functions (`Name|Substring(MaybeIndex)`) still
   throws in memory.
 
 ## Generic vs non-generic
@@ -486,9 +517,9 @@ Anything wrong with the selector text is a `SelectorParseException`, which deriv
 
 ```
 "Lines|Missing"                              → Property 'Missing' was not found on type 'Line'. Position 6 in 'Lines|Missing'.
-"$FN_MATH_MAX(Amount, $FN_MATH_SQRT(Missing))" → position 35, inside the nested argument
+"Greatest(Amount, Sqrt(Missing))" → position 35, inside the nested argument
 "Amount * 2 3"                               → Unexpected '3': an operator is missing before it. Position 11 in 'Amount * 2 3'.
-"Name|$FN_NOPE(1)"                           → Unknown function '$FN_NOPE'. Position 5 in 'Name|$FN_NOPE(1)'.
+"Name|Nope(1)"                           → Unknown function 'Nope()'. Position 5 in 'Name|Nope(1)'.
 ```
 
 - **When the selector is parsed:** syntax errors (unbalanced parentheses, an unterminated string, an empty part such
@@ -507,8 +538,8 @@ Anything wrong with the selector text is a `SelectorParseException`, which deriv
   the full text isn't known at that point. A non-numeric property operand is found here too, with `Selector` the
   operation's canonical text (`ToString()`) and `Position` its operator: `Age + Name * 2` reports
   `'Name * 2'`, position 5. A function's type mismatch is found here too, with the generic form's detail: `Selector`
-  is the function as written with its piped value when that value is an argument (`Name|$FN_MATH_SQRT`, position 5),
-  or the function alone when it's the target (`true|$FN_STR_LENGTH` → `'$FN_STR_LENGTH'`, position 0).
+  is the function as written with its piped value when that value is an argument (`Name|Sqrt()`, position 5),
+  or the function alone when it's the target (`true|Length` → `'$FN_STR_LENGTH'`, position 0).
 
 ## Limits
 
@@ -522,7 +553,7 @@ is parsed, and going over either is a `SelectorParseException`:
 
 **Depth** is the depth of the expression the selector builds. A property path counts one level per segment
 (`Next.Next.Age` is 3). A function, an arithmetic operation and a negation each count one, plus their deepest operand.
-A chain step adds to what it receives: `Name|$FN_STR_TRIM` is 2, and `Age|$FN_MATH_MAX(Next.Age)` is 3. So a flat sum
+A chain step adds to what it receives: `Name|Trim()` is 2, and `Age|Greatest(Next.Age)` is 3. So a flat sum
 of 33 terms is too deep, because each `+` wraps the sum before it. Parentheses count one level each, even though they
 add nothing to the expression.
 
@@ -531,7 +562,7 @@ catch. The limits are global settings, read on every parse. Raising them is allo
 limit error has no `Position`, and its `Selector` is the whole text.
 
 ```
-"$FN_MATH_SQRT(" × 32 + "Age" + ")" × 32  → The selector is nested more than 32 levels deep (SelectorLimits.MaxDepth).
+"Sqrt(" × 32 + "Age" + ")" × 32  → The selector is nested more than 32 levels deep (SelectorLimits.MaxDepth).
 a 2,001-character selector               → The selector is 2001 characters long; the limit is 2000 (SelectorLimits.MaxLength).
 ```
 
@@ -542,20 +573,20 @@ forms give the same text, and `ToGeneric<T>()` and `OrderParameters<T>` rely on 
 normalized, not echoed:
 
 - Function arguments are separated by `, `, and a function without arguments has no parentheses
-  (`Reviews|$FN_AGGR_COUNT`).
+  (`Reviews|Count()`).
 - Arithmetic gets only the parentheses its structure needs: `(A * B) + C` becomes `A * B + C`, while
   `A - (B - C)` keeps its parentheses.
 - Literals are written the way `SelectorLiteral.Format` writes them: `42`, `-3`, `5L`, `9.99m`,
   `true`, `"say ""hi"""`. A double always has a `.` or an exponent (`2.0`, `1E+20`), so it reads back
   as a double.
-- Date literals keep the text they were written with (`$FN_DT_DATEONLY("2025-01-31")`).
-- A function keeps the form it was written in: `Price|$FN_MATH_ROUND(2)` stays piped, and
-  `$FN_MATH_ROUND(Price, 2)` stays static.
+- Date literals keep the text they were written with (`DateOnly("2025-01-31")`).
+- A function keeps the form it was written in: `Price|Round(2)` stays piped, and
+  `Round(Price, 2)` stays static.
 
 ## Extending: custom functions
 
 A function is a table of overloads (decisions 019 and 034) registered under a token. Use a vendor-scoped token such as
-`$FN_ACME_PERCENT`, since a duplicate is rejected. The quickest way is one call at startup (decision 068):
+`Percent()`, since a duplicate is rejected. The quickest way is one call at startup (decision 068):
 
 ```csharp
 using System.Linq.Expressions;
@@ -564,9 +595,9 @@ using Steverzag.PropertySelectors.Registration;
 
 public static class AcmeFunctions
 {
-    public const string Percent = "$FN_ACME_PERCENT";
+    public const string Percent = "Percent()";
 
-    // $FN_ACME_PERCENT(Discount, Total), or piped: Discount|$FN_ACME_PERCENT(Total)
+    // Percent(Discount, Total), or piped: Discount|Percent(Total)
     public static readonly IReadOnlyList<FunctionSignature> PercentTable =
     [
         new([ArgumentConstraint.Numeric, ArgumentConstraint.Numeric],
@@ -602,7 +633,7 @@ A function can also be written as selector types, which is how the built-in ones
 
 1. Inherit `FunctionPropertySelector<T>` and the non-generic `FunctionPropertySelector`.
 2. Expose public constructors `()` and `(List<PropertySelector>)`.
-3. Decorate both with `[SelectorToken("$FN_ACME_PERCENT")]`. Set `Category` so UIs can group it.
+3. Decorate both with `[SelectorToken("Percent()")]`. Set `Category` so UIs can group it.
 4. Implement `IFunctionSignatures` in both records, with a static `Signatures` property that returns the table. The
    registry rejects a function without it.
 5. At startup, call `SelectorRegistry.RegisterAssembly(typeof(MyFunc<>).Assembly)`.
@@ -614,7 +645,7 @@ A signature has:
   `IsLiteral`).
 - **`Target`** (default `Any`): what the piped value must be, for functions that work on it (`Collection` for the
   aggregates, `String` for `TRIM`).
-- **`Rest`** (optional): the constraint for any number of extra arguments, as in `COALESCE` and `STR_JOIN`.
+- **`Rest`** (optional): the constraint for any number of extra arguments, as in `Coalesce` and `Join`.
 - **A result rule** `(targetType, argumentTypes) → Type?`. Either type may be `null` when it isn't known yet; return
   `null` then rather than guess.
 - **`Bind`**, which receives the arguments and returns the behaviour. It runs when the overload is resolved, so it can
@@ -626,10 +657,10 @@ one that is no worse for any argument and better for at least one wins: an exact
 candidates. Resolution happens when the selector is parsed if the known types settle it, and otherwise when the
 expression is built (the non-generic form with an untyped argument).
 
-**Error messages.** A wrong count says which counts are accepted ("$FN_MATH_ROUND can't be called with 3 arguments:
-'$FN_MATH_ROUND(1, 2, 3)'. It takes 1 or 2 arguments."). A wrong type names the argument, what it is, and what was
-expected ("$FN_MATH_SQRT: argument 1 ('Name') must be a number, not a string: '$FN_MATH_SQRT(Name)'."), the piped
-value ("the piped value 'Name' must be a number") or the target ("$FN_AGGR_SUM must be applied to a collection of
+**Error messages.** A wrong count says which counts are accepted ("Round() can't be called with 3 arguments:
+'Round(1, 2, 3)'. It takes 1 or 2 arguments."). A wrong type names the argument, what it is, and what was
+expected ("Sqrt(): argument 1 ('Name') must be a number, not a string: 'Sqrt(Name)'."), the piped
+value ("the piped value 'Name' must be a number") or the target ("Sum() must be applied to a collection of
 numbers, not a string"). Both are `SelectorParseException`s when the selector is parsed (see "Errors"). In the
 non-generic form, where a type is unknown until the expression is built, the signature is resolved again then with
 the built types, so a type error found only then is a `SelectorParseException` with the same detail.
@@ -683,11 +714,11 @@ it includes functions registered from other assemblies:
 - `FunctionCatalog.After(type)` answers "what can follow a value of this type with `|`?". It returns one
   `FunctionMatch` per overload that accepts the type. A match carries the arguments still to write (`Parameters` and
   `Rest`, without the piped one) and the `ResultType` (with `ResultTypeName`). The result type is `null` when it depends on an argument,
-  as for `MATH_MAX`. Functions that reject the pipe (`DT_NOW`, `STR_JOIN`) are never listed.
+  as for `Greatest`. Functions that reject the pipe (`Now`, `Join`) are never listed.
 
 A UI combines the two: pick a node from the tree, ask `After(node.Type)`, and repeat with the result type.
 To offer values for an argument, filter the properties with `match.Parameters[i].Accepts(property type)`. A literal-only
-argument (`IsLiteral`, as the index of `ELM_ATINDEX`) accepts no type: the UI asks for a literal instead.
+argument (`IsLiteral`, as the index of `ElementAt`) accepts no type: the UI asks for a literal instead.
 
 ```csharp
 FunctionCatalog.After(typeof(decimal));            // MATH_ROUND() → decimal, MATH_ROUND(an integer) → decimal, MATH_MAX(a number) → ?, …
@@ -703,17 +734,17 @@ categories are `Aggregation`, `Element`, `Ordering`, `Math`, `String`, `Date` an
 ### Completing a selector as it's typed
 
 The tree starts at the root and `After` knows only a type, so neither says what follows a function whose result is
-an object (`Reviews|$FN_ELM_FIRST|`). `filter.Next<T>(prefix)` answers that for any text typed so far, under a member
+an object (`Reviews|First()|`). `filter.Next<T>(prefix)` answers that for any text typed so far, under a member
 filter (decision 057). It answers one step: what can be written next.
 
 ```csharp
-var next = filter.Next<Product>("Reviews|$FN_ELM_FIRST|St");
-// next.Prefix    "Reviews|$FN_ELM_FIRST"   (parsed under the filter)
+var next = filter.Next<Product>("Reviews|First()|St");
+// next.Prefix    "Reviews|First()"   (parsed under the filter)
 // next.Separator SelectorSeparator.Pipe
 // next.Partial   "St"                      (not used to narrow: match it against Members[i].Name in the UI)
 // next.ChainType ProductReview
 // next.Members   Stars (MemberType int, ChainType int), Customer, CreatedAt, …
-// next.Functions $FN_COALESCE, …           (FunctionMatch, as After returns them)
+// next.Functions Coalesce(), …           (FunctionMatch, as After returns them)
 
 filter.Next<Product>("Reviews.");  // Stars: MemberType int, ChainType IEnumerable<int>, IsCollection; no functions
 filter.Next<Product>("");          // the root's members
@@ -722,7 +753,7 @@ filter.Next<Product>("");          // the root's members
 - The text is split at its last `|` or `.` outside parentheses and string literals. After `|` come members and
   functions, after `.` members only, and with no separator the root's members.
 - The chain's type comes from parsing the prefix, so it's known even when a function's catalog `ResultType` is
-  `null`: after `Deleted|$FN_COALESCE(Created)|` the members of `DateTime` follow.
+  `null`: after `Deleted|Coalesce(Created)|` the members of `DateTime` follow.
 - A member is listed only when the prefix with it parses under the filter, so a rule that depends on the source
   (`MemberContext.Source`) gives the same answer as a request. `Text` is what to write (`@True` for a name that reads as
   a literal); `MemberType` is the property's own type, `ChainType` the type of the whole chain with it.
@@ -734,20 +765,20 @@ filter.Next<Product>("");          // the root's members
     piped collection for the ordering and aggregate functions.
   - `Argument` names the innermost function: its descriptor, the argument's `Index` as written, the `ScopeType`, and
     the `Constraints` at that position (the piped value counted).
-  - Where only a literal fits (`Reviews|$FN_ELM_ATINDEX(`), or the scope isn't known (`Price|$FN_AGGR_SUM(`), nothing
+  - Where only a literal fits (`Reviews|ElementAt(`), or the scope isn't known (`Price|Sum(`), nothing
     is offered.
   - Only the selector being completed, and each open function and its piped value, are parsed. Earlier arguments
     are checked when the whole selector is.
 
   ```csharp
-  var next = filter.Next<Product>("Reviews|$FN_ORDER_DESC(Cre");
+  var next = filter.Next<Product>("Reviews|OrderByDescending(Cre");
   // next.Partial "Cre"; next.Members Stars, CreatedAt, …;
-  // next.Argument.Function.Token "$FN_ORDER_DESC", Index 0, ScopeType ProductReview
-  filter.Next<Product>("Reviews|$FN_AGGR_SUM(Stars * Cr");       // the review's members again
+  // next.Argument.Function.Token "OrderByDescending()", Index 0, ScopeType ProductReview
+  filter.Next<Product>("Reviews|Sum(Stars * Cr");       // the review's members again
   filter.Next<Product>("(Price + 1)|");                          // functions after a decimal
   ```
 - **Inside a string literal**, `InStringLiteral` is `true`, `Partial` is the text after the quote, and nothing is
-  offered; `Argument` still names the function, so a UI can offer a date picker inside `$FN_DT_DATETIME("`.
+  offered; `Argument` still names the function, so a UI can offer a date picker inside `DateTime("`.
 - `filter.Next(Type root, prefix)` is the same for a root known only at run time. `MemberFilter.All.Next<T>` is
   unfiltered.
 
@@ -776,7 +807,7 @@ filter.Parse<Person>("Created.Ticks");                               // Selector
     member produced. `CreatedAt.Date` is allowed; `CreatedAt.Date.Hour`, `CreatedAt.Date|Year` and
     `(CreatedAt.Date)|Year` are not (the reason is "Property 'Hour' on 'DateTime' is not allowed after 'Date'."). Translation depends on
     the database type of the value: on SQL Server `Date` is a SQL `date`, and `DATEPART(hour, …)` on a `date` is an
-    error. A function result starts afresh, so `CreatedAt|$FN_DT_ADDDAYS(1)|Year` is checked by type only, and no
+    error. A function result starts afresh, so `CreatedAt|AddDays(1)|Year` is checked by type only, and no
     probe covers members read from a function result.
   - **Whole values aren't members**, so no filter can restrict them. On SQLite, a `DateTimeOffset` or `TimeSpan`
     property supports `==` but not `>`/`<` (not translated) or ordering (`NotSupportedException`). Every other check
