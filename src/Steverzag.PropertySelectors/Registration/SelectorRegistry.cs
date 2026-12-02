@@ -27,9 +27,12 @@ namespace Steverzag.PropertySelectors.Registration
 		private static readonly ConcurrentDictionary<(string Token, FunctionTable Table, Type? ElementType), SelectorFactories> TableFactoryCache = new();
 		private static readonly ConcurrentDictionary<Type, Func<string, List<PropertySelector>, FunctionTable, PropertySelector>> TableConstructors = new();
 
+		private static readonly object RegistrationLock = new();
+		private static readonly HashSet<string> BuiltIns = new(StringComparer.Ordinal);
+
 		private static readonly Lazy<bool> OwnAssemblyScan = new(() =>
 		{
-			RegisterAssembly(typeof(SelectorRegistry).Assembly);
+			RegisterAssemblyCore(typeof(SelectorRegistry).Assembly, builtIn: true);
 			return true;
 		}, LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -50,21 +53,32 @@ namespace Steverzag.PropertySelectors.Registration
 		}
 
 		/// <summary>
-		/// Registers the selectors that implement a function token. Prefer <see cref="RegisterAssembly"/>, which reads the
-		/// token from <see cref="SelectorTokenAttribute"/>.
+		/// Registers the selectors that implement a function. Prefer <see cref="RegisterAssembly"/>, which reads the name
+		/// from <see cref="SelectorTokenAttribute"/>.
 		/// </summary>
 		/// <remarks>
 		/// Either form may be <see langword="null"/> and registered by a later call. Registering the same type again does
-		/// nothing.
+		/// nothing. A name belongs to one registration, whatever its signatures: a built-in's name can be taken over only
+		/// with <see cref="SelectorTokenAttribute.Replace"/>.
 		/// </remarks>
 		/// <param name="token">The function's name, an identifier such as <c>Distance</c>.</param>
 		/// <param name="openGenericSelectorType">The generic form, as an open generic type such as <c>typeof(MyFunc&lt;&gt;)</c>, or <see langword="null"/>.</param>
 		/// <param name="nonGenericSelectorType">The non-generic form, or <see langword="null"/>.</param>
 		/// <exception cref="ArgumentException">
-		/// The name isn't an identifier, a type isn't a selector of the right
-		/// shape or doesn't implement <see cref="IFunctionSignatures"/>, or the token already has a different type in that form.
+		/// The name isn't an identifier, or a type isn't a selector of the right shape or doesn't implement
+		/// <see cref="IFunctionSignatures"/>.
+		/// </exception>
+		/// <exception cref="InvalidOperationException">
+		/// The name is a built-in's and <see cref="SelectorTokenAttribute.Replace"/> isn't set, it differs from a registered
+		/// name only by case, or it's already registered to other types or from a table.
 		/// </exception>
 		public static void Register(string token, Type? openGenericSelectorType, Type? nonGenericSelectorType)
+		{
+			Initialize();
+			RegisterTypes(token, openGenericSelectorType, nonGenericSelectorType, builtIn: false);
+		}
+
+		private static void RegisterTypes(string token, Type? openGenericSelectorType, Type? nonGenericSelectorType, bool builtIn)
 		{
 			ValidateToken(token);
 
@@ -81,13 +95,43 @@ namespace Steverzag.PropertySelectors.Registration
 					throw new ArgumentException($"The provided type {type.FullName} declares no signatures. A function selector must implement {nameof(IFunctionSignatures)}.", name);
 			}
 
-			Entries.AddOrUpdate(token,
-				_ => new SelectorRegistration(openGenericSelectorType, nonGenericSelectorType),
-				(_, existing) => existing.Table is not null
-					? throw new InvalidOperationException($"The token '{token}' is already registered from a table of signatures and cannot be re-registered to a selector type.")
-					: new SelectorRegistration(
-						MergeSlot(token, existing.OpenGenericSelectorType, openGenericSelectorType),
-						MergeSlot(token, existing.NonGenericSelectorType, nonGenericSelectorType)));
+			var replace = !builtIn && new[] { openGenericSelectorType, nonGenericSelectorType }
+				.Any(type => type?.GetCustomAttribute<SelectorTokenAttribute>()?.Replace == true);
+
+			lock (RegistrationLock)
+			{
+				if (!Entries.TryGetValue(token, out var existing))
+				{
+					ThrowIfOnlyCaseDiffers(token);
+					Entries[token] = new SelectorRegistration(openGenericSelectorType, nonGenericSelectorType);
+					if (builtIn)
+						BuiltIns.Add(token);
+					return;
+				}
+
+				var sameTypes = existing.Table is null
+					&& (openGenericSelectorType is null || existing.OpenGenericSelectorType == openGenericSelectorType)
+					&& (nonGenericSelectorType is null || existing.NonGenericSelectorType == nonGenericSelectorType);
+				if (sameTypes)
+					return;
+
+				if (!builtIn && BuiltIns.Contains(token))
+				{
+					if (!replace)
+						throw BuiltInTaken(token);
+
+					Entries[token] = new SelectorRegistration(openGenericSelectorType, nonGenericSelectorType);
+					BuiltIns.Remove(token);
+					return;
+				}
+
+				if (existing.Table is not null)
+					throw new InvalidOperationException($"The function '{token}' is already registered from a table of signatures and cannot be re-registered to a selector type.");
+
+				Entries[token] = new SelectorRegistration(
+					MergeSlot(token, existing.OpenGenericSelectorType, openGenericSelectorType),
+					MergeSlot(token, existing.NonGenericSelectorType, nonGenericSelectorType));
+			}
 		}
 
 		/// <summary>
@@ -95,32 +139,77 @@ namespace Steverzag.PropertySelectors.Registration
 		/// generic and the non-generic form.
 		/// </summary>
 		/// <remarks>
-		/// Call it once at startup. Registering the same token again with equal signatures and options does nothing.
-		/// See "Extending: custom functions" in <c>docs/property-selectors.md</c>.
+		/// Call it once at startup. Registering the same name again with equal signatures and options does nothing. A name
+		/// belongs to one registration, whatever its signatures: a built-in's name can be taken over only with
+		/// <see cref="FunctionOptions.Replace"/>. See "Extending: custom functions" in <c>docs/property-selectors.md</c>.
 		/// </remarks>
 		/// <param name="token">The function's name, an identifier such as <c>Percent</c>.</param>
 		/// <param name="signatures">The function's overloads. The list is copied.</param>
 		/// <param name="options">How the function treats a piped value, what its arguments are typed against, and its category. Defaults when <see langword="null"/>.</param>
 		/// <exception cref="ArgumentException">The name isn't an identifier, or there are no signatures.</exception>
-		/// <exception cref="InvalidOperationException">The token is already registered to selector types, or to different signatures or options.</exception>
+		/// <exception cref="InvalidOperationException">
+		/// The name is a built-in's and <see cref="FunctionOptions.Replace"/> isn't set, it differs from a registered name
+		/// only by case, or it's already registered to selector types or to different signatures or options.
+		/// </exception>
 		public static void Register(string token, IReadOnlyList<FunctionSignature> signatures, FunctionOptions? options = null)
 		{
 			ValidateToken(token);
 			ArgumentNullException.ThrowIfNull(signatures);
 
 			if (signatures.Count == 0 || signatures.Any(s => s is null))
-				throw new ArgumentException($"A function needs at least one signature, and none may be null. Token: '{token}'.", nameof(signatures));
+				throw new ArgumentException($"A function needs at least one signature, and none may be null. Name: '{token}'.", nameof(signatures));
 
 			var table = new FunctionTable([.. signatures], options ?? new FunctionOptions());
+			Initialize();
 
-			Entries.AddOrUpdate(token,
-				_ => new SelectorRegistration(null, null, table),
-				(_, existing) => existing.Table is { } current && current.SameAs(table)
-					? existing
-					: throw new InvalidOperationException(existing.Table is null
-						? $"The token '{token}' is already registered to {(existing.NonGenericSelectorType ?? existing.OpenGenericSelectorType)!.FullName} and cannot be re-registered from a table of signatures."
-						: $"The token '{token}' is already registered with different signatures or options."));
+			lock (RegistrationLock)
+			{
+				if (!Entries.TryGetValue(token, out var existing))
+				{
+					ThrowIfOnlyCaseDiffers(token);
+					Entries[token] = new SelectorRegistration(null, null, table);
+					return;
+				}
+
+				if (existing.Table is { } current && current.SameAs(table))
+					return;
+
+				if (BuiltIns.Contains(token))
+				{
+					if (!table.Options.Replace)
+						throw BuiltInTaken(token);
+
+					Entries[token] = new SelectorRegistration(null, null, table);
+					BuiltIns.Remove(token);
+					return;
+				}
+
+				throw new InvalidOperationException(existing.Table is null
+					? $"The function '{token}' is already registered to {(existing.NonGenericSelectorType ?? existing.OpenGenericSelectorType)!.FullName} and cannot be re-registered from a table of signatures."
+					: $"The function '{token}' is already registered with different signatures or options.");
+			}
 		}
+
+		internal static void RegisterAsBuiltIn(string token, IReadOnlyList<FunctionSignature> signatures, FunctionOptions? options = null)
+		{
+			Initialize();
+			lock (RegistrationLock)
+			{
+				if (Entries.TryAdd(token, new SelectorRegistration(null, null, new FunctionTable([.. signatures], options ?? new FunctionOptions()))))
+					BuiltIns.Add(token);
+			}
+		}
+
+		private static void ThrowIfOnlyCaseDiffers(string token)
+		{
+			var other = Entries.Keys.FirstOrDefault(key => string.Equals(key, token, StringComparison.OrdinalIgnoreCase));
+			if (other is not null)
+				throw new InvalidOperationException(
+					$"'{token}' differs from the registered function '{other}' only by case. Function names are case-sensitive, so two can't differ only by case.");
+		}
+
+		private static InvalidOperationException BuiltInTaken(string token)
+			=> new($"'{token}' is a built-in function. Rename yours, or register it with Replace = true to keep it.");
 
 		private static void ValidateToken(string token)
 		{
@@ -137,6 +226,12 @@ namespace Steverzag.PropertySelectors.Registration
 		/// <exception cref="ArgumentException">A marked type isn't a valid function, or its token is already taken by a different type.</exception>
 		public static void RegisterAssembly(Assembly assembly)
 		{
+			Initialize();
+			RegisterAssemblyCore(assembly, builtIn: false);
+		}
+
+		private static void RegisterAssemblyCore(Assembly assembly, bool builtIn)
+		{
 			foreach (var type in assembly.GetTypes())
 			{
 				var attribute = type.GetCustomAttribute<SelectorTokenAttribute>();
@@ -144,9 +239,9 @@ namespace Steverzag.PropertySelectors.Registration
 					continue;
 
 				if (type.IsGenericTypeDefinition)
-					Register(attribute.Token, type, null);
+					RegisterTypes(attribute.Token, type, null, builtIn);
 				else
-					Register(attribute.Token, null, type);
+					RegisterTypes(attribute.Token, null, type, builtIn);
 			}
 		}
 
