@@ -29,9 +29,8 @@ Expression body = avgId.PropertyAccess(parameter);
 
 ## Grammar
 
-This section is the specification of the selector language, **grammar 0.4**, for PropertySelectors `0.4.0-preview`
-(**unreleased**: implemented, not yet published). 0.4 writes functions by name with `()` instead of `$FN_` tokens
-(decision 077); grammar 0.3 changed declared and built types through [null propagation](#null-propagation). What the
+This section is the specification of the selector language, **grammar 0.4**, shipped with PropertySelectors
+`0.4.0-preview`. 0.4 writes functions by name with `()` instead of `$FN_` tokens (decision 077); grammar 0.3 changed declared and built types through [null propagation](#null-propagation). What the
 grammar promises across versions is set by decision 032: for any selector that parses, whether it parses, its value,
 its declared and built types, its `ToString()` round trip and the type and position of its errors are contract; new
 overloads and new meanings for text that's rejected today are additive, and a new built-in function name ships in a

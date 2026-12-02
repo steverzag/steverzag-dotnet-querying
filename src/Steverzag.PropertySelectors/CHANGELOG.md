@@ -8,9 +8,9 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
-## [Unreleased]
+## [0.4.0-preview] - 2026-12-02
 
-Planned as `0.4.0-preview`. Grammar 0.4: functions are written by name (decision 077).
+Targets `net9.0`. QueryShaper 0.5 depends on this minor. Grammar 0.4: functions are written by name (decision 077).
 
 ### Breaking
 
