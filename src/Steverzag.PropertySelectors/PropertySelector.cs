@@ -146,7 +146,7 @@ namespace Steverzag.PropertySelectors
 	public abstract record SelectorBase
 	{
 		/// <summary>
-		/// The text of this part of the chain alone: a property path such as <c>Address.City</c>, a function token, or a
+		/// The text of this part of the chain alone: a property path such as <c>Address.City</c>, a function call such as <c>Round(2)</c>, or a
 		/// literal. Use <see cref="PropertySelector.ToString"/> for the whole selector.
 		/// </summary>
 		public string PlainValue { get; internal init; } = string.Empty;

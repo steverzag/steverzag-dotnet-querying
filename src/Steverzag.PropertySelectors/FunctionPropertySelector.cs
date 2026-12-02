@@ -52,7 +52,7 @@ namespace Steverzag.PropertySelectors
 		public override Type? PartType => NullLiftedType ?? _declaredType;
 
 		/// <summary>Initializes the function and resolves its overload against the arguments.</summary>
-		/// <param name="PlainValue">The function's token, such as <c>Clamp()</c>.</param>
+		/// <param name="PlainValue">The function's name, such as <c>Clamp</c>.</param>
 		/// <param name="parameters">The arguments, as parsed.</param>
 		/// <exception cref="SelectorParseException">No overload fits the arguments, or more than one fits equally well.</exception>
 		protected FunctionPropertySelector(string PlainValue, List<PropertySelector>? parameters = null)
@@ -78,7 +78,7 @@ namespace Steverzag.PropertySelectors
 
 	/// <summary>
 	/// The base of a function in the non-generic form. A custom function derives from it and from
-	/// <see cref="FunctionPropertySelector{T}"/>, with the same token and the same table of overloads.
+	/// <see cref="FunctionPropertySelector{T}"/>, with the same name and the same table of overloads.
 	/// </summary>
 	public abstract record FunctionPropertySelector : PropertySelector, IPipeableFunctionSelector, IFunctionSelector
 	{
@@ -98,7 +98,7 @@ namespace Steverzag.PropertySelectors
 		public override Type? PartType => NullLiftedType ?? _declaredType;
 
 		/// <summary>Initializes the function and resolves its overload against the arguments, as far as their types are known.</summary>
-		/// <param name="PlainValue">The function's token, such as <c>Clamp()</c>.</param>
+		/// <param name="PlainValue">The function's name, such as <c>Clamp</c>.</param>
 		/// <param name="parameters">The arguments, as parsed.</param>
 		/// <exception cref="SelectorParseException">No overload fits the arguments, or more than one fits equally well.</exception>
 		protected FunctionPropertySelector(string PlainValue, List<PropertySelector>? parameters = null)

@@ -3,14 +3,14 @@ namespace Steverzag.PropertySelectors.Registration
 	/// <summary>What a value piped into a function with <c>|</c> means for it.</summary>
 	public enum PipedForm
 	{
-		/// <summary>The piped value is the target the function works on, as for <c>STR_TRIM</c> or the aggregates.</summary>
+		/// <summary>The piped value is the target the function works on, as for <c>Trim()</c> or the aggregates.</summary>
 		Target,
 		/// <summary>
 		/// The piped value is argument 0, so <c>Price|Round(2)</c> means <c>Round(Price, 2)</c>. Resolve
 		/// every argument with <see cref="SelectorExpressions.ResolveArgument"/>.
 		/// </summary>
 		FirstArgument,
-		/// <summary>The function has no subject, such as <c>DT_NOW</c>, and piping a value into it is an error.</summary>
+		/// <summary>The function has no subject, such as <c>Now()</c>, and piping a value into it is an error.</summary>
 		Rejected,
 	}
 }

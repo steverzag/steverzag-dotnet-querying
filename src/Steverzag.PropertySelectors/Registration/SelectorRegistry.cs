@@ -223,7 +223,7 @@ namespace Steverzag.PropertySelectors.Registration
 		/// </summary>
 		/// <remarks>It scans the assembly with reflection, so it isn't compatible with trimming or native AOT.</remarks>
 		/// <param name="assembly">The assembly, such as <c>typeof(MyFunc&lt;&gt;).Assembly</c>.</param>
-		/// <exception cref="ArgumentException">A marked type isn't a valid function, or its token is already taken by a different type.</exception>
+		/// <exception cref="ArgumentException">A marked type isn't a valid function, or its name is taken (see <see cref="Register(string, Type?, Type?)"/>).</exception>
 		public static void RegisterAssembly(Assembly assembly)
 		{
 			Initialize();
@@ -423,7 +423,7 @@ namespace Steverzag.PropertySelectors.Registration
 		{
 			Initialize();
 
-			return [.. Entries.OrderBy(entry => entry.Key, StringComparer.Ordinal)];
+			return [.. Entries.ToArray().OrderBy(entry => entry.Key, StringComparer.Ordinal)];
 		}
 
 		internal static bool TryGetRegistration(string token, [NotNullWhen(true)] out SelectorRegistration? registration)
@@ -472,7 +472,7 @@ namespace Steverzag.PropertySelectors.Registration
 			if (incoming is null)
 				return existing;
 			if (existing is not null && existing != incoming)
-				throw new InvalidOperationException($"The token '{token}' is already registered to {existing.FullName} and cannot be re-registered to {incoming.FullName}.");
+				throw new InvalidOperationException($"The function '{token}' is already registered to {existing.FullName} and cannot be re-registered to {incoming.FullName}.");
 			return incoming;
 		}
 	}

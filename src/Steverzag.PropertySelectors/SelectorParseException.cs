@@ -35,7 +35,7 @@ namespace Steverzag.PropertySelectors
 		/// <summary>The 0-based offset of the token at fault in <see cref="Selector"/>, or <see langword="null"/> if it isn't known.</summary>
 		public int? Position { get; }
 
-		/// <summary>The text at fault, such as a property name, a function token, an operator or an argument, if known.</summary>
+		/// <summary>The text at fault, such as a property name, a function name, an operator or an argument, if known.</summary>
 		public string? Token { get; }
 		internal bool IsLimit { get; init; }
 

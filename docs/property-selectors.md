@@ -30,7 +30,7 @@ Expression body = avgId.PropertyAccess(parameter);
 ## Grammar
 
 This section is the specification of the selector language, **grammar 0.4**, for PropertySelectors `0.4.0-preview`
-(**unreleased**: specified, not implemented yet). 0.4 writes functions by name with `()` instead of `$FN_` tokens
+(**unreleased**: implemented, not yet published). 0.4 writes functions by name with `()` instead of `$FN_` tokens
 (decision 077); grammar 0.3 changed declared and built types through [null propagation](#null-propagation). What the
 grammar promises across versions is set by decision 032: for any selector that parses, whether it parses, its value,
 its declared and built types, its `ToString()` round trip and the type and position of its errors are contract; new
@@ -244,10 +244,10 @@ Prefer those constants to string literals in your code.
 `LEAST`): `Price|Greatest(1)` ≡ `Greatest(Price, 1)`. The token each function had in grammar 0.3 is in decision 077's
 name table.
 
-Each `DT_ADD*` accepts only the date types that have that method: `ADDYEARS`, `ADDMONTHS` and `ADDDAYS` take `DateTime`,
-`DateTimeOffset` and `DateOnly`; `ADDHOURS` and `ADDMINUTES` take `DateTime`, `DateTimeOffset` and `TimeOnly`;
-`ADDSECONDS` and `ADDMILLISECONDS` take `DateTime` and `DateTimeOffset`. `THEN_ORDER_*` needs an ordered collection, so
-it follows `OrderBy` or `OrderByDescending`. Both are checked when the selector is parsed (decision 035).
+Each `Add…` function accepts only the date types that have that method: `AddYears`, `AddMonths` and `AddDays` take
+`DateTime`, `DateTimeOffset` and `DateOnly`; `AddHours` and `AddMinutes` take `DateTime`, `DateTimeOffset` and
+`TimeOnly`; `AddSeconds` and `AddMilliseconds` take `DateTime` and `DateTimeOffset`. `ThenBy` and `ThenByDescending`
+need an ordered collection, so they follow `OrderBy()` or `OrderByDescending()`. Both are checked when the selector is parsed (decision 035).
 
 **Date differences** (decision 065). `DiffDays`, `DiffHours`, `DiffMinutes` and `DiffSeconds` give the
 time elapsed from a start to an end, as a `double`, fractions included: `ShippedAt|DiffDays(CreatedAt)` is
@@ -272,7 +272,7 @@ PropertySelector<Order> age = "UtcNowOffset()|DiffDays(CreatedAt)";   // Created
 time of day haven't reached the start's. Years are complete months / 12. So an age or a tenure reads as people
 expect, and a negative span counts toward zero:
 
-| Start → end | `DIFFMONTHS` | `DIFFYEARS` |
+| Start → end | `DiffMonths` | `DiffYears` |
 |---|---|---|
 | 2025-01-15 10:00 → 2025-03-15 10:00 | 2 | 0 |
 | 2025-01-15 10:00 → 2025-03-15 09:59 | 1 | 0 |
@@ -309,7 +309,7 @@ in SQL (decision 014):
 
 `Sum` and `Average` support the numeric types `int`, `long`, `float`, `double` and `decimal`, and their nullable
 forms. Anything else is rejected by their signature, which takes "a collection of numbers", with the collection type as
-written: "Average() must be applied to a collection of numbers, not a List<TimeSpan>: 'Average()'." (or
+written: "Average must be applied to a collection of numbers, not a List<TimeSpan>: 'Average()'." (or
 `List<TimeSpan?>` for a nullable element). It's a `SelectorParseException` in both forms: when parsed in the generic
 form, and when built in the non-generic form.
 
@@ -393,15 +393,15 @@ resolves against the scope root in both forms, so `Details.Price|Round(Digits)` 
 
 | Functions | Piped | Static |
 |---|---|---|
-| `AGGR_*`, `ELM_*`, `ORDER_*`, `THEN_ORDER_*`, the instance string functions (`STR_LENGTH`, `TOUPPER`, `TOLOWER`, `TRIM*`, `SUBSTRING`, `INDEXOF`, `REPLACE`, `CONTAINS`, `STARTSWITH`, `ENDSWITH`), `Coalesce` | ✅ the usual form | ❌ (at the head of a chain the subject is the root itself, e.g. `Count()` on a group) |
-| every `MATH_*`, `Concat`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`, every `DT_ADD*` | ✅ | ✅ |
+| the aggregates, `First`, `Last`, `ElementAt`, the orderings, the instance string functions (`ToUpper`, `ToLower`, `Trim…`, `Substring`, `IndexOf`, `Replace`, `Contains`, `StartsWith`, `EndsWith`), `Coalesce` | ✅ the usual form | ❌ (at the head of a chain the subject is the root itself, e.g. `Count()` on a group) |
+| every math function, `Concat`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`, every `Add…` and `Diff…` | ✅ | ✅ |
 | `Now`, `UtcNow`, `Today`, `DateTime`, `DateOnly`, `TimeOnly`, `Join` | ❌ rejected | ✅ the only form |
 
 ```csharp
-"Created|AddDays(3)"                     // p.Created.AddDays(3); declares DateOnly on a DateOnly
-"Name|Trim()|Concat(\"!\")"        // string.Concat(p.Name.Trim(), "!")
+"Created|AddDays(3)"                            // p.Created.AddDays(3); declares DateOnly on a DateOnly
+"Name|Trim()|Concat(\"!\")"                     // string.Concat(p.Name.Trim(), "!")
 "Reviews.Stars|Max()|Coalesce(0)|Greatest(3)"
-"Price|Round(2) * 3"                   // inside arithmetic
+"Price|Round(2) * 3"                            // inside arithmetic
 ```
 
 - **Symmetric functions** (`Greatest`, `Pow`, `Concat`, …) follow the same rule: `A|Greatest(B)` is
@@ -409,7 +409,7 @@ resolves against the scope root in both forms, so `Details.Price|Round(Digits)` 
 - **Don't repeat the subject.** `Inner|Greatest(A, 1)` is `Math.Max(Inner, A, 1)`, which is one argument too many.
   It's rejected with `SelectorParseException`: "…can't be called with 2 arguments besides the piped value… The piped value
   is its first argument, so 'Inner|Greatest(…)' means 'Greatest(Inner, …)'."
-- **Functions without a subject reject the pipe** when the selector is parsed: "Now() takes no piped value, but
+- **Functions without a subject reject the pipe** when the selector is parsed: "Now takes no piped value, but
   'Created' is piped into it. Write it at the start of a chain: 'Now()'." `Join` is rejected too, because its
   first argument is the separator, so `Tags|Join(", ")` would mean `string.Join(Tags, ", ")`. Pass the value
   after the separator instead: `Join(", ", Name, Nickname)`.
@@ -476,13 +476,13 @@ the declared type, the built type, the value in memory and the value from the da
 
 - **What can be null:** a `Nullable<T>` value; a property declared with a nullable reference type (`Category? Parent`,
   `string? Description`), read from the C# nullable annotations; anything read through one of those; and the result of
-  `First`, `Last` or `ELM_AT` on a collection of objects, which is null when there's no such element. Code
+  `First`, `Last` or `ElementAt` on a collection of objects, which is null when there's no such element. Code
   compiled without nullable annotations is read as not null, as before.
 - **What isn't:** a required navigation (`Category Category`), a non-nullable string, a collection, and a value read
   element by element inside a collection unless its own path can be null (`Parts.Next.Id` is `IEnumerable<int?>`).
   `First` on a collection of values (`Numbers|First()`) gives the type's default, as `FirstOrDefault` does.
 - **Functions that handle null themselves** are called with it, and keep their types: `Coalesce`,
-  `IsNullOrEmpty`, `IsNullOrWhiteSpace`, `Concat`, `Compare`, `Greatest`, `Least` and the `DT_DIFF*`
+  `IsNullOrEmpty`, `IsNullOrWhiteSpace`, `Concat`, `Compare`, `Greatest`, `Least` and the `Diff…`
   family (which already gave a nullable result). A custom function says so with `HandlesNull = true` on
   `SelectorTokenAttribute` or `FunctionOptions`; by default a null piped value gives null without calling it.
 - **How it's built:** a null check in front of the step, `x.Optional == null ? null : (int?)x.Optional.Id`. EF Core
@@ -539,7 +539,7 @@ Anything wrong with the selector text is a `SelectorParseException`, which deriv
   operation's canonical text (`ToString()`) and `Position` its operator: `Age + Name * 2` reports
   `'Name * 2'`, position 5. A function's type mismatch is found here too, with the generic form's detail: `Selector`
   is the function as written with its piped value when that value is an argument (`Name|Sqrt()`, position 5),
-  or the function alone when it's the target (`true|Length` → `'$FN_STR_LENGTH'`, position 0).
+  or the function alone when it's the target (`true|Trim()` → `'Trim()'`, position 0).
 
 ## Limits
 
@@ -585,8 +585,8 @@ normalized, not echoed:
 
 ## Extending: custom functions
 
-A function is a table of overloads (decisions 019 and 034) registered under a token. Use a vendor-scoped token such as
-`Percent()`, since a duplicate is rejected. The quickest way is one call at startup (decision 068):
+A function is a table of overloads (decisions 019 and 034) registered under a name, an identifier such as `Percent`.
+It's written like a built-in: `Discount|Percent(Total)`. The quickest way is one call at startup (decision 068):
 
 ```csharp
 using System.Linq.Expressions;
@@ -595,7 +595,7 @@ using Steverzag.PropertySelectors.Registration;
 
 public static class AcmeFunctions
 {
-    public const string Percent = "Percent()";
+    public const string Percent = "Percent";
 
     // Percent(Discount, Total), or piped: Discount|Percent(Total)
     public static readonly IReadOnlyList<FunctionSignature> PercentTable =
@@ -624,16 +624,32 @@ public static class AcmeFunctions
 }
 ```
 
-`Register(token, signatures, options)` copies the table and makes the function parse in both the generic and the
-non-generic form. Calling it again with equal signatures and options does nothing; a different table, or a token
-already registered as selector types, throws. `FunctionOptions` holds what the attribute below holds: `Piped`,
-`PipedHint`, `Arguments` and `Category`. The test `TableRegistrationTests` registers this same function.
+`Register(name, signatures, options)` copies the table and makes the function parse in both the generic and the
+non-generic form. `FunctionOptions` holds what the attribute below holds: `Piped`, `PipedHint`, `Arguments`,
+`Category`, `HandlesNull` and `Replace`. The test `TableRegistrationTests` registers this same function.
+
+**Who owns a name** (decision 077.7). A name belongs to one registration, whatever its signatures, because an
+overload added to someone else's function could change which overload an existing selector picks:
+
+- Registering the same table (or the same types) again does nothing, so startup code can run twice.
+- A name that's already registered with a different table, or to selector types, throws.
+- A **built-in's** name throws: "'Round' is a built-in function. Rename yours, or register it with Replace = true to
+  keep it." The built-ins are loaded before any registration, so this holds whatever the startup order, and it's also
+  what an app sees when a later version adds a built-in with a name the app already uses: a loud error at startup,
+  never a selector that silently changes meaning. New built-in names ship only in a minor release, listed in the
+  changelog under "New function names" (077.8).
+- `Replace = true` (on `FunctionOptions` or the attribute) takes over a built-in's name. Your function answers to it,
+  and the built-in can't be reached by that name in the process. It never takes over another registered function.
+- A name that differs from a registered one only by case (`round`) is rejected, so the "names are case-sensitive"
+  hint always points at one function.
+- A package that ships functions should expose its tables and let the app register them, so the app chooses the
+  names and two packages can't lock each other out.
 
 A function can also be written as selector types, which is how the built-in ones are written:
 
 1. Inherit `FunctionPropertySelector<T>` and the non-generic `FunctionPropertySelector`.
 2. Expose public constructors `()` and `(List<PropertySelector>)`.
-3. Decorate both with `[SelectorToken("Percent()")]`. Set `Category` so UIs can group it.
+3. Decorate both with `[SelectorToken("Percent")]`. Set `Category` so UIs can group it.
 4. Implement `IFunctionSignatures` in both records, with a static `Signatures` property that returns the table. The
    registry rejects a function without it.
 5. At startup, call `SelectorRegistry.RegisterAssembly(typeof(MyFunc<>).Assembly)`.
@@ -644,7 +660,7 @@ A signature has:
   `constraint.Accepts(type)` tells whether a value of that type fits (a literal-only constraint accepts none; check
   `IsLiteral`).
 - **`Target`** (default `Any`): what the piped value must be, for functions that work on it (`Collection` for the
-  aggregates, `String` for `TRIM`).
+  aggregates, `String` for `Trim`).
 - **`Rest`** (optional): the constraint for any number of extra arguments, as in `Coalesce` and `Join`.
 - **A result rule** `(targetType, argumentTypes) → Type?`. Either type may be `null` when it isn't known yet; return
   `null` then rather than guess.
@@ -657,10 +673,10 @@ one that is no worse for any argument and better for at least one wins: an exact
 candidates. Resolution happens when the selector is parsed if the known types settle it, and otherwise when the
 expression is built (the non-generic form with an untyped argument).
 
-**Error messages.** A wrong count says which counts are accepted ("Round() can't be called with 3 arguments:
+**Error messages.** A wrong count says which counts are accepted ("Round can't be called with 3 arguments:
 'Round(1, 2, 3)'. It takes 1 or 2 arguments."). A wrong type names the argument, what it is, and what was
-expected ("Sqrt(): argument 1 ('Name') must be a number, not a string: 'Sqrt(Name)'."), the piped
-value ("the piped value 'Name' must be a number") or the target ("Sum() must be applied to a collection of
+expected ("Sqrt: argument 1 ('Name') must be a number, not a string: 'Sqrt(Name)'."), the piped
+value ("the piped value 'Name' must be a number") or the target ("Sum must be applied to a collection of
 numbers, not a string"). Both are `SelectorParseException`s when the selector is parsed (see "Errors"). In the
 non-generic form, where a type is unknown until the expression is built, the signature is resolved again then with
 the built types, so a type error found only then is a `SelectorParseException` with the same detail.
@@ -673,7 +689,7 @@ The attribute's `Piped` property says what a piped value means for the function:
 
 | `Piped =` | Meaning |
 |---|---|
-| `PipedForm.Target` (default) | The piped value is the target the function's overload receives, as for `TRIM` or the aggregates. Functions written before 016 behave this way. |
+| `PipedForm.Target` (default) | The piped value is the target the function's overload receives, as for `Trim` or the aggregates. Functions written before 016 behave this way. |
 | `PipedForm.FirstArgument` | The function takes its subject as argument 0. When piped, a placeholder for the piped value is inserted as argument 0, so the same overloads serve both forms. Resolve every argument with `SelectorExpressions.ResolveArgument(target, argument)`, which turns the placeholder into the piped value and resolves the others against the scope root. |
 | `PipedForm.Rejected` | The function has no subject, and piping into it is an error. An optional `PipedHint` sentence is added to the message. |
 
@@ -686,7 +702,7 @@ where the function resolves them when the expression is built:
 | `ArgumentScope.TargetElement` | The element type of the function's target, for functions that build a lambda over the elements (the ordering functions). If the target isn't a collection, the arguments stay untyped. |
 
 Optionally call `SelectorRegistry.Initialize()` at startup, so the one-time assembly scan doesn't
-land on the first request. Duplicate tokens throw.
+land on the first request.
 
 ## Metadata for UIs
 
@@ -708,22 +724,23 @@ rules:
 Functions come from `FunctionCatalog` (namespace `Steverzag.PropertySelectors.MetaData`), which reads the registry, so
 it includes functions registered from other assemblies:
 
-- `FunctionCatalog.All` lists every registered function, ordered by token. `Find(token)` returns one, or `null`.
-  Each `FunctionDescriptor` has the `Token`, the `Category`, the piped form (`Piped`, `PipedHint`), the argument scope
+- `FunctionCatalog.All` lists every registered function, ordered by name. `Find(name)` returns one, or `null`.
+  Each `FunctionDescriptor` has the name (`Token`), the `Category`, the piped form (`Piped`, `PipedHint`), the argument scope
   (`Arguments`), which forms are registered (`HasGenericForm`, `HasNonGenericForm`) and the `Signatures`.
 - `FunctionCatalog.After(type)` answers "what can follow a value of this type with `|`?". It returns one
   `FunctionMatch` per overload that accepts the type. A match carries the arguments still to write (`Parameters` and
-  `Rest`, without the piped one) and the `ResultType` (with `ResultTypeName`). The result type is `null` when it depends on an argument,
-  as for `Greatest`. Functions that reject the pipe (`Now`, `Join`) are never listed.
+  `Rest`, without the piped one), the `ResultType` (with `ResultTypeName`), and the `Text` to write after the `|`:
+  `Round()` when nothing is left to write, `Round(` when arguments follow. The result type is `null` when it depends
+  on an argument, as for `Greatest`. Functions that reject the pipe (`Now`, `Join`) are never listed.
 
 A UI combines the two: pick a node from the tree, ask `After(node.Type)`, and repeat with the result type.
 To offer values for an argument, filter the properties with `match.Parameters[i].Accepts(property type)`. A literal-only
 argument (`IsLiteral`, as the index of `ElementAt`) accepts no type: the UI asks for a literal instead.
 
 ```csharp
-FunctionCatalog.After(typeof(decimal));            // MATH_ROUND() → decimal, MATH_ROUND(an integer) → decimal, MATH_MAX(a number) → ?, …
-FunctionCatalog.After(typeof(List<int>));          // AGGR_SUM() → int, AGGR_AVG() → double?, ELM_FIRST() → int, ORDER_ASC() → IOrderedEnumerable<int>, …
-FunctionCatalog.After(typeof(IOrderedEnumerable<int>)); // … and THEN_ORDER_ASC, THEN_ORDER_DESC
+FunctionCatalog.After(typeof(decimal));                 // Round() → decimal, Round(an integer) → decimal, Greatest(a number) → ?, …
+FunctionCatalog.After(typeof(List<int>));               // Sum() → int, Average() → double?, First() → int, OrderBy(…) → IOrderedEnumerable<int>, …
+FunctionCatalog.After(typeof(IOrderedEnumerable<int>)); // … and ThenBy(…), ThenByDescending(…)
 ```
 
 `After` follows the same rules as the parser: with valid arguments, a match parses and declares the result type it
@@ -741,10 +758,10 @@ filter (decision 057). It answers one step: what can be written next.
 var next = filter.Next<Product>("Reviews|First()|St");
 // next.Prefix    "Reviews|First()"   (parsed under the filter)
 // next.Separator SelectorSeparator.Pipe
-// next.Partial   "St"                      (not used to narrow: match it against Members[i].Name in the UI)
+// next.Partial   "St"                (not used to narrow: match it against Members[i].Name in the UI)
 // next.ChainType ProductReview
 // next.Members   Stars (MemberType int, ChainType int), Customer, CreatedAt, …
-// next.Functions Coalesce(), …           (FunctionMatch, as After returns them)
+// next.Functions Coalesce, …         (FunctionMatch, as After returns them; Text "Coalesce(")
 
 filter.Next<Product>("Reviews.");  // Stars: MemberType int, ChainType IEnumerable<int>, IsCollection; no functions
 filter.Next<Product>("");          // the root's members
@@ -756,7 +773,8 @@ filter.Next<Product>("");          // the root's members
   `null`: after `Deleted|Coalesce(Created)|` the members of `DateTime` follow.
 - A member is listed only when the prefix with it parses under the filter, so a rule that depends on the source
   (`MemberContext.Source`) gives the same answer as a request. `Text` is what to write (`@True` for a name that reads as
-  a literal); `MemberType` is the property's own type, `ChainType` the type of the whole chain with it.
+  a literal); `MemberType` is the property's own type, `ChainType` the type of the whole chain with it. A function's
+  `Text` is `Name()` or `Name(`, so a UI inserts it as is.
 - A prefix that doesn't parse throws `SelectorParseException`; a hidden member in it reads as "not found".
 - **Inside arguments, arithmetic and groups** (decision 069), the selector being completed is the one the text ends
   in: the current argument (after the last `(` or `,`) or operand (after the last `+ - * /`), split as above.
@@ -773,7 +791,7 @@ filter.Next<Product>("");          // the root's members
   ```csharp
   var next = filter.Next<Product>("Reviews|OrderByDescending(Cre");
   // next.Partial "Cre"; next.Members Stars, CreatedAt, …;
-  // next.Argument.Function.Token "OrderByDescending()", Index 0, ScopeType ProductReview
+  // next.Argument.Function.Token "OrderByDescending", Index 0, ScopeType ProductReview
   filter.Next<Product>("Reviews|Sum(Stars * Cr");       // the review's members again
   filter.Next<Product>("(Price + 1)|");                          // functions after a decimal
   ```

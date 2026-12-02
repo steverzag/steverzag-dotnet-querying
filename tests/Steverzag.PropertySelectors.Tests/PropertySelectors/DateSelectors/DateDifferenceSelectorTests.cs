@@ -157,10 +157,10 @@ public class DateDifferenceSelectorTests
     }
 
     [Theory]
-    [InlineData("End - Start", true, "'-' needs numeric operands: 'End' is DateTime. For the time between two dates, use 'DiffDays(End, Start)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).", 4)]
-    [InlineData("End - Start", false, "'-' needs numeric operands: 'End' is DateTime. For the time between two dates, use 'DiffDays(End, Start)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).", 4)]
-    [InlineData("MaybeEnd - Start", true, "'-' needs numeric operands: 'MaybeEnd' is DateTime?. For the time between two dates, use 'DiffDays(MaybeEnd, Start)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).", 9)]
-    [InlineData("EndDay - StartDay", false, "'-' needs numeric operands: 'EndDay' is DateOnly. For the time between two dates, use 'DiffDays(EndDay, StartDay)' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).", 7)]
+    [InlineData("End - Start", true, "'-' needs numeric operands: 'End' is DateTime. For the time between two dates, use 'DiffDays(End, Start)' (or DiffHours, DiffMinutes, DiffSeconds).", 4)]
+    [InlineData("End - Start", false, "'-' needs numeric operands: 'End' is DateTime. For the time between two dates, use 'DiffDays(End, Start)' (or DiffHours, DiffMinutes, DiffSeconds).", 4)]
+    [InlineData("MaybeEnd - Start", true, "'-' needs numeric operands: 'MaybeEnd' is DateTime?. For the time between two dates, use 'DiffDays(MaybeEnd, Start)' (or DiffHours, DiffMinutes, DiffSeconds).", 9)]
+    [InlineData("EndDay - StartDay", false, "'-' needs numeric operands: 'EndDay' is DateOnly. For the time between two dates, use 'DiffDays(EndDay, StartDay)' (or DiffHours, DiffMinutes, DiffSeconds).", 7)]
     [InlineData("End - 3", true, "'-' needs numeric operands: 'End' is DateTime.", 4)]
     [InlineData("End + Start", true, "'+' needs numeric operands: 'End' is DateTime.", 4)]
     [InlineData("Time - Time", true, "'-' needs numeric operands: 'Time' is TimeOnly.", 5)]

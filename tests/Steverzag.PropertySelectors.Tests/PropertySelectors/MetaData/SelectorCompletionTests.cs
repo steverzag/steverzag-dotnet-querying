@@ -233,7 +233,7 @@ public class SelectorCompletionTests
 
                 foreach (var function in next.Functions.Where(f => f.Parameters.Count == 0 && f.Rest is null))
                 {
-                    var candidate = text + separator + function.Function.Token + "()";
+                    var candidate = text + separator + function.Text;
                     filter.Parse<Product>(candidate);
                     checkedTexts++;
                     Walk(candidate, depth - 1);
@@ -247,5 +247,20 @@ public class SelectorCompletionTests
         Walk("", 3);
 
         Assert.True(checkedTexts > 200, $"Only {checkedTexts} continuations were checked.");
+    }
+
+    [Fact]
+    public void AFunctionsText_IsWhatToWrite_WithParenthesesClosedWhenNothingIsLeft()
+    {
+        var next = MemberFilter.All.Next<Product>("Price|");
+        var texts = next.Functions.Select(f => (f.Function.Token, f.Parameters.Count, f.Text)).ToList();
+
+        Assert.Contains(("Round", 0, "Round()"), texts);
+        Assert.Contains(("Round", 1, "Round("), texts);
+        Assert.Contains(("Greatest", 1, "Greatest("), texts);
+        Assert.Contains(MemberFilter.All.Next<Product>("Deleted|").Functions, f => f.Function.Token == "Coalesce" && f.Text == "Coalesce(");
+
+        foreach (var function in next.Functions.Where(f => f.Text.EndsWith("()")))
+            Assert.NotNull(MemberFilter.All.Parse<Product>("Price|" + function.Text));
     }
 }

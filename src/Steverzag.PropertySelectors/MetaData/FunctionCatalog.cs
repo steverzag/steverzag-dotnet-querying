@@ -5,7 +5,7 @@ using Steverzag.PropertySelectors.Registration;
 namespace Steverzag.PropertySelectors.MetaData
 {
 	/// <summary>A registered function as <see cref="FunctionCatalog"/> describes it, for UIs and documentation.</summary>
-	/// <param name="Token">The function's token, such as <c>Round()</c>.</param>
+	/// <param name="Token">The function's name, such as <c>Round</c>.</param>
 	/// <param name="Category">The group the function belongs to, for UIs.</param>
 	/// <param name="Piped">What a value piped into the function with <c>|</c> means for it.</param>
 	/// <param name="PipedHint">An extra sentence for the error when the function rejects a piped value, if any.</param>
@@ -47,6 +47,12 @@ namespace Steverzag.PropertySelectors.MetaData
 	{
 		/// <summary>A C#-style name for <see cref="ResultType"/>, such as <c>decimal?</c>, or <see langword="null"/> when it isn't known.</summary>
 		public string? ResultTypeName => ResultType is null ? null : TypeDisplay.Name(ResultType);
+
+		/// <summary>
+		/// The text to write for this overload after the <c>|</c>: <c>Round()</c> when nothing is left to write, or
+		/// <c>Round(</c> when <see cref="Parameters"/> or <see cref="Rest"/> are still to be written.
+		/// </summary>
+		public string Text => Parameters.Count == 0 && Rest is null ? $"{Function.Token}()" : $"{Function.Token}(";
 	}
 
 	/// <summary>
@@ -61,13 +67,13 @@ namespace Steverzag.PropertySelectors.MetaData
 	{
 		private static readonly ConcurrentDictionary<(string Token, SelectorRegistration Registration), FunctionDescriptor> Descriptors = new();
 
-		/// <summary>Every registered function, ordered by token.</summary>
+		/// <summary>Every registered function, ordered by name.</summary>
 		public static IReadOnlyList<FunctionDescriptor> All =>
 			[.. SelectorRegistry.Snapshot().Select(entry => Describe(entry.Key, entry.Value))];
 
-		/// <summary>Finds a registered function by its token.</summary>
-		/// <param name="token">The token, such as <c>Round()</c>. Tokens are case-sensitive.</param>
-		/// <returns>The function, or <see langword="null"/> if no function has that token.</returns>
+		/// <summary>Finds a registered function by its name.</summary>
+		/// <param name="token">The name, such as <c>Round</c>. Names are case-sensitive.</param>
+		/// <returns>The function, or <see langword="null"/> if no function has that name.</returns>
 		public static FunctionDescriptor? Find(string token) =>
 			SelectorRegistry.TryGetRegistration(token, out var registration) ? Describe(token, registration) : null;
 
@@ -79,8 +85,8 @@ namespace Steverzag.PropertySelectors.MetaData
 		/// </returns>
 		/// <example>
 		/// <code>
-		/// FunctionCatalog.After(typeof(decimal));   // MATH_ROUND() → decimal, MATH_ROUND(an integer) → decimal, …
-		/// FunctionCatalog.After(typeof(List&lt;int&gt;)); // AGGR_SUM() → int, AGGR_AVG() → double?, ELM_FIRST() → int, …
+		/// FunctionCatalog.After(typeof(decimal));   // Round() → decimal, Round(an integer) → decimal, …
+		/// FunctionCatalog.After(typeof(List&lt;int&gt;)); // Sum() → int, Average() → double?, First() → int, …
 		/// </code>
 		/// </example>
 		public static IReadOnlyList<FunctionMatch> After(Type pipedType)

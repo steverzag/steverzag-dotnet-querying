@@ -48,9 +48,9 @@ namespace Steverzag.PropertySelectors
 		public const string OrderAscending = "OrderBy";
 		/// <summary><c>OrderByDescending()</c>: orders a collection by a key, descending.</summary>
 		public const string OrderDescending = "OrderByDescending";
-		/// <summary><c>ThenBy()</c>: adds an ascending key to an ordering. It must follow <c>ORDER_ASC</c> or <c>ORDER_DESC</c>.</summary>
+		/// <summary><c>ThenBy()</c>: adds an ascending key to an ordering. It must follow <c>OrderBy()</c> or <c>OrderByDescending()</c>.</summary>
 		public const string ThenOrderByAscending = "ThenBy";
-		/// <summary><c>ThenByDescending()</c>: adds a descending key to an ordering. It must follow <c>ORDER_ASC</c> or <c>ORDER_DESC</c>.</summary>
+		/// <summary><c>ThenByDescending()</c>: adds a descending key to an ordering. It must follow <c>OrderBy()</c> or <c>OrderByDescending()</c>.</summary>
 		public const string ThenOrderByDescending = "ThenByDescending";
 
 		/// <summary><c>Ceiling()</c>: rounds a number up. Exact on a <see cref="decimal"/>.</summary>

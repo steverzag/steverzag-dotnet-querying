@@ -8,6 +8,67 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
+## [Unreleased]
+
+Planned as `0.4.0-preview`. Grammar 0.4: functions are written by name (decision 077).
+
+### Breaking
+
+- **Functions are written by name with `()`, and the `$FN_` tokens are removed.**
+  `Reviews|$FN_ORDER_DESC(CreatedAt)|$FN_ELM_FIRST|Stars` is now `Reviews|OrderByDescending(CreatedAt)|First()|Stars`,
+  and `Lines|$FN_AGGR_SUM(Quantity * UnitPrice)|$FN_MATH_ROUND(2)` is `Lines|Sum(Quantity * UnitPrice)|Round(2)`. The
+  parentheses are required, also with no arguments: `Phones|Count()` is the aggregate, `Phones|Count` the list's
+  property. Text in the old form is rejected with the name to write instead: "'$FN_ELM_FIRST' is the old syntax.
+  Write 'First()'." Decision 077 has the full name table; most names are the .NET member's (`Average`, `OrderBy`,
+  `ThenByDescending`, `ElementAt`, `AddDays`, `UtcNow`).
+- `MATH_MAX` / `MATH_MIN` are `Greatest` / `Least` (SQL's `GREATEST` / `LEAST`); `Max` / `Min` are the aggregates only.
+- `STR_LENGTH` is removed: use the `Length` property (`Name|Length`, `Name.Length`), which lifts through a nullable
+  string since 0.3.
+- The date differences are `DiffDays`, `DiffHours`, `DiffMinutes`, `DiffSeconds`, `DiffWeeks`, `DiffMonths` and
+  `DiffYears`, with the same direction (`ShippedAt|DiffDays(CreatedAt)` is `ShippedAt - CreatedAt`).
+- `ToString()` writes names, always with `()`.
+- `SelectorDefaults` holds the names (`SelectorDefaults.ElementFirst` is `"First"`); `FunctionStart`,
+  `ComplexSelectorStart` and `StringLength` are removed.
+- Registering a function takes a name, an identifier such as `Percent`; a `$FN_` token is rejected. A built-in's name
+  throws unless `Replace` is set, and a name that differs from a registered one only by case throws (see API).
+- Error messages name functions by name ("Round can't be called with 3 arguments: 'Round(1, 2, 3)'.").
+
+### Grammar 0.4
+
+- A function is an identifier directly followed by `(`; a name without `(` is a property path. An unregistered name
+  with `(` is "Unknown function", never a property lookup.
+- `$` is reserved outside quoted strings, like `:`.
+- A function follows `|`, never `.`: `Reviews.First()` is "A function can't follow '.'. Write it after a pipe:
+  'Reviews|First()'." (A member after a function, `First().Number`, was already rejected the same way.)
+- `@Name()` is rejected: an escaped name is never a function.
+- Inside arithmetic, a function's `(` is never a group: `Round(Price) * 2` multiplies the function's result.
+- New hints: a missing `()` ("Property 'First' was not found on type 'Phone'. To call the function, write 'First()'.")
+  and a property written as a call ("Unknown function 'Age'. 'Age' is a property: write it without '()'.", generic
+  form only, and not under a member filter).
+
+### API
+
+- `FunctionOptions.Replace` and `SelectorTokenAttribute.Replace`: take over a built-in function's name. Without it,
+  registering a built-in's name throws "'Round' is a built-in function. Rename yours, or register it with Replace =
+  true to keep it.", also when a later version adds a built-in with a name you use. It never takes over another
+  registered function.
+- `SelectorRegistry`: a name belongs to one registration whatever its signatures; names that differ only by case are
+  rejected; every `Register` / `RegisterAssembly` loads the built-ins first, so a clash is found whatever the startup
+  order; registering the same table or types again, including `RegisterAssembly` on this library, does nothing.
+- `FunctionMatch.Text`: what to write for an overload after `|`, `Round()` when nothing is left to write or `Round(`
+  when arguments follow, for completions.
+
+### Fixed
+
+- `FunctionCatalog.All`, `FunctionCatalog.After` and `MemberFilter.Next` could throw `ArgumentException` ("The index is
+  equal to or greater than the length of the array…") when a function was registered on another thread at the same
+  time: the registry was copied through LINQ, which sizes the array before copying. It's now an atomic snapshot.
+
+### New function names
+
+Every built-in name is new in 0.4 (decision 077's table). From now on, a release that adds a built-in name lists it
+here, and ships in a minor release, since the name can collide with an app's function (077.8).
+
 ## [0.3.0-preview] - 2026-12-01
 
 Targets `net9.0`. QueryShaper 0.4 depends on this minor.

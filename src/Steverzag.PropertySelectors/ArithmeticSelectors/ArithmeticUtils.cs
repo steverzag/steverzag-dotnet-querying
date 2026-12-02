@@ -97,7 +97,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 			var detail = $"'{ArithmeticOperationFormatter.Symbol(op)}' needs numeric operands: '{operand}' is {typeName}.";
 			if (op == ArithmeticOperator.Subtraction && right is not null && IsDateDifferenceType(leftType) && IsDateDifferenceType(rightType))
-				detail += $" For the time between two dates, use '{SelectorDefaults.DateDiffDays}({left}, {right})' (or DT_DIFFHOURS, DT_DIFFMINUTES, DT_DIFFSECONDS).";
+				detail += $" For the time between two dates, use '{SelectorDefaults.DateDiffDays}({left}, {right})' (or {SelectorDefaults.DateDiffHours}, {SelectorDefaults.DateDiffMinutes}, {SelectorDefaults.DateDiffSeconds}).";
 
 			return detail;
 		}

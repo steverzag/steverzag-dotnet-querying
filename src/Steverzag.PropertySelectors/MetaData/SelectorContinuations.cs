@@ -29,7 +29,7 @@ namespace Steverzag.PropertySelectors.MetaData
 	/// <param name="Separator">The separator after <paramref name="Prefix"/>.</param>
 	/// <param name="Partial">
 	/// The text after the separator, as written. It doesn't narrow the lists; a UI matches it against the candidates' names
-	/// and replaces it with the chosen <see cref="MemberContinuation.Text"/> or token.
+	/// and replaces it with the chosen <see cref="MemberContinuation.Text"/> or <see cref="FunctionMatch.Text"/>.
 	/// </param>
 	/// <param name="ChainType">
 	/// The type <paramref name="Prefix"/> builds, or <see langword="null"/> at the start and wherever nothing can be offered.
