@@ -179,7 +179,7 @@ public class PropertiesExplorerTests
     public void ACollectionNode_IsOfferedTheAggregates()
     {
         foreach (var node in Nodes(Tree).Where(n => n.IsCollection))
-            Assert.Contains(FunctionCatalog.After(node.Type), m => m.Function.Token == "Count");
+            Assert.Contains(FunctionCatalog.After(node.Type), m => m.Function.Name == "Count");
     }
 
     [Fact]

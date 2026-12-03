@@ -49,7 +49,7 @@ public class SelectorCompletionTests
         var stars = Member(next, "Stars");
         Assert.Equal(typeof(int), stars.MemberType);
         Assert.Equal(typeof(int?), stars.ChainType);
-        Assert.Contains(next.Functions, f => f.Function.Token == SelectorDefaults.Coalesce);
+        Assert.Contains(next.Functions, f => f.Function.Name == SelectorDefaults.Coalesce);
     }
 
     [Fact]
@@ -75,8 +75,8 @@ public class SelectorCompletionTests
         var next = MemberFilter.All.Next<Product>("Reviews.Stars|");
 
         Assert.Equal(typeof(IEnumerable<int>), next.ChainType);
-        Assert.Contains(next.Functions, f => f.Function.Token == SelectorDefaults.AvgAggregateFunction);
-        Assert.Contains(next.Functions, f => f.Function.Token == SelectorDefaults.ElementFirst);
+        Assert.Contains(next.Functions, f => f.Function.Name == SelectorDefaults.AvgAggregateFunction);
+        Assert.Contains(next.Functions, f => f.Function.Name == SelectorDefaults.ElementFirst);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class SelectorCompletionTests
         .Where(f => f.IsLiteral && f.FieldType == typeof(string)).Select(f => (string)f.GetValue(null)!).ToHashSet();
 
     private static List<string> BuiltIn(SelectorContinuations next) =>
-        [.. next.Functions.Select(f => f.Function.Token).Where(BuiltInNames.Contains).Order()];
+        [.. next.Functions.Select(f => f.Function.Name).Where(BuiltInNames.Contains).Order()];
 
     [Theory]
     [InlineData("Rev", "", SelectorSeparator.None, "Rev")]
@@ -119,7 +119,7 @@ public class SelectorCompletionTests
     [Fact]
     public void TheChainType_ComesFromTheParse_EvenWhenTheCatalogCantSayIt()
     {
-        var match = FunctionCatalog.After(typeof(DateTime?)).First(f => f.Function.Token == SelectorDefaults.Coalesce);
+        var match = FunctionCatalog.After(typeof(DateTime?)).First(f => f.Function.Name == SelectorDefaults.Coalesce);
         Assert.Null(match.ResultType);
 
         var next = MemberFilter.All.Next<Product>("Deleted|Coalesce(Created)|");
@@ -253,12 +253,12 @@ public class SelectorCompletionTests
     public void AFunctionsText_IsWhatToWrite_WithParenthesesClosedWhenNothingIsLeft()
     {
         var next = MemberFilter.All.Next<Product>("Price|");
-        var texts = next.Functions.Select(f => (f.Function.Token, f.Parameters.Count, f.Text)).ToList();
+        var texts = next.Functions.Select(f => (f.Function.Name, f.Parameters.Count, f.Text)).ToList();
 
         Assert.Contains(("Round", 0, "Round()"), texts);
         Assert.Contains(("Round", 1, "Round("), texts);
         Assert.Contains(("Greatest", 1, "Greatest("), texts);
-        Assert.Contains(MemberFilter.All.Next<Product>("Deleted|").Functions, f => f.Function.Token == "Coalesce" && f.Text == "Coalesce(");
+        Assert.Contains(MemberFilter.All.Next<Product>("Deleted|").Functions, f => f.Function.Name == "Coalesce" && f.Text == "Coalesce(");
 
         foreach (var function in next.Functions.Where(f => f.Text.EndsWith("()")))
             Assert.NotNull(MemberFilter.All.Parse<Product>("Price|" + function.Text));

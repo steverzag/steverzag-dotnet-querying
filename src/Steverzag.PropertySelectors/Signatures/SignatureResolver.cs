@@ -143,7 +143,8 @@ namespace Steverzag.PropertySelectors
 
 			var signature = byCount[0];
 			if (signature.Target.Match(null, targetType) == ConstraintMatch.None)
-				return $"{token} must be applied to {signature.Target.Description}, not {TypeNames.WithArticle(targetType!)}: '{written}'.";
+				return $"{token} must be applied to {signature.Target.Description}, not {TypeNames.WithArticle(targetType!)}: '{written}'." +
+					ScalarAlternative(token, arguments, targetType!);
 
 			var offset = arguments.Count > 0 && arguments[0] is PipedValueSelector ? 1 : 0;
 			for (var i = 0; i < arguments.Count; i++)
@@ -160,6 +161,27 @@ namespace Steverzag.PropertySelectors
 			}
 
 			return $"{token} can't be called with these arguments: '{written}'.";
+		}
+
+		private static string ScalarAlternative(string token, IReadOnlyList<PropertySelector> arguments, Type targetType)
+		{
+			var (alternative, what) = token switch
+			{
+				SelectorDefaults.MaxAggregateFunction => (SelectorDefaults.MathMax, "larger"),
+				SelectorDefaults.MinAggregateFunction => (SelectorDefaults.MathMin, "smaller"),
+				_ => (null, null),
+			};
+
+			if (alternative is null || SelectorExpressions.TryGetEnumerableElementType(targetType, out _))
+				return string.Empty;
+
+			var acceptsTarget = MetaData.FunctionCatalog.Find(alternative)?.Signatures
+				.Any(s => s.Parameters.Count > 0 && s.Parameters[0].Match(null, targetType) != ConstraintMatch.None) ?? false;
+			if (!acceptsTarget)
+				return string.Empty;
+
+			var call = arguments.Count == 0 ? $"{alternative}(…)" : FunctionSelectorFormatter.Format(alternative, arguments);
+			return $" For the {what} of two values, write '{call}'.";
 		}
 
 		private static string Written(string token, IReadOnlyList<PropertySelector> arguments)

@@ -76,8 +76,14 @@ public class ReservedDollarTests
             {
                 data.Add("$FN_ELM_FIRST", "$FN_ELM_FIRST", "'First()'", 0, generic);
                 data.Add("Lines|$FN_AGGR_COUNT", "$FN_AGGR_COUNT", "'Count()'", 6, generic);
-                data.Add("Price|$FN_MATH_MAX(1)", "$FN_MATH_MAX", "'Greatest()'", 6, generic);
-                data.Add("Greatest(Age, $FN_MATH_MIN(Age, 1))", "$FN_MATH_MIN", "'Least()'", 14, generic);
+                data.Add("Price|$FN_MATH_MAX(1)", "$FN_MATH_MAX", "'Greatest(1)'", 6, generic);
+                data.Add("Price|$FN_MATH_ROUND(2)", "$FN_MATH_ROUND", "'Round(2)'", 6, generic);
+                data.Add("Price|$FN_MATH_ROUND", "$FN_MATH_ROUND", "'Round()'", 6, generic);
+                data.Add("Lines|$FN_AGGR_COUNT()", "$FN_AGGR_COUNT", "'Count()'", 6, generic);
+                data.Add("Greatest(Age, $FN_MATH_MIN(Age, 1))", "$FN_MATH_MIN", "'Least(Age, 1)'", 14, generic);
+                data.Add("Name|$FN_STR_CONCAT(\")\", Name)", "$FN_STR_CONCAT", "'Concat(\")\", Name)'", 5, generic);
+                data.Add("$FN_MATH_MAX(Age, $FN_MATH_MIN(Age, 1))", "$FN_MATH_MAX", "'Greatest(…)'", 0, generic);
+                data.Add("Price|$FN_MATH_ROUND(2", "$FN_MATH_ROUND", "'Round(…)'", 6, generic);
                 data.Add("Age + Name|$FN_STR_LENGTH", "$FN_STR_LENGTH", "the 'Length' property", 11, generic);
                 data.Add("$FN_ACME_PERCENT(Age)", "$FN_ACME_PERCENT", "the function by its name, such as 'First()'", 0, generic);
             }

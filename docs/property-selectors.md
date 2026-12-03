@@ -790,7 +790,7 @@ filter.Next<Product>("");          // the root's members
   ```csharp
   var next = filter.Next<Product>("Reviews|OrderByDescending(Cre");
   // next.Partial "Cre"; next.Members Stars, CreatedAt, …;
-  // next.Argument.Function.Token "OrderByDescending", Index 0, ScopeType ProductReview
+  // next.Argument.Function.Name "OrderByDescending", Index 0, ScopeType ProductReview
   filter.Next<Product>("Reviews|Sum(Stars * Cr");       // the review's members again
   filter.Next<Product>("(Price + 1)|");                          // functions after a decimal
   ```

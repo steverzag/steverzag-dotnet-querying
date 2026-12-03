@@ -71,7 +71,7 @@ public class ArgumentConstraintAcceptsTests
     [Fact]
     public void ALiteralOnlyArgument_AcceptsNoType_AndSaysSo()
     {
-        var atIndex = Assert.Single(FunctionCatalog.After(typeof(List<int>)), m => m.Function.Token == "ElementAt");
+        var atIndex = Assert.Single(FunctionCatalog.After(typeof(List<int>)), m => m.Function.Name == "ElementAt");
         var index = Assert.Single(atIndex.Parameters);
 
         Assert.True(index.IsLiteral);
@@ -81,7 +81,7 @@ public class ArgumentConstraintAcceptsTests
     [Fact]
     public void Accepts_PicksThePropertiesThatFitAnArgument()
     {
-        var round = FunctionCatalog.After(typeof(decimal)).Single(m => m.Function.Token == "Round" && m.Parameters.Count == 1);
+        var round = FunctionCatalog.After(typeof(decimal)).Single(m => m.Function.Name == "Round" && m.Parameters.Count == 1);
         var properties = typeof(Item).GetProperties();
 
         var fitting = properties.Where(p => round.Parameters[0].Accepts(p.PropertyType)).Select(p => p.Name);

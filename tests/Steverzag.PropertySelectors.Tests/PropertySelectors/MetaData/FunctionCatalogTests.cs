@@ -30,14 +30,14 @@ public class FunctionCatalogTests
         .ToHashSet();
 
     private static List<string> TokensAfter(Type type) =>
-        FunctionCatalog.After(type).Select(m => m.Function.Token).Distinct().ToList();
+        FunctionCatalog.After(type).Select(m => m.Function.Name).Distinct().ToList();
 
     // ── All and Find ────────────────────────────────────────────────────────
 
     [Fact]
     public void All_ListsEveryBuiltInFunction_OrderedByToken()
     {
-        var tokens = FunctionCatalog.All.Select(f => f.Token).ToList();
+        var tokens = FunctionCatalog.All.Select(f => f.Name).ToList();
 
         Assert.Subset(tokens.ToHashSet(), BuiltInTokens);
         Assert.Equal(tokens.Order(StringComparer.Ordinal), tokens);
@@ -46,11 +46,11 @@ public class FunctionCatalogTests
     [Fact]
     public void EveryBuiltInFunction_HasACategory_BothForms_AndSignatures()
     {
-        foreach (var function in FunctionCatalog.All.Where(f => BuiltInTokens.Contains(f.Token)))
+        foreach (var function in FunctionCatalog.All.Where(f => BuiltInTokens.Contains(f.Name)))
         {
             Assert.NotEqual(FunctionCategory.Other, function.Category);
-            Assert.True(function.HasGenericForm, function.Token);
-            Assert.True(function.HasNonGenericForm, function.Token);
+            Assert.True(function.HasGenericForm, function.Name);
+            Assert.True(function.HasNonGenericForm, function.Name);
             Assert.NotEmpty(function.Signatures);
         }
     }
@@ -104,7 +104,7 @@ public class FunctionCatalogTests
         Assert.Equal(PipedForm.FirstArgument, function.Piped);
         Assert.Same(TestPipeSum.Table, function.Signatures);
 
-        var match = Assert.Single(FunctionCatalog.After(typeof(int)), m => m.Function.Token == TestPipeSumSelector<object>.Token);
+        var match = Assert.Single(FunctionCatalog.After(typeof(int)), m => m.Function.Name == TestPipeSumSelector<object>.Token);
         Assert.Equal(typeof(int), match.ResultType);
     }
 
@@ -113,7 +113,7 @@ public class FunctionCatalogTests
     [Fact]
     public void After_ANumber_ListsEachOverload_WithoutThePipedArgument()
     {
-        var rounds = FunctionCatalog.After(typeof(decimal)).Where(m => m.Function.Token == "Round").ToList();
+        var rounds = FunctionCatalog.After(typeof(decimal)).Where(m => m.Function.Name == "Round").ToList();
 
         Assert.Equal(2, rounds.Count);
         Assert.Empty(rounds[0].Parameters);
@@ -124,7 +124,7 @@ public class FunctionCatalogTests
     [Fact]
     public void After_AResultThatDependsOnAnArgument_IsUnknown()
     {
-        var max = Assert.Single(FunctionCatalog.After(typeof(decimal)), m => m.Function.Token == "Greatest");
+        var max = Assert.Single(FunctionCatalog.After(typeof(decimal)), m => m.Function.Name == "Greatest");
 
         Assert.Same(ArgumentConstraint.Numeric, Assert.Single(max.Parameters));
         Assert.Null(max.ResultType);
@@ -133,7 +133,7 @@ public class FunctionCatalogTests
     [Fact]
     public void After_ANumber_ListsOnlyMathFunctions()
     {
-        Assert.All(FunctionCatalog.After(typeof(decimal)).Where(m => BuiltInTokens.Contains(m.Function.Token)),
+        Assert.All(FunctionCatalog.After(typeof(decimal)).Where(m => BuiltInTokens.Contains(m.Function.Name)),
             m => Assert.Equal(FunctionCategory.Math, m.Function.Category));
     }
 
@@ -158,14 +158,14 @@ public class FunctionCatalogTests
     public void After_ACollection_ListsAggregatesElementsAndOrdering_ButNotThenOrder()
     {
         var matches = FunctionCatalog.After(typeof(List<int>));
-        var tokens = matches.Select(m => m.Function.Token).ToList();
+        var tokens = matches.Select(m => m.Function.Name).ToList();
 
         Assert.Contains("Average", tokens);
         Assert.Contains("First", tokens);
         Assert.Contains("OrderBy", tokens);
         Assert.DoesNotContain("ThenBy", tokens);
-        Assert.Equal(typeof(double?), matches.First(m => m.Function.Token == "Average").ResultType);
-        Assert.Equal(typeof(IOrderedEnumerable<int>), matches.First(m => m.Function.Token == "OrderBy").ResultType);
+        Assert.Equal(typeof(double?), matches.First(m => m.Function.Name == "Average").ResultType);
+        Assert.Equal(typeof(IOrderedEnumerable<int>), matches.First(m => m.Function.Name == "OrderBy").ResultType);
     }
 
     [Fact]
@@ -173,10 +173,10 @@ public class FunctionCatalogTests
     {
         var matches = FunctionCatalog.After(typeof(List<string>));
 
-        Assert.Contains(matches, m => m.Function.Token == "Max" && m.Parameters.Count == 0);
+        Assert.Contains(matches, m => m.Function.Name == "Max" && m.Parameters.Count == 0);
         foreach (var token in new[] { "Sum", "Average" })
         {
-            var match = Assert.Single(matches, m => m.Function.Token == token);
+            var match = Assert.Single(matches, m => m.Function.Name == token);
             Assert.Equal("an int, long, float, double or decimal", Assert.Single(match.Parameters).Description);
             Assert.Null(match.ResultType);
         }
@@ -207,7 +207,7 @@ public class FunctionCatalogTests
     [InlineData(typeof(Guid))]
     public void After_ATypeNoFunctionTakes_IsEmpty(Type type)
     {
-        Assert.DoesNotContain(FunctionCatalog.After(type), m => BuiltInTokens.Contains(m.Function.Token));
+        Assert.DoesNotContain(FunctionCatalog.After(type), m => BuiltInTokens.Contains(m.Function.Name));
     }
 
     [Fact]
@@ -246,7 +246,7 @@ public class FunctionCatalogTests
     public void EveryMatch_Parses_AndDeclaresThePredictedType(string subject)
     {
         var subjectType = ((PropertySelector<Item>)subject).Type!;
-        var matches = FunctionCatalog.After(subjectType).Where(m => BuiltInTokens.Contains(m.Function.Token)).ToList();
+        var matches = FunctionCatalog.After(subjectType).Where(m => BuiltInTokens.Contains(m.Function.Name)).ToList();
         if (subjectType != typeof(bool))
             Assert.NotEmpty(matches);
 
@@ -256,12 +256,25 @@ public class FunctionCatalogTests
             if (arguments.Contains(null))
                 continue;
 
-            var call = arguments.Count == 0 ? $"{match.Function.Token}()" : $"{match.Function.Token}({string.Join(", ", arguments)})";
+            var call = arguments.Count == 0 ? $"{match.Function.Name}()" : $"{match.Function.Name}({string.Join(", ", arguments)})";
             var text = $"{subject}|{call}";
 
             var selector = (PropertySelector<Item>)text;
             if (match.ResultType is { } expected)
                 Assert.True(expected == selector.Type, $"{text}: the catalog says {expected}, parsing declares {selector.Type}.");
         }
+    }
+
+    [Fact]
+    public void Token_IsAnObsoleteAliasOfName()
+    {
+        var round = FunctionCatalog.Find(SelectorDefaults.MathRound)!;
+#pragma warning disable CS0618
+        var renamed = round with { Token = "Renamed" };
+
+        Assert.Equal(round.Name, round.Token);
+#pragma warning restore CS0618
+        Assert.Equal("Round", round.Name);
+        Assert.Equal("Renamed", renamed.Name);
     }
 }

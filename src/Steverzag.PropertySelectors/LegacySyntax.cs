@@ -1,3 +1,5 @@
+using Steverzag.PropertySelectors.Extensions;
+
 namespace Steverzag.PropertySelectors
 {
 	internal static class LegacySyntax
@@ -91,10 +93,33 @@ namespace Steverzag.PropertySelectors
 			var token = text[position..end];
 			var body = token[SelectorDefaults.LegacyFunctionStart.Length..];
 			var replacement = body == "STR_LENGTH" ? "the 'Length' property"
-				: Names.TryGetValue(body, out var name) ? $"'{name}()'"
+				: Names.TryGetValue(body, out var name) ? $"'{name}({Arguments(text, end)})'"
 				: "the function by its name, such as 'First()'";
 
 			return new($"'{token}' is the old syntax. Write {replacement}.", text, position, token);
+		}
+
+		private static string Arguments(string text, int open)
+		{
+			if (open >= text.Length || text[open] != '(')
+				return string.Empty;
+
+			var depth = 0;
+			for (var i = open; i < text.Length; i++)
+			{
+				var c = text[i];
+				if (c == '"')
+					i = text.EndOfQuotedLiteral(i);
+				else if (c == '(')
+					depth++;
+				else if (c == ')' && --depth == 0)
+				{
+					var arguments = text[(open + 1)..i].Trim();
+					return arguments.Contains(SelectorDefaults.LegacyFunctionStart, StringComparison.Ordinal) ? "…" : arguments;
+				}
+			}
+
+			return "…";
 		}
 	}
 }

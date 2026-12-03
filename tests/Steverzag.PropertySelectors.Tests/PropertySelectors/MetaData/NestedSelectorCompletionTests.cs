@@ -22,7 +22,7 @@ public class NestedSelectorCompletionTests
         Assert.Empty(next.Functions);
 
         var argument = Assert.IsType<SelectorArgument>(next.Argument);
-        Assert.Equal(SelectorDefaults.OrderDescending, argument.Function.Token);
+        Assert.Equal(SelectorDefaults.OrderDescending, argument.Function.Name);
         Assert.Equal(0, argument.Index);
         Assert.Equal(typeof(Review), argument.ScopeType);
     }
@@ -36,7 +36,7 @@ public class NestedSelectorCompletionTests
         Assert.Equal(SelectorSeparator.Pipe, next.Separator);
         Assert.Equal(typeof(Customer), next.ChainType);
         Assert.Equal(["Name", "PasswordHash"], Names(next));
-        Assert.Contains(next.Functions, f => f.Function.Token == SelectorDefaults.Coalesce);
+        Assert.Contains(next.Functions, f => f.Function.Name == SelectorDefaults.Coalesce);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class NestedSelectorCompletionTests
 
         Assert.Equal("Cr", next.Partial);
         Assert.Equal(ReviewMembers, Names(next));
-        Assert.Equal(SelectorDefaults.SumAggregateFunction, next.Argument!.Function.Token);
+        Assert.Equal(SelectorDefaults.SumAggregateFunction, next.Argument!.Function.Name);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class NestedSelectorCompletionTests
     {
         var next = MemberFilter.All.Next<Product>("Reviews|OrderByDescending(Greatest(Stars, ");
 
-        Assert.Equal(SelectorDefaults.MathMax, next.Argument!.Function.Token);
+        Assert.Equal(SelectorDefaults.MathMax, next.Argument!.Function.Name);
         Assert.Equal(1, next.Argument.Index);
         Assert.Equal(typeof(Review), next.Argument.ScopeType);
         Assert.Equal(ReviewMembers, Names(next));
@@ -120,7 +120,7 @@ public class NestedSelectorCompletionTests
         Assert.Equal("a, b|c", next.Partial);
         Assert.Empty(next.Members);
         Assert.Empty(next.Functions);
-        Assert.Equal(SelectorDefaults.StringContains, next.Argument!.Function.Token);
+        Assert.Equal(SelectorDefaults.StringContains, next.Argument!.Function.Name);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public class NestedSelectorCompletionTests
         var next = MemberFilter.All.Next<Product>("Price + Reviews|");
 
         Assert.Equal("Reviews", next.Prefix);
-        Assert.Contains(next.Functions, f => f.Function.Token == SelectorDefaults.SumAggregateFunction);
+        Assert.Contains(next.Functions, f => f.Function.Name == SelectorDefaults.SumAggregateFunction);
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public class NestedSelectorCompletionTests
 
         var after = MemberFilter.All.Next<Product>("(Price + 1)|");
         Assert.Equal(typeof(decimal), after.ChainType);
-        Assert.Contains(after.Functions, f => f.Function.Token == SelectorDefaults.MathRound);
+        Assert.Contains(after.Functions, f => f.Function.Name == SelectorDefaults.MathRound);
     }
 
     [Fact]

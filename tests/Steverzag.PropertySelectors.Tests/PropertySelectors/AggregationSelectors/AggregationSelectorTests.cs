@@ -21,6 +21,8 @@ public class AggregationSelectorTests
         public List<int> Numbers { get; set; } = [];
         public List<double> Weights { get; set; } = [];
         public string Code { get; set; } = string.Empty;
+        public decimal Subtotal { get; set; } = 3m;
+        public int? Rating { get; set; }
 
         // one list per element type, all holding 1, 2, 4 (the nullable ones also hold a null)
         public List<long> Longs { get; set; } = [1, 2, 4];
@@ -541,6 +543,40 @@ public class AggregationSelectorTests
         Assert.Equal(expected, nonGeneric.Detail);
     }
 
+    [Theory]
+    [InlineData("Subtotal|Max(1)", "Max must be applied to a collection, not a decimal: 'Max(1)'. For the larger of two values, write 'Greatest(1)'.")]
+    [InlineData("Subtotal|Min(Subtotal)", "Min must be applied to a collection, not a decimal: 'Min(Subtotal)'. For the smaller of two values, write 'Least(Subtotal)'.")]
+    [InlineData("Rating|Max(1)", "Max must be applied to a collection, not an int: 'Max(1)'. For the larger of two values, write 'Greatest(1)'.")]
+    public void MaxOrMin_OnAScalar_PointsToGreatestOrLeast(string text, string expected)
+    {
+        var generic = Assert.Throws<SelectorParseException>(() => { PropertySelector<TestOrder> selector = text; });
+        var nonGeneric = Assert.Throws<SelectorParseException>(() => Evaluate<object>((PropertySelector)text, new TestOrder()));
+
+        Assert.Equal(expected, generic.Detail);
+        Assert.Equal(expected, nonGeneric.Detail);
+    }
+
+    [Theory]
+    [InlineData("Subtotal|Max()", "Greatest(…)")]
+    [InlineData("Subtotal|Min()", "Least(…)")]
+    public void MaxOrMin_WithoutArguments_OnAScalar_PointsToGreatestOrLeast(string text, string call)
+    {
+        var exception = Assert.Throws<SelectorParseException>(() => { PropertySelector<TestOrder> selector = text; });
+
+        Assert.EndsWith($" two values, write '{call}'.", exception.Detail);
+    }
+
+    [Theory]
+    [InlineData("Code|Max(1)")]
+    [InlineData("Code|Min()")]
+    [InlineData("Names|Sum()")]
+    public void TheHint_IsOnlyGiven_WhenGreatestOrLeastAcceptsTheValue(string text)
+    {
+        var exception = Assert.Throws<SelectorParseException>(() => { PropertySelector<TestOrder> selector = text; });
+
+        Assert.DoesNotContain("Greatest", exception.Detail);
+        Assert.DoesNotContain("Least", exception.Detail);
+    }
     // ── Combined with the other families ────────────────────────────────────
 
     [Fact]

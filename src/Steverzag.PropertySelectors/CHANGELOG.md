@@ -8,6 +8,22 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
+## [Unreleased]
+
+### API
+
+- `FunctionDescriptor.Name` holds the function's name (`Round`). `FunctionDescriptor.Token` returns the same value and
+  is obsolete, since grammar 0.4 has no tokens; it will be removed in a later minor.
+
+### Fixed
+
+- `Max` / `Min` on a single value now point to `Greatest` / `Least`: `Subtotal|Max(1)` says "… For the larger of two
+  values, write 'Greatest(1)'." The hint is given only when `Greatest` / `Least` accept the value (Shapely Shop N7).
+- The old-syntax hint keeps the arguments: `$FN_MATH_ROUND(2)` says "Write 'Round(2)'" (it said `Round()`, which
+  rounds to 0 digits), and `$FN_MATH_MAX(1)` says "Write 'Greatest(1)'" (it said `Greatest()`, which is invalid).
+  When the arguments themselves use the old syntax, or the parenthesis isn't closed, it writes `Greatest(…)`
+  (Shapely Shop N8).
+
 ## [0.4.0-preview] - 2026-12-02
 
 Targets `net9.0`. QueryShaper 0.5 depends on this minor. Grammar 0.4: functions are written by name (decision 077).

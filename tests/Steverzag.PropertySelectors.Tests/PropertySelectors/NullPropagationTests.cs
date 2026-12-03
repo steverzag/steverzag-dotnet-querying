@@ -187,9 +187,9 @@ public class NullPropagationTests
         Assert.Equal(typeof(int?), MemberFilter.All.Next<Item>("Optional.").Members.Single(m => m.Name == "Id").ChainType);
         Assert.Equal(typeof(int), MemberFilter.All.Next<Item>("Required.").Members.Single(m => m.Name == "Id").ChainType);
 
-        var round = FunctionCatalog.After(typeof(double?)).First(m => m.Function.Token == SelectorDefaults.MathRound && m.Parameters.Count == 0);
+        var round = FunctionCatalog.After(typeof(double?)).First(m => m.Function.Name == SelectorDefaults.MathRound && m.Parameters.Count == 0);
         Assert.Equal(typeof(double?), round.ResultType);
-        var coalesce = FunctionCatalog.After(typeof(int?)).First(m => m.Function.Token == SelectorDefaults.Coalesce);
+        var coalesce = FunctionCatalog.After(typeof(int?)).First(m => m.Function.Name == SelectorDefaults.Coalesce);
         Assert.True(coalesce.Function.HandlesNull);
         Assert.False(FunctionCatalog.Find(SelectorDefaults.MathRound)!.HandlesNull);
     }

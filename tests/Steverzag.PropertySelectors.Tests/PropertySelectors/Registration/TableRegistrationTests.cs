@@ -128,11 +128,11 @@ public class TableRegistrationTests
     [Fact]
     public void Catalog_OffersTheFunctionAfterANumber()
     {
-        var match = Assert.Single(FunctionCatalog.After(typeof(int)), m => m.Function.Token == Percent);
+        var match = Assert.Single(FunctionCatalog.After(typeof(int)), m => m.Function.Name == Percent);
 
         Assert.Single(match.Parameters);
         Assert.Equal(typeof(double), match.ResultType);
-        Assert.DoesNotContain(FunctionCatalog.After(typeof(int)), m => m.Function.Token == Answer);
+        Assert.DoesNotContain(FunctionCatalog.After(typeof(int)), m => m.Function.Name == Answer);
     }
 
     [Fact]

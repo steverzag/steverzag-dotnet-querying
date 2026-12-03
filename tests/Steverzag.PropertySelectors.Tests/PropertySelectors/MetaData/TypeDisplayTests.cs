@@ -39,8 +39,8 @@ public class TypeDisplayTests
     {
         var matches = FunctionCatalog.After(typeof(List<int>));
 
-        Assert.Equal("double?", matches.First(m => m.Function.Token == "Average").ResultTypeName);
-        Assert.Equal("IOrderedEnumerable<int>", matches.First(m => m.Function.Token == "OrderBy").ResultTypeName);
-        Assert.Null(FunctionCatalog.After(typeof(decimal)).First(m => m.Function.Token == "Greatest").ResultTypeName);
+        Assert.Equal("double?", matches.First(m => m.Function.Name == "Average").ResultTypeName);
+        Assert.Equal("IOrderedEnumerable<int>", matches.First(m => m.Function.Name == "OrderBy").ResultTypeName);
+        Assert.Null(FunctionCatalog.After(typeof(decimal)).First(m => m.Function.Name == "Greatest").ResultTypeName);
     }
 }

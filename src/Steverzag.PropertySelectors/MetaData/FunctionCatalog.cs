@@ -5,7 +5,7 @@ using Steverzag.PropertySelectors.Registration;
 namespace Steverzag.PropertySelectors.MetaData
 {
 	/// <summary>A registered function as <see cref="FunctionCatalog"/> describes it, for UIs and documentation.</summary>
-	/// <param name="Token">The function's name, such as <c>Round</c>.</param>
+	/// <param name="Name">The function's name, such as <c>Round</c>.</param>
 	/// <param name="Category">The group the function belongs to, for UIs.</param>
 	/// <param name="Piped">What a value piped into the function with <c>|</c> means for it.</param>
 	/// <param name="PipedHint">An extra sentence for the error when the function rejects a piped value, if any.</param>
@@ -14,7 +14,7 @@ namespace Steverzag.PropertySelectors.MetaData
 	/// <param name="HasNonGenericForm">Whether the function can be used in <see cref="PropertySelector"/>.</param>
 	/// <param name="Signatures">The function's overloads.</param>
 	public sealed record FunctionDescriptor(
-		string Token,
+		string Name,
 		FunctionCategory Category,
 		PipedForm Piped,
 		string? PipedHint,
@@ -28,6 +28,10 @@ namespace Steverzag.PropertySelectors.MetaData
 		/// value result type is made nullable, as <see cref="FunctionCatalog.After"/> reports.
 		/// </summary>
 		public bool HandlesNull { get; init; }
+
+		/// <summary>The function's name, the same as <see cref="Name"/>.</summary>
+		[Obsolete("Use Name. Grammar 0.4 replaced function tokens with names.")]
+		public string Token { get => Name; init => Name = value; }
 	}
 
 	/// <summary>One overload of a function that accepts a piped value of a given type, as <see cref="FunctionCatalog.After"/> returns it.</summary>
@@ -52,7 +56,7 @@ namespace Steverzag.PropertySelectors.MetaData
 		/// The text to write for this overload after the <c>|</c>: <c>Round()</c> when nothing is left to write, or
 		/// <c>Round(</c> when <see cref="Parameters"/> or <see cref="Rest"/> are still to be written.
 		/// </summary>
-		public string Text => Parameters.Count == 0 && Rest is null ? $"{Function.Token}()" : $"{Function.Token}(";
+		public string Text => Parameters.Count == 0 && Rest is null ? $"{Function.Name}()" : $"{Function.Name}(";
 	}
 
 	/// <summary>
