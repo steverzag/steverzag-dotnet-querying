@@ -644,7 +644,8 @@ overload added to someone else's function could change which overload an existin
 - A package that ships functions should expose its tables and let the app register them, so the app chooses the
   names and two packages can't lock each other out.
 
-A function can also be written as selector types, which is how the built-in ones are written:
+The built-in functions are tables too (`Registration/BuiltInFunctions.cs`). A function can also be written as
+selector types:
 
 1. Inherit `FunctionPropertySelector<T>` and the non-generic `FunctionPropertySelector`.
 2. Expose public constructors `()` and `(List<PropertySelector>)`.
@@ -881,8 +882,8 @@ filter.Parse<Person>("Created.Ticks");                               // Selector
 |---|---|
 | Core records, implicit `string` conversion | `PropertySelector.cs`, `FunctionPropertySelector*.cs` |
 | String pre-scan, arithmetic entry | `PropertySelectorUtils.cs`, `ArithmeticSelectors/` (tokenizer → parser) |
-| Function dispatch | `Registration/SelectorRegistry.cs`, `SelectorTokenAttribute.cs` |
+| Function dispatch | `Registration/SelectorRegistry.cs`, `BuiltInFunctions.cs`, `SelectorTokenAttribute.cs` |
 | Function metadata | `MetaData/FunctionCatalog.cs`, `Signatures/IFunctionSignatures.cs` |
-| Literals | `ValueSelectors/ValueSelectorFactory.cs` |
+| Literals | `ValueSelectors/ValueSelectorFactory.cs`, `LiteralSelector.cs` |
 | Coalesce | `NullSelectors/` |
 | Member access building | `SelectorExpressions.cs`, `SelectorImplementations/MethodInfos.cs` |

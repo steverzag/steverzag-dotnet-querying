@@ -53,7 +53,7 @@ public class ThenOrderByAscendingSelectorTests
     public void Constructor_WithNoParameters_InitializesCorrectly()
     {
         // Act
-        var selector = new ThenOrderByAscendingSelector();
+        var selector = BuiltIn.Create(ThenOrderByAscending.Function);
 
         // Assert
         Assert.NotNull(selector);
@@ -66,7 +66,7 @@ public class ThenOrderByAscendingSelectorTests
     public void Constructor_WithNoParameters_SetsCorrectPlainValue()
     {
         // Act
-        var selector = new ThenOrderByAscendingSelector();
+        var selector = BuiltIn.Create(ThenOrderByAscending.Function);
 
         // Assert
         Assert.StartsWith(SelectorDefaults.ThenOrderByAscending, selector.PlainValue);
@@ -81,7 +81,7 @@ public class ThenOrderByAscendingSelectorTests
         var parameters = new List<PropertySelector> { innerSelector };
 
         // Act
-        var selector = new ThenOrderByAscendingSelector(parameters);
+        var selector = BuiltIn.Create(ThenOrderByAscending.Function, parameters);
 
         // Assert
         Assert.NotNull(selector);
@@ -98,7 +98,7 @@ public class ThenOrderByAscendingSelectorTests
         var parameters = new List<PropertySelector> { innerSelector };
 
         // Act
-        var selector = new ThenOrderByAscendingSelector(parameters);
+        var selector = BuiltIn.Create(ThenOrderByAscending.Function, parameters);
 
         // Assert
         Assert.StartsWith(SelectorDefaults.ThenOrderByAscending, selector.PlainValue);
@@ -109,7 +109,7 @@ public class ThenOrderByAscendingSelectorTests
     public void Constructor_WithNoParameters_ResolvesTheNoArgumentSignature()
     {
         // Act
-        var selector = new ThenOrderByAscendingSelector();
+        var selector = BuiltIn.Create(ThenOrderByAscending.Function);
 
         // Assert
         Assert.NotNull(selector.Signature);
@@ -124,7 +124,7 @@ public class ThenOrderByAscendingSelectorTests
         var parameters = new List<PropertySelector> { innerSelector };
 
         // Act
-        var selector = new ThenOrderByAscendingSelector(parameters);
+        var selector = BuiltIn.Create(ThenOrderByAscending.Function, parameters);
 
         // Assert
         Assert.NotNull(selector.Signature);
@@ -140,7 +140,7 @@ public class ThenOrderByAscendingSelectorTests
         var parameters = new List<PropertySelector> { param1, param2 };
 
         // Act & Assert
-        Assert.Throws<ArgumentException>(() => new ThenOrderByAscendingSelector(parameters));
+        Assert.Throws<ArgumentException>(() => BuiltIn.Create(ThenOrderByAscending.Function, parameters));
     }
 
     // ── Parsing and evaluation ──────────────────────────────────────────────

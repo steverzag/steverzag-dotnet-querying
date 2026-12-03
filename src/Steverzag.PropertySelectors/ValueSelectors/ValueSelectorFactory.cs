@@ -1,4 +1,3 @@
-using Steverzag.PropertySelectors.MetaData;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -19,16 +18,7 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 				return false;
 			}
 
-			selector = value switch
-			{
-				string s => new StringValueSelector(s),
-				bool b => new BooleanValueSelector(b),
-				int i => new IntegerValueSelector(i),
-				long l => new LongValueSelector(l),
-				double d => new DoubleValueSelector(d),
-				decimal m => new DecimalValueSelector(m),
-				_ => throw new NotSupportedException($"The literal type '{TypeDisplay.Name(value.GetType())}' is not supported.")
-			};
+			selector = new LiteralSelector(value);
 			return true;
 		}
 
@@ -40,16 +30,7 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 				return false;
 			}
 
-			selector = value switch
-			{
-				string s => new StringValueSelector<T>(s),
-				bool b => new BooleanValueSelector<T>(b),
-				int i => new IntegerValueSelector<T>(i),
-				long l => new LongValueSelector<T>(l),
-				double d => new DoubleValueSelector<T>(d),
-				decimal m => new DecimalValueSelector<T>(m),
-				_ => throw new NotSupportedException($"The literal type '{TypeDisplay.Name(value.GetType())}' is not supported.")
-			};
+			selector = new LiteralSelector<T>(value);
 			return true;
 		}
 

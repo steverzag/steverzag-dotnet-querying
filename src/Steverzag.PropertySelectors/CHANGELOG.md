@@ -15,6 +15,11 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 - `FunctionDescriptor.Name` holds the function's name (`Round`). `FunctionDescriptor.Token` returns the same value and
   is obsolete, since grammar 0.4 has no tokens; it will be removed in a later minor.
 
+### Changed
+
+- Built-in functions are registered from tables, and `SelectorRegistry.Initialize` no longer scans the library with
+  reflection. Parsing allocates one string fewer per function. No API or behavior change (decision 078).
+
 ### Fixed
 
 - `Max` / `Min` on a single value now point to `Greatest` / `Least`: `Subtotal|Max(1)` says "… For the larger of two

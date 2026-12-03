@@ -2,7 +2,7 @@ namespace Steverzag.PropertySelectors.Registration
 {
 	internal sealed record SelectorRegistration(Type? OpenGenericSelectorType, Type? NonGenericSelectorType, FunctionTable? Table = null);
 
-	internal sealed record FunctionTable(IReadOnlyList<FunctionSignature> Signatures, FunctionOptions Options)
+	internal sealed record FunctionTable(string Name, IReadOnlyList<FunctionSignature> Signatures, FunctionOptions Options)
 	{
 		internal bool SameAs(FunctionTable other) =>
 			Options with { Replace = false } == other.Options with { Replace = false } && Signatures.SequenceEqual(other.Signatures);

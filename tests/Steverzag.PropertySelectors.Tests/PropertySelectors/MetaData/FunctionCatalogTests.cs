@@ -24,10 +24,7 @@ public class FunctionCatalogTests
 
     public FunctionCatalogTests() => TestPipeSum.Register();
 
-    private static readonly HashSet<string> BuiltInTokens = typeof(SelectorRegistry).Assembly.GetTypes()
-        .Select(t => t.GetCustomAttribute<SelectorTokenAttribute>()?.Token)
-        .OfType<string>()
-        .ToHashSet();
+    private static readonly HashSet<string> BuiltInTokens = BuiltInFunctions.All.Select(f => f.Name).ToHashSet();
 
     private static List<string> TokensAfter(Type type) =>
         FunctionCatalog.After(type).Select(m => m.Function.Name).Distinct().ToList();

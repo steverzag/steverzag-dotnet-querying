@@ -1,6 +1,5 @@
 using Steverzag.PropertySelectors.ArithmeticSelectors;
 using Steverzag.PropertySelectors.Registration;
-using System.Reflection;
 
 namespace Steverzag.PropertySelectors.Tests.Registration;
 
@@ -26,51 +25,37 @@ public class FunctionSignaturesTests
         public decimal Price { get; set; }
     }
 
-    public static TheoryData<Type, Type> BuiltInFunctions()
-    {
-        var data = new TheoryData<Type, Type>();
-        var types = typeof(SelectorRegistry).Assembly.GetTypes()
-            .Where(t => t.GetCustomAttribute<SelectorTokenAttribute>() is not null)
-            .ToList();
-
-        foreach (var generic in types.Where(t => t.IsGenericTypeDefinition))
-        {
-            var token = generic.GetCustomAttribute<SelectorTokenAttribute>()!.Token;
-            var nonGeneric = types.Single(t => !t.IsGenericTypeDefinition && t.GetCustomAttribute<SelectorTokenAttribute>()!.Token == token);
-            data.Add(generic, nonGeneric);
-        }
-
-        return data;
-    }
+    public static TheoryData<string> BuiltInNames() => [.. BuiltInFunctions.All.Select(f => f.Name)];
 
     [Fact]
-    public void EveryBuiltInToken_HasBothForms()
+    public void EveryBuiltInName_IsListedOnce()
     {
-        var tokens = typeof(SelectorRegistry).Assembly.GetTypes()
-            .Select(t => t.GetCustomAttribute<SelectorTokenAttribute>()?.Token)
-            .OfType<string>()
-            .ToList();
+        var names = BuiltInFunctions.All.Select(f => f.Name).ToList();
 
-        Assert.Equal(tokens.Distinct().Count() * 2, tokens.Count);
-        Assert.Equal(tokens.Count / 2, BuiltInFunctions().Count());
+        Assert.Equal(names.Count, names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
     [Theory]
-    [MemberData(nameof(BuiltInFunctions))]
-    public void EveryBuiltInFunction_DeclaresOneTable_ForBothForms(Type generic, Type nonGeneric)
+    [MemberData(nameof(BuiltInNames))]
+    public void EveryBuiltInFunction_IsRegisteredFromItsTable(string name)
     {
-        var genericTable = FunctionSignatures.Of(generic.MakeGenericType(typeof(object)));
-        var nonGenericTable = FunctionSignatures.Of(nonGeneric);
+        var function = BuiltInFunctions.All.Single(f => f.Name == name);
 
-        Assert.NotEmpty(nonGenericTable);
-        Assert.Same(nonGenericTable, genericTable);
+        Assert.True(SelectorRegistry.TryGetRegistration(name, out var registration));
+        var table = Assert.IsType<FunctionTable>(registration.Table);
+        Assert.Null(registration.OpenGenericSelectorType);
+        Assert.Null(registration.NonGenericSelectorType);
+        Assert.NotEmpty(function.Signatures);
+        Assert.Equal(function.Signatures, table.Signatures);
+        Assert.Equal(function.Options, table.Options);
+        Assert.Equal(name, table.Name);
     }
 
     [Fact]
     public void TheTable_IsReadable_WithoutAnInstance()
     {
-        Assert.Equal(2, MathRoundSelector.Signatures.Count);
-        Assert.Same(MathRoundSelector.Signatures, MathRoundSelector<Item>.Signatures);
+        Assert.Equal(2, MathRound.Table.Count);
+        Assert.Same(MathRound.Table, MathRound.Function.Signatures);
     }
 
     [Fact]
@@ -79,8 +64,8 @@ public class FunctionSignaturesTests
         var generic = (FunctionPropertySelector<Item>)(PropertySelector<Item>)"Round(Price, 2)";
         var nonGeneric = (FunctionPropertySelector)(PropertySelector)"Round(Price, 2)";
 
-        Assert.Same(MathRoundSelector.Signatures[1], generic.Signature);
-        Assert.Same(MathRoundSelector.Signatures[1], nonGeneric.Signature);
+        Assert.Same(MathRound.Table[1], generic.Signature);
+        Assert.Same(MathRound.Table[1], nonGeneric.Signature);
     }
 
     [Fact]

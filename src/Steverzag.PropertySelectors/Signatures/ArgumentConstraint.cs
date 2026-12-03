@@ -96,11 +96,11 @@ namespace Steverzag.PropertySelectors
 
 		/// <summary>A quoted string written in the selector, such as <c>"2024-01-31"</c>. A property doesn't fit.</summary>
 		public static ArgumentConstraint StringLiteral { get; } = new("a quoted string",
-			(argument, _) => argument is IStringLiteralSelector ? ConstraintMatch.Exact : ConstraintMatch.None, isLiteral: true);
+			(argument, _) => argument is ILiteralSelector { Value: string } ? ConstraintMatch.Exact : ConstraintMatch.None, isLiteral: true);
 
 		/// <summary>An integer written in the selector, such as <c>2</c>. A property doesn't fit.</summary>
 		public static ArgumentConstraint IntegerLiteral { get; } = new("an integer literal",
-			(argument, _) => argument is IIntegerLiteralSelector ? ConstraintMatch.Exact : ConstraintMatch.None, isLiteral: true);
+			(argument, _) => argument is ILiteralSelector { Value: int } ? ConstraintMatch.Exact : ConstraintMatch.None, isLiteral: true);
 
 		/// <summary>
 		/// A value of one type, or of a numeric type that converts to it implicitly as in C# (an <see cref="int"/> for a

@@ -1,3 +1,4 @@
+using Steverzag.PropertySelectors.ArithmeticSelectors;
 using Steverzag.PropertySelectors.Registration;
 using System.Linq.Expressions;
 
@@ -55,8 +56,12 @@ public class FunctionNameOwnershipTests
     [Fact]
     public void RegisteringTheBuiltInsAgain_DoesNothing()
     {
+        var greatest = MathMax.Function;
+        SelectorRegistry.Register(greatest.Name, greatest.Signatures, greatest.Options);
         SelectorRegistry.RegisterAssembly(typeof(SelectorRegistry).Assembly);
 
+        Assert.True(SelectorRegistry.TryGetRegistration(greatest.Name, out var registration));
+        Assert.Equal(greatest.Signatures, registration.Table!.Signatures);
         Assert.Equal(5, Evaluate("Greatest(A, 1)"));
     }
 

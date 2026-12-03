@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
 namespace Steverzag.PropertySelectors.Registration
@@ -24,15 +25,16 @@ namespace Steverzag.PropertySelectors.Registration
 		private static readonly ConcurrentDictionary<(Type OpenGenericType, Type ElementType), SelectorFactories> GenericFactoryCache = new();
 		private static readonly ConcurrentDictionary<Type, SelectorFactories> NonGenericFactoryCache = new();
 		private static readonly ConcurrentDictionary<Type, Func<string, PropertySelector>> GenericArgumentParserCache = new();
-		private static readonly ConcurrentDictionary<(string Token, FunctionTable Table, Type? ElementType), SelectorFactories> TableFactoryCache = new();
+		private static readonly ConcurrentDictionary<(FunctionTable Table, Type? ElementType), SelectorFactories> TableFactoryCache = new(TableKeyComparer.Instance);
 		private static readonly ConcurrentDictionary<Type, Func<string, List<PropertySelector>, FunctionTable, PropertySelector>> TableConstructors = new();
 
 		private static readonly object RegistrationLock = new();
 		private static readonly HashSet<string> BuiltIns = new(StringComparer.Ordinal);
 
-		private static readonly Lazy<bool> OwnAssemblyScan = new(() =>
+		private static readonly Lazy<bool> BuiltInRegistration = new(() =>
 		{
-			RegisterAssemblyCore(typeof(SelectorRegistry).Assembly, builtIn: true);
+			foreach (var function in BuiltInFunctions.All)
+				RegisterBuiltInTable(function.Name, function.Signatures, function.Options);
 			return true;
 		}, LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -49,7 +51,7 @@ namespace Steverzag.PropertySelectors.Registration
 		/// </summary>
 		public static void Initialize()
 		{
-			_ = OwnAssemblyScan.Value;
+			_ = BuiltInRegistration.Value;
 		}
 
 		/// <summary>
@@ -75,10 +77,10 @@ namespace Steverzag.PropertySelectors.Registration
 		public static void Register(string token, Type? openGenericSelectorType, Type? nonGenericSelectorType)
 		{
 			Initialize();
-			RegisterTypes(token, openGenericSelectorType, nonGenericSelectorType, builtIn: false);
+			RegisterTypes(token, openGenericSelectorType, nonGenericSelectorType);
 		}
 
-		private static void RegisterTypes(string token, Type? openGenericSelectorType, Type? nonGenericSelectorType, bool builtIn)
+		private static void RegisterTypes(string token, Type? openGenericSelectorType, Type? nonGenericSelectorType)
 		{
 			ValidateToken(token);
 
@@ -95,7 +97,7 @@ namespace Steverzag.PropertySelectors.Registration
 					throw new ArgumentException($"The provided type {type.FullName} declares no signatures. A function selector must implement {nameof(IFunctionSignatures)}.", name);
 			}
 
-			var replace = !builtIn && new[] { openGenericSelectorType, nonGenericSelectorType }
+			var replace = new[] { openGenericSelectorType, nonGenericSelectorType }
 				.Any(type => type?.GetCustomAttribute<SelectorTokenAttribute>()?.Replace == true);
 
 			lock (RegistrationLock)
@@ -104,8 +106,6 @@ namespace Steverzag.PropertySelectors.Registration
 				{
 					ThrowIfOnlyCaseDiffers(token);
 					Entries[token] = new SelectorRegistration(openGenericSelectorType, nonGenericSelectorType);
-					if (builtIn)
-						BuiltIns.Add(token);
 					return;
 				}
 
@@ -115,7 +115,7 @@ namespace Steverzag.PropertySelectors.Registration
 				if (sameTypes)
 					return;
 
-				if (!builtIn && BuiltIns.Contains(token))
+				if (BuiltIns.Contains(token))
 				{
 					if (!replace)
 						throw BuiltInTaken(token);
@@ -159,7 +159,7 @@ namespace Steverzag.PropertySelectors.Registration
 			if (signatures.Count == 0 || signatures.Any(s => s is null))
 				throw new ArgumentException($"A function needs at least one signature, and none may be null. Name: '{token}'.", nameof(signatures));
 
-			var table = new FunctionTable([.. signatures], options ?? new FunctionOptions());
+			var table = new FunctionTable(token, [.. signatures], options ?? new FunctionOptions());
 			Initialize();
 
 			lock (RegistrationLock)
@@ -193,9 +193,14 @@ namespace Steverzag.PropertySelectors.Registration
 		internal static void RegisterAsBuiltIn(string token, IReadOnlyList<FunctionSignature> signatures, FunctionOptions? options = null)
 		{
 			Initialize();
+			RegisterBuiltInTable(token, signatures, options);
+		}
+
+		private static void RegisterBuiltInTable(string token, IReadOnlyList<FunctionSignature> signatures, FunctionOptions? options)
+		{
 			lock (RegistrationLock)
 			{
-				if (Entries.TryAdd(token, new SelectorRegistration(null, null, new FunctionTable([.. signatures], options ?? new FunctionOptions()))))
+				if (Entries.TryAdd(token, new SelectorRegistration(null, null, new FunctionTable(token, [.. signatures], options ?? new FunctionOptions()))))
 					BuiltIns.Add(token);
 			}
 		}
@@ -227,11 +232,7 @@ namespace Steverzag.PropertySelectors.Registration
 		public static void RegisterAssembly(Assembly assembly)
 		{
 			Initialize();
-			RegisterAssemblyCore(assembly, builtIn: false);
-		}
 
-		private static void RegisterAssemblyCore(Assembly assembly, bool builtIn)
-		{
 			foreach (var type in assembly.GetTypes())
 			{
 				var attribute = type.GetCustomAttribute<SelectorTokenAttribute>();
@@ -239,9 +240,9 @@ namespace Steverzag.PropertySelectors.Registration
 					continue;
 
 				if (type.IsGenericTypeDefinition)
-					RegisterTypes(attribute.Token, type, null, builtIn);
+					RegisterTypes(attribute.Token, type, null);
 				else
-					RegisterTypes(attribute.Token, null, type, builtIn);
+					RegisterTypes(attribute.Token, null, type);
 			}
 		}
 
@@ -252,7 +253,7 @@ namespace Steverzag.PropertySelectors.Registration
 				return false;
 
 			var factories = entry.Table is { } table
-				? TableFactories(TokenName(selectorPart), table, currentIterationType)
+				? TableFactories(table, currentIterationType)
 				: GenericFactoryCache.GetOrAdd(
 					(entry.OpenGenericSelectorType!, currentIterationType),
 					static key => BuildFactories(key.OpenGenericType.MakeGenericType(key.ElementType)));
@@ -293,7 +294,7 @@ namespace Steverzag.PropertySelectors.Registration
 				return false;
 
 			var factories = entry.Table is { } table
-				? TableFactories(TokenName(selectorPart), table, null)
+				? TableFactories(table, null)
 				: NonGenericFactoryCache.GetOrAdd(entry.NonGenericSelectorType!, static type => BuildFactories(type));
 
 			var parameters = ParseParameters(selectorPart, ParseNonGeneric);
@@ -351,10 +352,22 @@ namespace Steverzag.PropertySelectors.Registration
 				attribute?.Piped ?? PipedForm.Target, attribute?.PipedHint, attribute?.Arguments ?? ArgumentScope.Root);
 		}
 
-		private static SelectorFactories TableFactories(string token, FunctionTable table, Type? elementType) =>
-			TableFactoryCache.GetOrAdd((token, table, elementType), static key =>
+		private sealed class TableKeyComparer : IEqualityComparer<(FunctionTable Table, Type? ElementType)>
+		{
+			internal static readonly TableKeyComparer Instance = new();
+
+			public bool Equals((FunctionTable Table, Type? ElementType) x, (FunctionTable Table, Type? ElementType) y)
+				=> ReferenceEquals(x.Table, y.Table) && x.ElementType == y.ElementType;
+
+			public int GetHashCode((FunctionTable Table, Type? ElementType) key)
+				=> HashCode.Combine(RuntimeHelpers.GetHashCode(key.Table), key.ElementType);
+		}
+
+		private static SelectorFactories TableFactories(FunctionTable table, Type? elementType) =>
+			TableFactoryCache.GetOrAdd((table, elementType), static key =>
 			{
-				var (token, table, elementType) = key;
+				var (table, elementType) = key;
+				var token = table.Name;
 				var create = elementType is null
 					? (string t, List<PropertySelector> p, FunctionTable f) => new TableFunctionSelector(t, p, f)
 					: TableConstructors.GetOrAdd(elementType, static type => BuildTableConstructor(type));

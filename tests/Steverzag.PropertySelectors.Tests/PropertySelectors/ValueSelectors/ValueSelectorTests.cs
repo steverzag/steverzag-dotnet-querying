@@ -42,9 +42,9 @@ public class ValueSelectorTests
     // ── Integer ─────────────────────────────────────────────────────────────
 
     [Fact]
-    public void IntegerValueSelector_NonGeneric_ProducesIntConstant()
+    public void IntLiteral_NonGeneric_ProducesIntConstant()
     {
-        var selector = new IntegerValueSelector(42);
+        var selector = new LiteralSelector(42);
 
         var constant = BuildConstant(selector);
 
@@ -56,9 +56,9 @@ public class ValueSelectorTests
     }
 
     [Fact]
-    public void IntegerValueSelector_Generic_ProducesIntConstant()
+    public void IntLiteral_Generic_ProducesIntConstant()
     {
-        var selector = new IntegerValueSelector<TestItem>(42);
+        var selector = new LiteralSelector<TestItem>(42);
 
         var constant = BuildConstant(selector);
 
@@ -72,9 +72,9 @@ public class ValueSelectorTests
     [InlineData(-7, "-7")]
     [InlineData(int.MaxValue, "2147483647")]
     [InlineData(int.MinValue, "-2147483648")]
-    public void IntegerValueSelector_PlainValueIsTheBareLiteral(int value, string expected)
+    public void IntLiteral_PlainValueIsTheBareLiteral(int value, string expected)
     {
-        var selector = new IntegerValueSelector(value);
+        var selector = new LiteralSelector(value);
 
         Assert.Equal(value, Evaluate<int>(selector));
         Assert.Equal(expected, selector.PlainValue);
@@ -83,28 +83,28 @@ public class ValueSelectorTests
     // ── Long ────────────────────────────────────────────────────────────────
 
     [Fact]
-    public void LongValueSelector_ProducesLongConstant_InBothForms()
+    public void LongLiteral_ProducesLongConstant_InBothForms()
     {
-        Assert.Equal(typeof(long), BuildConstant(new LongValueSelector(5)).Type);
-        Assert.Equal(typeof(long), BuildConstant(new LongValueSelector<TestItem>(5)).Type);
-        Assert.Equal(5L, Evaluate<long>(new LongValueSelector(5)));
+        Assert.Equal(typeof(long), BuildConstant(new LiteralSelector(5L)).Type);
+        Assert.Equal(typeof(long), BuildConstant(new LiteralSelector<TestItem>(5L)).Type);
+        Assert.Equal(5L, Evaluate<long>(new LiteralSelector(5L)));
     }
 
     [Theory]
     [InlineData(5L, "5L")]
     [InlineData(-5L, "-5L")]
     [InlineData(long.MaxValue, "9223372036854775807L")]
-    public void LongValueSelector_PlainValueHasTheSuffix(long value, string expected)
+    public void LongLiteral_PlainValueHasTheSuffix(long value, string expected)
     {
-        Assert.Equal(expected, new LongValueSelector(value).PlainValue);
+        Assert.Equal(expected, new LiteralSelector(value).PlainValue);
     }
 
     // ── Double ──────────────────────────────────────────────────────────────
 
     [Fact]
-    public void DoubleValueSelector_NonGeneric_ProducesDoubleConstant()
+    public void DoubleLiteral_NonGeneric_ProducesDoubleConstant()
     {
-        var selector = new DoubleValueSelector(1.5);
+        var selector = new LiteralSelector(1.5);
 
         var constant = BuildConstant(selector);
 
@@ -115,9 +115,9 @@ public class ValueSelectorTests
     }
 
     [Fact]
-    public void DoubleValueSelector_Generic_ProducesDoubleConstant()
+    public void DoubleLiteral_Generic_ProducesDoubleConstant()
     {
-        var selector = new DoubleValueSelector<TestItem>(1.5);
+        var selector = new LiteralSelector<TestItem>(1.5);
 
         var constant = BuildConstant(selector);
 
@@ -131,9 +131,9 @@ public class ValueSelectorTests
     [InlineData(2d, "2.0")]
     [InlineData(-2.25, "-2.25")]
     [InlineData(1e20, "1E+20")]
-    public void DoubleValueSelector_PlainValueIsInvariantAndAlwaysReadsAsADouble(double value, string expected)
+    public void DoubleLiteral_PlainValueIsInvariantAndAlwaysReadsAsADouble(double value, string expected)
     {
-        InCulture("es-ES", () => Assert.Equal(expected, new DoubleValueSelector(value).PlainValue));
+        InCulture("es-ES", () => Assert.Equal(expected, new LiteralSelector(value).PlainValue));
     }
 
     [Theory]
@@ -143,31 +143,31 @@ public class ValueSelectorTests
     [InlineData(2d)]
     [InlineData(double.MaxValue)]
     [InlineData(double.Epsilon)]
-    public void DoubleValueSelector_PlainValueRoundTripsThroughParsing(double value)
+    public void DoubleLiteral_PlainValueRoundTripsThroughParsing(double value)
     {
-        PropertySelector reparsed = new DoubleValueSelector(value).PlainValue;
+        PropertySelector reparsed = new LiteralSelector(value).PlainValue;
 
-        Assert.IsType<DoubleValueSelector>(reparsed);
+        Assert.IsType<LiteralSelector>(reparsed);
         Assert.Equal(value, Evaluate<double>(reparsed));
     }
 
     // ── Decimal ─────────────────────────────────────────────────────────────
 
     [Fact]
-    public void DecimalValueSelector_ProducesDecimalConstant_InBothForms()
+    public void DecimalLiteral_ProducesDecimalConstant_InBothForms()
     {
-        Assert.Equal(typeof(decimal), BuildConstant(new DecimalValueSelector(1.5m)).Type);
-        Assert.Equal(typeof(decimal), BuildConstant(new DecimalValueSelector<TestItem>(1.5m)).Type);
-        Assert.Equal(1.5m, Evaluate<decimal>(new DecimalValueSelector(1.5m)));
+        Assert.Equal(typeof(decimal), BuildConstant(new LiteralSelector(1.5m)).Type);
+        Assert.Equal(typeof(decimal), BuildConstant(new LiteralSelector<TestItem>(1.5m)).Type);
+        Assert.Equal(1.5m, Evaluate<decimal>(new LiteralSelector(1.5m)));
     }
 
     [Fact]
-    public void DecimalValueSelector_PlainValueHasTheSuffixAndKeepsTheScale()
+    public void DecimalLiteral_PlainValueHasTheSuffixAndKeepsTheScale()
     {
         InCulture("es-ES", () =>
         {
-            Assert.Equal("1.50m", new DecimalValueSelector(1.50m).PlainValue);
-            Assert.Equal("-3m", new DecimalValueSelector(-3m).PlainValue);
+            Assert.Equal("1.50m", new LiteralSelector(1.50m).PlainValue);
+            Assert.Equal("-3m", new LiteralSelector(-3m).PlainValue);
         });
     }
 
@@ -176,9 +176,9 @@ public class ValueSelectorTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void BooleanValueSelector_NonGeneric_ProducesBoolConstant(bool value)
+    public void BoolLiteral_NonGeneric_ProducesBoolConstant(bool value)
     {
-        var selector = new BooleanValueSelector(value);
+        var selector = new LiteralSelector(value);
 
         var constant = BuildConstant(selector);
 
@@ -191,9 +191,9 @@ public class ValueSelectorTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void BooleanValueSelector_Generic_ProducesBoolConstant(bool value)
+    public void BoolLiteral_Generic_ProducesBoolConstant(bool value)
     {
-        var selector = new BooleanValueSelector<TestItem>(value);
+        var selector = new LiteralSelector<TestItem>(value);
 
         BuildConstant(selector);
 
@@ -204,17 +204,17 @@ public class ValueSelectorTests
     [Theory]
     [InlineData(true, "true")]
     [InlineData(false, "false")]
-    public void BooleanValueSelector_PlainValueIsLowercase(bool value, string expected)
+    public void BoolLiteral_PlainValueIsLowercase(bool value, string expected)
     {
-        Assert.Equal(expected, new BooleanValueSelector(value).PlainValue);
+        Assert.Equal(expected, new LiteralSelector(value).PlainValue);
     }
 
     // ── String ──────────────────────────────────────────────────────────────
 
     [Fact]
-    public void StringValueSelector_NonGeneric_ProducesStringConstant()
+    public void StringLiteral_NonGeneric_ProducesStringConstant()
     {
-        var selector = new StringValueSelector("hello");
+        var selector = new LiteralSelector("hello");
 
         var constant = BuildConstant(selector);
 
@@ -225,9 +225,9 @@ public class ValueSelectorTests
     }
 
     [Fact]
-    public void StringValueSelector_Generic_ProducesStringConstant()
+    public void StringLiteral_Generic_ProducesStringConstant()
     {
-        var selector = new StringValueSelector<TestItem>("hello");
+        var selector = new LiteralSelector<TestItem>("hello");
 
         var constant = BuildConstant(selector);
 
@@ -241,9 +241,9 @@ public class ValueSelectorTests
     [InlineData("", "\"\"")]
     [InlineData("say \"hi\"", "\"say \"\"hi\"\"\"")]
     [InlineData("a|b, (c)", "\"a|b, (c)\"")]
-    public void StringValueSelector_PlainValueIsQuotedWithDoubledQuotes(string value, string expected)
+    public void StringLiteral_PlainValueIsQuotedWithDoubledQuotes(string value, string expected)
     {
-        var selector = new StringValueSelector(value);
+        var selector = new LiteralSelector(value);
 
         Assert.Equal(expected, selector.PlainValue);
         Assert.Equal(expected, selector.ToString());
@@ -254,7 +254,7 @@ public class ValueSelectorTests
     [Fact]
     public void ValueSelectors_IgnoreTheTargetExpression()
     {
-        var selector = new IntegerValueSelector<TestItem>(7);
+        var selector = new LiteralSelector<TestItem>(7);
         var parameter = Expression.Parameter(typeof(TestItem), "x");
 
         var withTarget = selector.PropertyAccess(parameter);
@@ -269,7 +269,7 @@ public class ValueSelectorTests
     [Fact]
     public void GenericValueSelector_DoesNotResolveTheValueAsAPropertyOfT()
     {
-        var selector = new IntegerValueSelector<TestItem>(42);
+        var selector = new LiteralSelector<TestItem>(42);
 
         Assert.Equal(typeof(int), selector.PartType);
         Assert.Null(selector.ChildSelector);
@@ -280,8 +280,8 @@ public class ValueSelectorTests
     public void ValueSelectors_WithSameValue_AreNotRecordEqual()
     {
         // Record equality includes the PropertyAccess closure, which is new per instance.
-        var first = new IntegerValueSelector(42);
-        var second = new IntegerValueSelector(42);
+        var first = new LiteralSelector(42);
+        var second = new LiteralSelector(42);
 
         Assert.NotEqual(first, second);
         Assert.Equal(first.PlainValue, second.PlainValue);
@@ -361,8 +361,8 @@ public class ValueSelectorTests
         PropertySelector<TestItem> generic = text;
         PropertySelector nonGeneric = text;
 
-        Assert.IsType<IntegerValueSelector<TestItem>>(generic);
-        Assert.IsType<IntegerValueSelector>(nonGeneric);
+        Assert.IsType<LiteralSelector<TestItem>>(generic);
+        Assert.IsType<LiteralSelector>(nonGeneric);
         Assert.Equal(expected, Evaluate<int>(generic));
     }
 
@@ -390,7 +390,7 @@ public class ValueSelectorTests
         PropertySelector<TestItem> generic = text;
         PropertySelector nonGeneric = text;
 
-        Assert.IsType<StringValueSelector<TestItem>>(generic);
+        Assert.IsType<LiteralSelector<TestItem>>(generic);
         Assert.Equal(expected, Evaluate<string>(generic));
         Assert.Equal(expected, Evaluate<string>(nonGeneric));
     }
@@ -439,13 +439,13 @@ public class ValueSelectorTests
     {
         PropertySelector[] selectors =
         [
-            new IntegerValueSelector(-7),
-            new IntegerValueSelector(int.MinValue),
-            new LongValueSelector(long.MinValue),
-            new DoubleValueSelector(-0.1),
-            new DecimalValueSelector(-12.340m),
-            new BooleanValueSelector(false),
-            new StringValueSelector("say \"hi\", (a|b)"),
+            new LiteralSelector(-7),
+            new LiteralSelector(int.MinValue),
+            new LiteralSelector(long.MinValue),
+            new LiteralSelector(-0.1),
+            new LiteralSelector(-12.340m),
+            new LiteralSelector(false),
+            new LiteralSelector("say \"hi\", (a|b)"),
         ];
 
         foreach (var original in selectors)

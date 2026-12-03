@@ -43,9 +43,9 @@ namespace Steverzag.PropertySelectors.ElementSelectors
 
 			int? indexValue = null;
 
-			if (index is IIntegerLiteralSelector intIndexSelector)
+			if (index is ILiteralSelector { Value: int literalIndex })
 			{
-				indexValue = intIndexSelector.Value;
+				indexValue = literalIndex;
 			}
 
 

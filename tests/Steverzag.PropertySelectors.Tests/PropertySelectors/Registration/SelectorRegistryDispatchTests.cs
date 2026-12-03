@@ -40,7 +40,7 @@ public class SelectorRegistryDispatchTests
         PropertySelector selector = SelectorDefaults.OrderAscending + "()";
 
         // Assert
-        Assert.IsType<OrderByAscendingSelector>(selector);
+        BuiltIn.AssertIs(OrderByAscending.Function, selector);
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class SelectorRegistryDispatchTests
         PropertySelector selector = SelectorDefaults.OrderAscending + "()";
 
         // Assert
-        Assert.IsType<OrderByAscendingSelector>(selector);
+        BuiltIn.AssertIs(OrderByAscending.Function, selector);
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class SelectorRegistryDispatchTests
         PropertySelector selector = SelectorDefaults.OrderAscending + "(Id)";
 
         // Assert
-        var orderSelector = Assert.IsType<OrderByAscendingSelector>(selector);
+        var orderSelector = BuiltIn.AssertIs(OrderByAscending.Function, selector);
         Assert.Single(orderSelector.Parameters);
     }
 
@@ -71,7 +71,7 @@ public class SelectorRegistryDispatchTests
         PropertySelector selector = SelectorDefaults.OrderDescending + "()";
 
         // Assert
-        Assert.IsType<OrderByDescendingSelector>(selector);
+        BuiltIn.AssertIs(OrderByDescending.Function, selector);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class SelectorRegistryDispatchTests
         PropertySelector selector = SelectorDefaults.OrderDescending + "()";
 
         // Assert
-        Assert.IsType<OrderByDescendingSelector>(selector);
+        BuiltIn.AssertIs(OrderByDescending.Function, selector);
     }
 
     [Fact]
@@ -91,11 +91,11 @@ public class SelectorRegistryDispatchTests
         PropertySelector selector = SelectorDefaults.OrderDescending + "(Id)";
 
         // Assert
-        var orderSelector = Assert.IsType<OrderByDescendingSelector>(selector);
+        var orderSelector = BuiltIn.AssertIs(OrderByDescending.Function, selector);
         Assert.Single(orderSelector.Parameters);
     }
 
-    // MathPowSelector and MathSqrtSelector are internal, so they are asserted through PlainValue and PartType.
+    // Pow and Sqrt are asserted through PlainValue and PartType.
 
     [Fact]
     public void ImplicitOperator_MathPowWithParameters_ResolvesFromRegistry()
@@ -126,7 +126,7 @@ public class SelectorRegistryDispatchTests
         PropertySelector<List<TestItem>> selector = SelectorDefaults.OrderAscending + "(Id)";
 
         // Assert
-        var orderSelector = Assert.IsType<OrderByAscendingSelector<List<TestItem>>>(selector);
+        var orderSelector = BuiltIn.AssertIs<List<TestItem>>(OrderByAscending.Function, selector);
         Assert.Single(orderSelector.Parameters);
     }
 
@@ -140,7 +140,7 @@ public class SelectorRegistryDispatchTests
         PropertySelector<List<TestItem>> selector = SelectorDefaults.OrderAscending + "()";
 
         // Assert
-        Assert.IsType<OrderByAscendingSelector<List<TestItem>>>(selector);
+        BuiltIn.AssertIs<List<TestItem>>(OrderByAscending.Function, selector);
     }
 
     [Fact]
@@ -178,7 +178,7 @@ public class SelectorRegistryDispatchTests
         PropertySelector selector = SelectorDefaults.OrderAscending + "()";
 
         // Assert
-        Assert.IsType<OrderByAscendingSelector>(selector);
+        BuiltIn.AssertIs(OrderByAscending.Function, selector);
     }
 
     [Fact]

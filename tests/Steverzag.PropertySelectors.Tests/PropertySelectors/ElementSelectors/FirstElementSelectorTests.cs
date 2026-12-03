@@ -24,7 +24,7 @@ public class FirstElementSelectorTests
     public void NonGeneric_Constructor_WithNoParameters_InitializesCorrectly()
     {
         // Act
-        var selector = new FirstElementSelector();
+        var selector = BuiltIn.Create(FirstElement.Function);
 
         // Assert
         Assert.NotNull(selector);
@@ -37,7 +37,7 @@ public class FirstElementSelectorTests
     public void NonGeneric_Constructor_WithNoParameters_SetsCorrectPlainValue()
     {
         // Act
-        var selector = new FirstElementSelector();
+        var selector = BuiltIn.Create(FirstElement.Function);
 
         // Assert
         Assert.StartsWith(SelectorDefaults.ElementFirst, selector.PlainValue);
@@ -51,7 +51,7 @@ public class FirstElementSelectorTests
         var parameters = new List<PropertySelector>();
 
         // Act
-        var selector = new FirstElementSelector(parameters);
+        var selector = BuiltIn.Create(FirstElement.Function, parameters);
 
         // Assert
         Assert.NotNull(selector);
@@ -67,7 +67,7 @@ public class FirstElementSelectorTests
         var parameters = new List<PropertySelector>();
 
         // Act
-        var selector = new FirstElementSelector(parameters);
+        var selector = BuiltIn.Create(FirstElement.Function, parameters);
 
         // Assert
         Assert.StartsWith(SelectorDefaults.ElementFirst, selector.PlainValue);
@@ -82,14 +82,14 @@ public class FirstElementSelectorTests
         var parameters = new List<PropertySelector> { param };
 
         // Act & Assert
-        Assert.Throws<ArgumentException>(() => new FirstElementSelector(parameters));
+        Assert.Throws<ArgumentException>(() => BuiltIn.Create(FirstElement.Function, parameters));
     }
 
     [Fact]
     public void NonGeneric_Constructor_ResolvesTheNoArgumentSignature()
     {
         // Act
-        var selector = new FirstElementSelector();
+        var selector = BuiltIn.Create(FirstElement.Function);
 
         // Assert
         Assert.NotNull(selector.Signature);
@@ -102,7 +102,7 @@ public class FirstElementSelectorTests
     public void Generic_Constructor_WithEnumerableType_InitializesCorrectly()
     {
         // Act
-        var selector = new FirstElementSelector<IEnumerable<int>>();
+        var selector = BuiltIn.Create<IEnumerable<int>>(FirstElement.Function);
 
         // Assert
         Assert.NotNull(selector);
@@ -115,7 +115,7 @@ public class FirstElementSelectorTests
     public void Generic_Constructor_WithEnumerableType_SetsCorrectPlainValue()
     {
         // Act
-        var selector = new FirstElementSelector<IEnumerable<int>>();
+        var selector = BuiltIn.Create<IEnumerable<int>>(FirstElement.Function);
 
         // Assert
         Assert.StartsWith(SelectorDefaults.ElementFirst, selector.PlainValue);
@@ -126,7 +126,7 @@ public class FirstElementSelectorTests
     public void Generic_Constructor_WithIEnumerableOfInt_SetsSelectorTypeToElementType()
     {
         // Act
-        var selector = new FirstElementSelector<IEnumerable<int>>();
+        var selector = BuiltIn.Create<IEnumerable<int>>(FirstElement.Function);
 
         // Assert
         Assert.Equal(typeof(int), selector.PartType);
@@ -136,7 +136,7 @@ public class FirstElementSelectorTests
     public void Generic_Constructor_WithListOfString_SetsSelectorTypeToElementType()
     {
         // Act
-        var selector = new FirstElementSelector<List<string>>();
+        var selector = BuiltIn.Create<List<string>>(FirstElement.Function);
 
         // Assert
         Assert.Equal(typeof(string), selector.PartType);
@@ -146,14 +146,14 @@ public class FirstElementSelectorTests
     public void Generic_Constructor_WithNonEnumerableType_ThrowsInvalidOperationException()
     {
         // Act & Assert
-        Assert.Throws<InvalidOperationException>(() => new FirstElementSelector<int>());
+        Assert.Throws<InvalidOperationException>(() => BuiltIn.Create<int>(FirstElement.Function));
     }
 
     [Fact]
     public void Generic_Constructor_ResolvesTheNoArgumentSignature()
     {
         // Act
-        var selector = new FirstElementSelector<IEnumerable<int>>();
+        var selector = BuiltIn.Create<IEnumerable<int>>(FirstElement.Function);
 
         // Assert
         Assert.NotNull(selector.Signature);
@@ -165,7 +165,7 @@ public class FirstElementSelectorTests
     [Fact]
     public void Generic_Evaluate_OnFilledSequence_ReturnsFirstElement()
     {
-        var selector = new FirstElementSelector<List<int>>();
+        var selector = BuiltIn.Create<List<int>>(FirstElement.Function);
 
         var result = Evaluate<List<int>, int>(selector, [3, 1, 2]);
 
@@ -176,7 +176,7 @@ public class FirstElementSelectorTests
     public void Generic_Evaluate_OnEmptySequence_ReturnsDefault()
     {
         // The implementation calls FirstOrDefault, so an empty source is not an error.
-        var selector = new FirstElementSelector<List<int>>();
+        var selector = BuiltIn.Create<List<int>>(FirstElement.Function);
 
         var result = Evaluate<List<int>, int>(selector, []);
 
@@ -186,7 +186,7 @@ public class FirstElementSelectorTests
     [Fact]
     public void Generic_Evaluate_OnReferenceElementSequence_ReturnsNullWhenEmpty()
     {
-        var selector = new FirstElementSelector<List<string>>();
+        var selector = BuiltIn.Create<List<string>>(FirstElement.Function);
 
         var result = Evaluate<List<string>, string?>(selector, []);
 
@@ -196,7 +196,7 @@ public class FirstElementSelectorTests
     [Fact]
     public void NonGeneric_Evaluate_OnFilledSequence_ReturnsFirstElement()
     {
-        var selector = new FirstElementSelector();
+        var selector = BuiltIn.Create(FirstElement.Function);
 
         var result = Evaluate<List<string>, string>(selector, ["a", "b"]);
 
@@ -208,7 +208,7 @@ public class FirstElementSelectorTests
     {
         // The non-generic selector has no type to validate at construction time, so the
         // enumerability check only happens when the expression is built.
-        var selector = new FirstElementSelector();
+        var selector = BuiltIn.Create(FirstElement.Function);
 
         Assert.Throws<SelectorParseException>(() => Evaluate<int, int>(selector, 1));
     }
