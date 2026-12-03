@@ -130,7 +130,7 @@ public class FunctionCatalogTests
     [Fact]
     public void After_ANumber_ListsOnlyMathFunctions()
     {
-        Assert.All(FunctionCatalog.After(typeof(decimal)).Where(m => BuiltInTokens.Contains(m.Function.Name)),
+        Assert.All(FunctionCatalog.After(typeof(decimal)).Where(m => BuiltInTokens.Contains(m.Function.Name) && m.Function.Category != FunctionCategory.Conditional),
             m => Assert.Equal(FunctionCategory.Math, m.Function.Category));
     }
 
@@ -204,7 +204,7 @@ public class FunctionCatalogTests
     [InlineData(typeof(Guid))]
     public void After_ATypeNoFunctionTakes_IsEmpty(Type type)
     {
-        Assert.DoesNotContain(FunctionCatalog.After(type), m => BuiltInTokens.Contains(m.Function.Name));
+        Assert.DoesNotContain(FunctionCatalog.After(type), m => BuiltInTokens.Contains(m.Function.Name) && m.Function.Category != FunctionCategory.Conditional);
     }
 
     [Fact]

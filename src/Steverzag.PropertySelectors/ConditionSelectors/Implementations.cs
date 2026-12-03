@@ -35,7 +35,12 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 			var right = SelectorExpressions.CreateMemberAccess(target, rightSelector!);
 			Require(condition, left.Type, right.Type);
 
-			if (ConditionUtils.EnumNameOperand(leftSelector, left.Type, rightSelector!, right.Type) is { } named)
+			return BuildComparison(condition.Operator, leftSelector, left, rightSelector!, right);
+		}
+
+		internal static Expression BuildComparison(ConditionOperator op, PropertySelector leftSelector, Expression left, PropertySelector rightSelector, Expression right)
+		{
+			if (ConditionUtils.EnumNameOperand(leftSelector, left.Type, rightSelector, right.Type) is { } named)
 			{
 				ConditionUtils.TryParseEnumName(named.EnumType, named.Name, out var value);
 				var enumSide = named.LiteralOnLeft ? right : left;
@@ -49,8 +54,8 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 					right = parameter;
 			}
 
-			(left, right) = Unify(left, right, ConditionUtils.IsEquality(condition.Operator));
-			return Compare(condition.Operator, left, right);
+			(left, right) = Unify(left, right, ConditionUtils.IsEquality(op));
+			return Compare(op, left, right);
 		}
 
 		private static Expression CompareWithNull(Expression? target, IConditionSelector condition)

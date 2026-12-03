@@ -255,6 +255,7 @@ Prefer those constants to string literals in your code.
 | String | `ToUpper`, `ToLower`, `Trim`, `TrimStart`, `TrimEnd`, `Substring`, `IndexOf`, `Replace`, `Contains`, `StartsWith`, `EndsWith`, `Concat`, `Join`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`. A string's length is its `Length` property. |
 | Date | `DateTime`, `DateOnly`, `TimeOnly` (literals), `AddYears`, `AddMonths`, `AddDays`, `AddHours`, `AddMinutes`, `AddSeconds`, `AddMilliseconds`, `DiffYears`, `DiffMonths`, `DiffWeeks`, `DiffDays`, `DiffHours`, `DiffMinutes`, `DiffSeconds`, `Now`, `UtcNow`, `NowOffset`, `UtcNowOffset`, `Today`. The family is meant to grow (decision 017.9; roadmap). |
 | Null handling | `Coalesce` |
+| Conditional | `If`, `Switch` (SQL's `CASE`; see [Conditional values](#conditional-values-if-and-switch)) |
 
 `Min` and `Max` are aggregates over a collection; the scalar pair is `Greatest` and `Least` (SQL's `GREATEST` /
 `LEAST`): `Price|Greatest(1)` ≡ `Greatest(Price, 1)`. The token each function had in grammar 0.3 is in decision 077's
@@ -410,7 +411,7 @@ resolves against the scope root in both forms, so `Details.Price|Round(Digits)` 
 | Functions | Piped | Static |
 |---|---|---|
 | the aggregates, `First`, `Last`, `ElementAt`, the orderings, the instance string functions (`ToUpper`, `ToLower`, `Trim…`, `Substring`, `IndexOf`, `Replace`, `Contains`, `StartsWith`, `EndsWith`), `Coalesce` | ✅ the usual form | ❌ (at the head of a chain the subject is the root itself, e.g. `Count()` on a group) |
-| every math function, `Concat`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`, every `Add…` and `Diff…` | ✅ | ✅ |
+| every math function, `Concat`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`, every `Add…` and `Diff…`, `If`, `Switch` | ✅ | ✅ |
 | `Now`, `UtcNow`, `Today`, `DateTime`, `DateOnly`, `TimeOnly`, `Join` | ❌ rejected | ✅ the only form |
 
 ```csharp
@@ -529,6 +530,38 @@ plus the ones a nested comparison requires: `Quantity>1&&(A||B)` becomes `Quanti
 `A || (B && C)` becomes `A || B && C`.
 
 String equality is ordinal in memory and follows the column's collation in SQL, as with QueryShaper's filters.
+
+## Conditional values: `If` and `Switch`
+
+Two functions pick a value by condition, like SQL's `CASE` (decision 080). EF translates both to `CASE WHEN … END`.
+
+```csharp
+"If(Price < 10, \"Cheap\", Price < 100, \"Mid\", \"Premium\")"  // searched form: the first true condition wins
+"If(IsActive, Name, \"-\")"
+"IsActive|If(\"Yes\", \"No\")"                                  // the piped value is the first condition
+"Status|Switch(\"Open\", 1, \"Pending\", 2, 3)"                 // simple form: the first match equal to the subject wins
+"Lines|Sum(If(Returned, 0, Quantity))"                          // a conditional aggregate, read on each line
+```
+
+- **`If(condition1, value1, condition2, value2, …, [else])`.** Each condition must be `bool`. A `bool?`, including one
+  lifted by [null propagation](#null-propagation), is rejected with the fix in the message: write `X == true` or
+  `X != false`, as in [conditions](#conditions).
+- **`Value|Switch(match1, value1, …, [else])`**, or `Switch(Value, match1, value1, …)`. Each match is compared with
+  the subject by `==`'s rules: numbers widen, an enum matches a member name in quotes, and a match can be a property or
+  a chain. A literal match is a query parameter, as a condition's operand is. A null subject matches nothing and goes
+  to the else, and a collection can't be a subject. To match null, write `If(X == null, …)`.
+- **The else is optional.** With an even number of pairs and nothing after them, the result is null when nothing
+  matches, as in SQL, and a value type becomes nullable: `If(Price > 100, 1)` is `int?`. QueryShaper's mapper then
+  rejects it into a non-nullable column (010.9). Add an else, or `|Coalesce(0)`.
+- **The values unify like `Coalesce`'s:** numbers widen (`If(A, Quantity, Price)` is `decimal`), and other types must
+  match exactly. A string with a number, or a collection, is rejected. The result is nullable if any value is
+  nullable or there's no else.
+- **Errors quote the argument:** "If: condition 2 ('Name') must be a bool, not a string.", "Switch: match 1 ('"Shut"')
+  doesn't fit. 'Shut' is not a member of Status. Member names are case-sensitive." They're reported when the selector
+  is parsed in the generic form and when it's built in the non-generic form.
+- **Values are function arguments,** so literal values stay constants in the SQL (079.7). A condition inside `If` is a
+  condition, so its literals are parameters.
+- **Limits:** a long `If` is one function with many arguments, so `SelectorLimits.MaxLength` bounds it, not `MaxDepth`.
 
 ## Null propagation
 

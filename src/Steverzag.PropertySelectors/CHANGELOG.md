@@ -17,6 +17,11 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   quotes; `null` is a literal as an operand of `==` / `!=`; `bool?` operands of `&&`, `||` and `!` are rejected with a
   hint (`X == true`); chained comparisons, a single `=` and a single `&` are rejected with a hint. See "Conditions" in
   `docs/property-selectors.md`.
+- **`If()` and `Switch()`** (decision 080), SQL's `CASE`: `If(Price < 10, "Cheap", Price < 100, "Mid", "Premium")`
+  takes pairs of a `bool` condition and a value; `Status|Switch("Open", 1, "Pending", 2, 3)` takes pairs of a match
+  and a value, compared by `==`'s rules (literal matches are parameters). The last value is an optional else; without
+  one, the result is null when nothing matches. Values unify like `Coalesce`'s. See "Conditional values" in
+  `docs/property-selectors.md`.
 - `||` is OR. Two pipes in a row (`A||B`) used to be rejected as an empty step; `| |` with a space still is.
 - Literals that are operands in a condition are built as closure values, so EF sends them as parameters: requests
   that differ only by a value share one compiled query. Selectors without a condition, and function arguments, keep
@@ -24,6 +29,7 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ### API
 
+- `FunctionCategory.Conditional`, and `SelectorDefaults.If` / `SelectorDefaults.Switch`.
 - `OperatorCatalog.After(type)` lists the binary operators a selector accepts after a value of a type, as
   `OperatorMatch` (`Text`, `Kind`: `OperatorKind.Arithmetic`, `Comparison` or `Logical`).
 - `SelectorContinuations.Operators`: the operators that can follow the text being completed, without comparisons that

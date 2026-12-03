@@ -19,5 +19,7 @@ namespace Steverzag.PropertySelectors.Registration
 		Date,
 		/// <summary>Handling null values.</summary>
 		Null,
+		/// <summary>A value chosen by a condition, like SQL's <c>CASE</c>: <c>If()</c> and <c>Switch()</c>.</summary>
+		Conditional,
 	}
 }

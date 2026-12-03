@@ -63,6 +63,9 @@ namespace Steverzag.PropertySelectors.Registration
 
 			NullSelectors.Coalesce.Function,
 
+			ConditionalSelectors.If.Function,
+			ConditionalSelectors.Switch.Function,
+
 			OrderingSelectors.OrderByAscending.Function,
 			OrderingSelectors.OrderByDescending.Function,
 			OrderingSelectors.ThenOrderByAscending.Function,

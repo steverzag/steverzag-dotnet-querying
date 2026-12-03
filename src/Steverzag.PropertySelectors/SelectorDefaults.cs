@@ -186,6 +186,21 @@ namespace Steverzag.PropertySelectors
 		/// <summary><c>Coalesce()</c>: the piped value, or else the first of its arguments that isn't null, like C#'s <c>??</c>.</summary>
 		public const string Coalesce = "Coalesce";
 
+		/// <summary>
+		/// <c>If()</c>: the value of the first condition that is true, like SQL's <c>CASE WHEN</c>. The arguments are pairs of a
+		/// <see cref="bool"/> condition and its value, optionally followed by a value for when no condition is true:
+		/// <c>If(Price &lt; 10, "Cheap", Price &lt; 100, "Mid", "Premium")</c>. Without that last value, the result is null when
+		/// no condition is true. A piped value is the first condition.
+		/// </summary>
+		public const string If = "If";
+		/// <summary>
+		/// <c>Switch()</c>: the value paired with the first match that equals the piped value, like SQL's <c>CASE x WHEN</c>.
+		/// The arguments are pairs of a match and its value, optionally followed by a value for when nothing matches:
+		/// <c>Status|Switch("Open", 1, "Pending", 2, 3)</c>. A match is compared with <c>==</c>'s rules. Without that last
+		/// value, the result is null when nothing matches, and a null piped value matches nothing.
+		/// </summary>
+		public const string Switch = "Switch";
+
 		internal const string ArithmeticOperation = "$ARITH_OPERATION";
 		internal const string ConditionOperation = "$CONDITION";
 		/// <summary>The character <c>:</c>, reserved for future syntax. It can appear only inside a quoted string.</summary>
