@@ -8,7 +8,11 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
-## [Unreleased]
+## [0.5.0-preview] - 2026-12-03
+
+Targets `net9.0`. QueryShaper 0.6 depends on this minor. Grammar 0.5: conditions and conditional values (decisions
+079 and 080). Nothing breaks: the grammar is additive under decision 032, and it ships as a minor because it adds
+built-in names (`If`, `Switch`; 077.8) and has its own grammar section (079.10).
 
 ### Grammar
 

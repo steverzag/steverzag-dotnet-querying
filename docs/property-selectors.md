@@ -30,15 +30,13 @@ Expression body = avgId.PropertyAccess(parameter);
 
 ## Grammar
 
-This section is the specification of the selector language, **grammar 0.4**, shipped with PropertySelectors
-`0.4.0-preview`. 0.4 writes functions by name with `()` instead of `$FN_` tokens (decision 077); grammar 0.3 changed declared and built types through [null propagation](#null-propagation). What the
+This section is the specification of the selector language, **grammar 0.5**, shipped with PropertySelectors
+`0.5.0-preview`. 0.5 adds [conditions](#conditions) (`==`, `<`, `&&`, `||`, `!`, `null`; decision 079) and
+[`If` / `Switch`](#conditional-values-if-and-switch) (decision 080), both additive; grammar 0.4 wrote functions by name with `()` instead of `$FN_` tokens (decision 077); grammar 0.3 changed declared and built types through [null propagation](#null-propagation). What the
 grammar promises across versions is set by decision 032: for any selector that parses, whether it parses, its value,
 its declared and built types, its `ToString()` round trip and the type and position of its errors are contract; new
 overloads and new meanings for text that's rejected today are additive, and a new built-in function name ships in a
 minor release (077.8). Both forms (generic and non-generic) follow the same grammar.
-
-[Conditions](#conditions) (`==`, `<`, `&&`, `||`, `!`, `null`; decision 079) are implemented and not yet published;
-they are additive to 0.4 and ship in the next minor.
 
 ### Syntax
 
