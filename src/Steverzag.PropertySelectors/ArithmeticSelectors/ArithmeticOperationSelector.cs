@@ -33,10 +33,8 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		private protected override string SegmentToString() => ArithmeticOperationFormatter.FormatSegment(this, ChildSelector);
 	}
 
-	internal interface IArithmeticOperationSelector
+	internal interface IArithmeticOperationSelector : ConditionSelectors.IOperatorSelector
 	{
-		PropertySelector LeftExpression { get; }
-		PropertySelector? RightExpression { get; }
 		ArithmeticOperator Operator { get; }
 	}
 
@@ -67,21 +65,15 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		{
 			var text = operand.ToString();
 
-			if (operand is not IArithmeticOperationSelector inner || operand.ChildSelector is not null)
+			if (ConditionSelectors.OperatorPrecedence.Of(operand) is not { } innerPrecedence)
 				return text;
 
-			var innerPrecedence = Precedence(inner.Operator);
 			var wrap = innerPrecedence < parentPrecedence || (wrapOnEqual && innerPrecedence == parentPrecedence);
 
 			return wrap ? $"({text})" : text;
 		}
 
-		private static int Precedence(ArithmeticOperator op) => op switch
-		{
-			ArithmeticOperator.Addition or ArithmeticOperator.Subtraction => 1,
-			ArithmeticOperator.Multiplication or ArithmeticOperator.Division => 2,
-			_ => 3
-		};
+		private static int Precedence(ArithmeticOperator op) => ConditionSelectors.OperatorPrecedence.Of(op);
 
 		internal static char Symbol(ArithmeticOperator op) => op switch
 		{

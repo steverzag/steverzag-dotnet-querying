@@ -52,6 +52,13 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				if (c == SelectorDefaults.ReservedCharacter)
 					throw PropertySelectorExtensionsInternal.ReservedCharacter(_text, _pos);
 
+				if (TryReadConditionOperator(c) is { } conditionOperator)
+				{
+					tokens.Add(conditionOperator);
+					_pos += conditionOperator.Value.Length;
+					continue;
+				}
+
 				if (c == SelectorDefaults.PropertyDelimiter[0] && tokens.Count > 0 && tokens[^1].Type == ArithmeticOperationTokenType.RParen)
 				{
 					tokens.Add(new ArithmeticOperationToken(ArithmeticOperationTokenType.Pipe, SelectorDefaults.PropertyDelimiter, _pos));
@@ -75,6 +82,31 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 			return tokens;
 		}
+
+		private ArithmeticOperationToken? TryReadConditionOperator(char c)
+		{
+			var next = _pos + 1 < _text.Length ? _text[_pos + 1] : '\0';
+
+			return (c, next) switch
+			{
+				('|', '|') => Operator(ArithmeticOperationTokenType.Or, "||"),
+				('&', '&') => Operator(ArithmeticOperationTokenType.And, "&&"),
+				('&', _) => throw new SelectorParseException("'&' isn't an operator: write '&&'.", _text, _pos, "&"),
+				('=', '=') => Operator(ArithmeticOperationTokenType.Equal, "=="),
+				('=', _) => throw new SelectorParseException("'=' isn't an operator: write '==' to compare.", _text, _pos, "="),
+				('!', '=') => Operator(ArithmeticOperationTokenType.NotEqual, "!="),
+				('!', _) => Operator(ArithmeticOperationTokenType.Not, "!"),
+				('<', '=') => Operator(ArithmeticOperationTokenType.LessOrEqual, "<="),
+				('<', _) => Operator(ArithmeticOperationTokenType.Less, "<"),
+				('>', '=') => Operator(ArithmeticOperationTokenType.GreaterOrEqual, ">="),
+				('>', _) => Operator(ArithmeticOperationTokenType.Greater, ">"),
+				_ => null
+			};
+		}
+
+		private ArithmeticOperationToken Operator(ArithmeticOperationTokenType type, string text) => new(type, text, _pos);
+
+		internal static bool IsConditionOperatorStart(char c) => c is '<' or '>' or '=' or '!' or '&';
 
 		internal List<ArithmeticOperationToken> SanitizeNegations(List<ArithmeticOperationToken> tokens)
 		{
@@ -186,6 +218,10 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 					if (c == '(') parenDepth++;
 					else if (c == ')') parenDepth--;
 				}
+				else if (c == delimiter && NextIs(_pos + 1, delimiter))
+				{
+					break;
+				}
 				else if (c == delimiter)
 				{
 					_pos++;
@@ -207,7 +243,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 					parenDepth++;
 					hasArguments = true;
 				}
-				else if (c is '+' or '-' or '*' or '/' or '(' or ')')
+				else if (c is '+' or '-' or '*' or '/' or '(' or ')' || IsConditionOperatorStart(c))
 				{
 					break;
 				}
@@ -239,12 +275,14 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			while (next < _text.Length && char.IsWhiteSpace(_text[next]))
 				next++;
 
-			if (next >= _text.Length || _text[next] != SelectorDefaults.PropertyDelimiter[0])
+			if (next >= _text.Length || _text[next] != SelectorDefaults.PropertyDelimiter[0] || NextIs(next + 1, SelectorDefaults.PropertyDelimiter[0]))
 				return false;
 
 			_pos = next;
 			return true;
 		}
+
+		private bool NextIs(int index, char c) => index < _text.Length && _text[index] == c;
 
 		private void SkipWhitespace()
 		{

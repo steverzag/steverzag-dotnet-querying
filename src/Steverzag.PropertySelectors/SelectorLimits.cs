@@ -136,7 +136,7 @@ namespace Steverzag.PropertySelectors
 						}
 						break;
 
-					case IArithmeticOperationSelector operation:
+					case ConditionSelectors.IOperatorSelector operation:
 						inner = Math.Max(inner, DepthWithin(operation.LeftExpression, budget - cost));
 						if (operation.RightExpression is { } right && cost + inner <= budget)
 							inner = Math.Max(inner, DepthWithin(right, budget - cost));
@@ -154,7 +154,7 @@ namespace Steverzag.PropertySelectors
 		private static int Cost(PropertySelector selector) => selector switch
 		{
 			PipedValueSelector => 0,
-			IFunctionSelector or IArithmeticOperationSelector => 1,
+			IFunctionSelector or ConditionSelectors.IOperatorSelector => 1,
 			_ when IsPropertyPath(selector) => selector.PlainValue.AsSpan().Count('.') + 1,
 			_ => 1,
 		};

@@ -124,7 +124,7 @@ public class SelectorParseExceptionTests
     [Theory]
     [InlineData("Name)", "Unbalanced parentheses: unexpected ')'.", 4)]
     [InlineData("Coalesce(Nickname, \"x)", "Unterminated string literal: a '\"' is never closed.", 19)]
-    [InlineData("Name||Amount", "Empty part: '|' must sit between two parts.", 5)]
+    [InlineData("Name| |Amount", "Empty part: '|' must sit between two parts.", 5)]
     [InlineData("Name|", "Empty part: '|' must sit between two parts.", 5)]
     [InlineData("Greatest(Amount,,1)", "Empty argument 2.", 16)]
     [InlineData("Sqrt(Amount)x", "Unexpected 'x' after the closing ')'.", 12)]

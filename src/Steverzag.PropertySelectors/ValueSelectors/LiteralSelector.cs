@@ -10,28 +10,35 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 	internal sealed record LiteralSelector<T> : PropertySelector<T>, ILiteralSelector
 	{
 		public object Value { get; }
+		public bool AsParameter { get; }
 		public override Type? PartType { get; internal init; }
 
-		public LiteralSelector(object value) : base(SelectorLiteral.Format(value))
+		public LiteralSelector(object value, bool asParameter = false) : base(SelectorLiteral.Format(value))
 		{
 			Value = value;
+			AsParameter = asParameter;
 			PartType = value.GetType();
-			PropertyAccess = _ => Expression.Constant(value, value.GetType());
+			PropertyAccess = _ => Build(value, asParameter);
 		}
 
 		internal override Type? InitPartType() => null;
+
+		internal static Expression Build(object value, bool asParameter)
+			=> asParameter ? ParameterValue.Create(value, value.GetType()) : Expression.Constant(value, value.GetType());
 	}
 
 	internal sealed record LiteralSelector : PropertySelector, ILiteralSelector
 	{
 		public object Value { get; }
+		public bool AsParameter { get; }
 		public override Type? PartType { get; internal init; }
 
-		public LiteralSelector(object value) : base(SelectorLiteral.Format(value))
+		public LiteralSelector(object value, bool asParameter = false) : base(SelectorLiteral.Format(value))
 		{
 			Value = value;
+			AsParameter = asParameter;
 			PartType = value.GetType();
-			PropertyAccess = _ => Expression.Constant(value, value.GetType());
+			PropertyAccess = _ => LiteralSelector<object>.Build(value, asParameter);
 		}
 	}
 }

@@ -18,6 +18,7 @@ PropertySelector<Person> name   = "Name";                               // p => 
 PropertySelector<Person> city   = "Address.City";                       // p => p.Address.City
 PropertySelector<Person> avgId  = "Phones.Id|Average()";                // p => p.Phones.Select(x => x.Id).Average()
 PropertySelector<Person> calc   = "(Salary + 100) * 2";                 // arithmetic
+PropertySelector<Person> adult  = "Age >= 18 && Phones|Count() > 0";    // condition: a bool
 PropertySelector<Person> pow    = "Pow(2, 2)";                          // function with arguments
 PropertySelector<Person> round  = "Salary|Round(2)";                    // piped: Math.Round(p.Salary, 2)
 PropertySelector<Person> first  = "Phones|OrderBy(Number)|First()|Number"; // a property after a function
@@ -36,13 +37,16 @@ its declared and built types, its `ToString()` round trip and the type and posit
 overloads and new meanings for text that's rejected today are additive, and a new built-in function name ships in a
 minor release (077.8). Both forms (generic and non-generic) follow the same grammar.
 
+[Conditions](#conditions) (`==`, `<`, `&&`, `||`, `!`, `null`; decision 079) are implemented and not yet published;
+they are additive to 0.4 and ship in the next minor.
+
 ### Syntax
 
 In EBNF, with whitespace rules below. A selector is read in this order: an exact number literal first, then
-arithmetic, then a chain (see "Which rule applies").
+an expression (arithmetic or a condition), then a chain (see "Which rule applies").
 
 ```ebnf
-selector   = empty | number | arithmetic | chain ;
+selector   = empty | number | expression | chain ;
 empty      = "" ;                                   (* the root itself *)
 
 chain      = part , { "|" , step } ;
@@ -63,14 +67,22 @@ digits     = digit , { digit } ;
 boolean    = "true" | "false" ;                     (* any case *)
 string     = '"' , { character - '"' | '""' } , '"' ;
 
-arithmetic = sum ;
+expression = or ;
+or         = and , { "||" , and } ;
+and        = equality , { "&&" , equality } ;
+equality   = relational , [ ( "==" | "!=" ) , relational ] ;   (* not chained: a == b == c is rejected *)
+relational = sum , [ ( "<" | ">" | "<=" | ">=" ) , sum ] ;  (* not chained: a < b < c is rejected *)
 sum        = product , { ( "+" | "-" ) , product } ;
 product    = unary , { ( "*" | "/" ) , unary } ;
-unary      = "-" , unary | primary ;
+unary      = ( "-" | "!" ) , unary | primary ;
 primary    = group , { "|" , step } | operand ;
-group      = "(" , sum , ")" ;
-operand    = chain ;                                (* with no "+ - * /" outside quotes and parentheses *)
+group      = "(" , or , ")" ;
+operand    = chain | "null" ;                       (* no operator outside quotes and parentheses; "null" only
+                                                       as an operand of "==" or "!=" *)
 ```
+
+`||` is always OR, and a lone `|` is the pipe, as C# reads `|` and `||` (decision 079.2). `| |` with a space is an
+empty step.
 
 A function and a path both start with an identifier; the `(` right after it is what makes it a function. So the
 parentheses are required even with no arguments: `Phones|First()` is the function, `Phones|First` is a property
@@ -79,8 +91,9 @@ named `First`. Date and time literals are functions (`DateTime("…")`), so they
 ### Which rule applies
 
 1. **A selector that is exactly a number literal is that literal**, so `-3` and `1e-3` aren't arithmetic.
-2. **A selector is arithmetic** when it has a `+`, `-`, `*` or `/` outside quoted strings and parentheses, or when
-   it starts with `(`. `AddDays(Created, -3)` isn't arithmetic: the `-` is inside parentheses.
+2. **A selector is an expression** (arithmetic or a condition) when it has a `+`, `-`, `*`, `/`, `<`, `>`, `=`, `!`,
+   `&` or `||` outside quoted strings and parentheses, or when it starts with `(`. `AddDays(Created, -3)` isn't
+   arithmetic: the `-` is inside parentheses.
 3. **Otherwise it's a chain**, split at every `|` outside quoted strings and parentheses. Each part is, in order:
    a **function** if it's an identifier directly followed by `(` (an unregistered name is "Unknown function", never
    a property); a **literal** if it's a whole string, boolean or number literal; otherwise a **path**. A leading `@`
@@ -98,9 +111,13 @@ named `First`. Date and time literals are functions (`DateTime("…")`), so they
 |---|---|---|
 | tightest | `.` | member access inside one path |
 | | `\|` | `A + B\|Round()` is `A + (B\|Round())`; `-Age\|Sqrt()` is `-(sqrt(Age))` |
-| | unary `-` | `--3` is `3` |
+| | unary `-` `!` | `--3` is `3`; `!A && B` is `(!A) && B` |
 | | `*` `/` | left-associative |
-| loosest | `+` `-` | left-associative: `Amount - 3 - 2` is `(Amount - 3) - 2` |
+| | `+` `-` | left-associative: `Amount - 3 - 2` is `(Amount - 3) - 2` |
+| | `<` `>` `<=` `>=` | not chained |
+| | `==` `!=` | not chained; a comparison inside a comparison needs parentheses: `(A < 1) == B` |
+| | `&&` | left-associative |
+| loosest | `\|\|` | left-associative: `A \|\| B && C` is `A \|\| (B && C)` |
 
 A `-` directly before a number, where an operand is expected, is part of the number: `2 * -3` and `- 3` hold the
 literal `-3`. Anywhere else, a `-` where an operand is expected is negation.
@@ -458,6 +475,61 @@ PropertySelector<Item>    first   = "First|Coalesce(Second, Third, 0)";         
   written as `""` (`Nickname|Coalesce("n/a")`), and a date default is a date literal
   (`DeletedAt|Coalesce(DateTime("2024-01-01"))`).
 
+## Conditions
+
+A condition is an expression whose result is `bool` (decision 079): comparisons `==`, `!=`, `<`, `>`, `<=`, `>=`,
+logic `&&`, `||` and unary `!`, mixed freely with arithmetic and groups. It's an ordinary `bool` selector, so it can
+be piped, passed as an argument, mapped, ordered and filtered like any other.
+
+```csharp
+"Price > Cost"
+"Price * 1.21m > Cost + 5"
+"Status == \"Active\" && Lines|Count() > 2"
+"ShippedAt == null || !IsPaid"
+"IsGift|Coalesce(Total > 100)"
+```
+
+**Types.** Both operands are checked when the selector is parsed (generic form) or built (non-generic form):
+
+| Operands | Operators | Notes |
+|---|---|---|
+| numbers | all six comparisons | widened as in arithmetic (`Quantity == Views` compares `long`s) |
+| the same date or time type: `DateTime`, `DateOnly`, `TimeOnly`, `DateTimeOffset`, `TimeSpan` | all six | `CreatedAt == Day` (`DateTime` with `DateOnly`) is rejected |
+| the same enum | all six | ordered by the underlying value |
+| an enum and a string literal | all six | the literal is a member name, case-sensitive, or comma-separated names for a `[Flags]` enum: `Status == "Active"`. An unknown name, a number in quotes or a bare number is rejected |
+| `string`, `bool`, `Guid` | `==`, `!=` | ordering strings is rejected with a hint: "'<' doesn't order strings: write 'Compare(Name, "B") < 0'." |
+| anything else | none | an entity is compared with `null` only |
+
+`&&`, `||` and `!` take `bool` operands only.
+
+**Nulls.** A nullable operand compares as in C#: `Rating > 3` is `false` when `Rating` is null, and `==` is true when
+both sides are null; EF keeps these semantics in SQL. `null` is a literal in a condition, as an operand of `==` or `!=`
+only, against a nullable value or a reference: `ShippedAt == null`, `Customer != null`. `Quantity == null` is
+rejected ("'Quantity' is int, which is never null."), and so are `null == null` and `null` with any other operator.
+Outside a condition, and as `@null` inside one, `null` is a property name, as before.
+
+**`bool?` in logic is rejected, with the fix in the message** (decision 079.5). A nullable `bool`, including one
+lifted by [null propagation](#null-propagation) (`Customer.IsVip` through an optional `Customer`), has no truth value
+when it's null, so `IsGift && IsActive` gives "'&&' needs bool operands, and 'IsGift' is bool?. Write 'IsGift == true'
+(null counts as false) or 'IsGift != false' (null counts as true)." The result of a condition is always `bool`.
+
+**Not chained.** `a < b < c` and `a == b == c` are rejected: "Comparisons can't be chained: join them with '&&', as in
+'a < b && b < c', or group one in parentheses." A comparison inside a comparison needs explicit parentheses:
+`(Quantity < 5) == IsActive`. A single `=` is "'=' isn't an operator: write '==' to compare.", and a single `&` is
+"'&' isn't an operator: write '&&'."
+
+**Literals are parameters** (decision 079.7). In a selector with a comparison or a logical operator, each literal that
+is an operand (`137` in `Price > 137`, `1.21m` in `Price * 1.21m > Cost`, the enum name in `Status == "Active"`) is
+built as a closure value, which EF sends as a query parameter. `Price > 137` and `Price > 138` share one compiled query
+and one database plan. Function arguments keep their constants (`Round(Price, 2) > 1`: the `2` stays inline, as some
+providers require), and so do literals in a selector without a condition. `null` is a constant.
+
+**Back to text.** `ToString()` writes one space around each operator and only the parentheses that precedence needs,
+plus the ones a nested comparison requires: `Quantity>1&&(A||B)` becomes `Quantity > 1 && (A || B)`, and
+`A || (B && C)` becomes `A || B && C`.
+
+String equality is ordinal in memory and follows the column's collation in SQL, as with QueryShaper's filters.
+
 ## Null propagation
 
 Null propagates through a chain like C#'s `?.` (decision 076, Shapely Shop findings N4 and N6). When a step's input can
@@ -551,7 +623,7 @@ is parsed, and going over either is a `SelectorParseException`:
 | `SelectorLimits.MaxDepth` | 32 (at most `MaxDepthCeiling`, 256) | How deeply the selector nests. |
 
 **Depth** is the depth of the expression the selector builds. A property path counts one level per segment
-(`Next.Next.Age` is 3). A function, an arithmetic operation and a negation each count one, plus their deepest operand.
+(`Next.Next.Age` is 3). A function, an arithmetic operation, a negation and a condition operator (`==`, `&&`, `!`, …) each count one, plus their deepest operand.
 A chain step adds to what it receives: `Name|Trim()` is 2, and `Age|Greatest(Next.Age)` is 3. So a flat sum
 of 33 terms is too deep, because each `+` wraps the sum before it. Parentheses count one level each, even though they
 add nothing to the expression.
@@ -797,6 +869,22 @@ filter.Next<Product>("");          // the root's members
   ```
 - **Inside a string literal**, `InStringLiteral` is `true`, `Partial` is the text after the quote, and nothing is
   offered; `Argument` still names the function, so a UI can offer a date picker inside `DateTime("`.
+- **Operators** (decision 079). When the text ends with a whole operand whose type is known, `Operators` lists the
+  binary operators that can follow it, each an `OperatorMatch` with its `Text` and `Kind` (`Arithmetic`,
+  `Comparison`, `Logical`). The list is `OperatorCatalog.After(type)` for the operand's type, adjusted to where the
+  operand sits:
+  - after a comparison, no comparison is offered, since comparisons don't chain: `Price > 1` offers `+ - * /` and
+    `&& ||`;
+  - `&&` and `||` are offered once the expression so far is a `bool`, whatever the last operand's type
+    (`Stock == null`);
+  - nothing is offered while a name is half typed (`Pri`), after an operator (`Price > `), on a collection, or for
+    an operand the filter hides.
+
+  ```csharp
+  filter.Next<Product>("Price").Operators;              // + - * /  == != < > <= >=
+  filter.Next<Product>("Price > 1 && IsActive").Operators; // == != && ||
+  OperatorCatalog.After(typeof(string));                // == !=
+  ```
 - `filter.Next(Type root, prefix)` is the same for a root known only at run time. `MemberFilter.All.Next<T>` is
   unfiltered.
 
@@ -881,7 +969,7 @@ filter.Parse<Person>("Created.Ticks");                               // Selector
 | Area | Location |
 |---|---|
 | Core records, implicit `string` conversion | `PropertySelector.cs`, `FunctionPropertySelector*.cs` |
-| String pre-scan, arithmetic entry | `PropertySelectorUtils.cs`, `ArithmeticSelectors/` (tokenizer → parser) |
+| String pre-scan, expression entry | `PropertySelectorUtils.cs`, `ArithmeticSelectors/` (tokenizer → parser, arithmetic and conditions), `ConditionSelectors/` (condition nodes, type rules, builder) |
 | Function dispatch | `Registration/SelectorRegistry.cs`, `BuiltInFunctions.cs`, `SelectorTokenAttribute.cs` |
 | Function metadata | `MetaData/FunctionCatalog.cs`, `Signatures/IFunctionSignatures.cs` |
 | Literals | `ValueSelectors/ValueSelectorFactory.cs`, `LiteralSelector.cs` |

@@ -1,3 +1,4 @@
+using Steverzag.PropertySelectors.ArithmeticSelectors;
 using Steverzag.PropertySelectors.ValueSelectors;
 using System.Buffers;
 
@@ -9,7 +10,7 @@ namespace Steverzag.PropertySelectors.Extensions
 
 	internal static class PropertySelectorExtensionsInternal
 	{
-		private static readonly SearchValues<char> ArithmeticOperatorChars = SearchValues.Create("+-*/");
+		private static readonly SearchValues<char> ArithmeticOperatorChars = SearchValues.Create("+-*/<>=!&");
 
 		internal static SelectorExpressionAnalysis AnalyzePropertySelector(this string expression)
 		{
@@ -60,7 +61,10 @@ namespace Steverzag.PropertySelectors.Extensions
 				if (parenthesesDepth > 0)
 					continue;
 
-				if (mayBeArithmetic && (c is '+' or '-' or '*' or '/'))
+				if (mayBeArithmetic && (c is '+' or '-' or '*' or '/' || ArithmeticOperationTokenizer.IsConditionOperatorStart(c)))
+					return new SelectorExpressionAnalysis(true, []);
+
+				if (c == selectorDelimiter && i + 1 < expression.Length && expression[i + 1] == selectorDelimiter)
 					return new SelectorExpressionAnalysis(true, []);
 
 				if (c == selectorDelimiter)

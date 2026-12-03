@@ -187,6 +187,7 @@ namespace Steverzag.PropertySelectors
 		public const string Coalesce = "Coalesce";
 
 		internal const string ArithmeticOperation = "$ARITH_OPERATION";
+		internal const string ConditionOperation = "$CONDITION";
 		/// <summary>The character <c>:</c>, reserved for future syntax. It can appear only inside a quoted string.</summary>
 		public const char ReservedCharacter = ':';
 		/// <summary>The property-name escape, <c>@</c>: <c>@True</c> names a property called <c>True</c> instead of the literal.</summary>

@@ -1,15 +1,25 @@
-﻿using Steverzag.PropertySelectors.Extensions;
+﻿using Steverzag.PropertySelectors.ConditionSelectors;
+using Steverzag.PropertySelectors.Extensions;
+using Steverzag.PropertySelectors.ValueSelectors;
 
 namespace Steverzag.PropertySelectors.ArithmeticSelectors
 {
 	internal class ArithmeticOperationParser
 	{
+		private sealed record NodeFactory(
+			Func<string, PropertySelector> Operand,
+			Func<PropertySelector, PropertySelector?, ArithmeticOperator, PropertySelector> Arithmetic,
+			Func<PropertySelector, PropertySelector?, ConditionOperator, PropertySelector> Condition,
+			Func<object, PropertySelector> Parameter,
+			Func<PropertySelector> Null,
+			Func<PropertySelector, string, ArithmeticOperationToken, PropertySelector> Chain);
+
 		private readonly string _text;
 		private readonly List<ArithmeticOperationToken> _tokens;
+		private readonly HashSet<PropertySelector> _groups = new(ReferenceEqualityComparer.Instance);
 		private int _pos;
-		private Func<string, PropertySelector> _createOperand = null!;
-		private Func<PropertySelector, PropertySelector?, ArithmeticOperator, PropertySelector> _createOperation = null!;
-		private Func<PropertySelector, string, ArithmeticOperationToken, PropertySelector> _createChain = null!;
+		private bool _isCondition;
+		private NodeFactory _create = null!;
 
 		public ArithmeticOperationParser(string text, List<ArithmeticOperationToken> tokens)
 		{
@@ -19,31 +29,34 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 		public PropertySelector<T> Parse<T>()
 		{
-			return (PropertySelector<T>)Parse(
+			return (PropertySelector<T>)Parse(new NodeFactory(
 				text => (PropertySelector<T>)text,
 				(left, right, op) => new ArithmeticOperationSelector<T> { LeftExpression = left, RightExpression = right, Operator = op },
-				(head, groupText, tail) => PropertySelector<T>.Chain(_text, TailParts(tail), (PropertySelector<T>)head, groupText));
+				(left, right, op) => new ConditionSelector<T> { LeftExpression = left, RightExpression = right, Operator = op },
+				value => new LiteralSelector<T>(value, asParameter: true),
+				() => new NullLiteralSelector<T>(),
+				(head, groupText, tail) => PropertySelector<T>.Chain(_text, TailParts(tail), (PropertySelector<T>)head, groupText)));
 		}
 
 		public PropertySelector Parse()
 		{
-			return Parse(
+			return Parse(new NodeFactory(
 				text => (PropertySelector)text,
 				(left, right, op) => new ArithmeticOperationSelector { LeftExpression = left, RightExpression = right, Operator = op },
-				(head, groupText, tail) => PropertySelector.Chain(_text, TailParts(tail), head, groupText));
+				(left, right, op) => new ConditionSelector { LeftExpression = left, RightExpression = right, Operator = op },
+				value => new LiteralSelector(value, asParameter: true),
+				() => new NullLiteralSelector(),
+				(head, groupText, tail) => PropertySelector.Chain(_text, TailParts(tail), head, groupText)));
 		}
 
-		private PropertySelector Parse(
-			Func<string, PropertySelector> createOperand,
-			Func<PropertySelector, PropertySelector?, ArithmeticOperator, PropertySelector> createOperation,
-			Func<PropertySelector, string, ArithmeticOperationToken, PropertySelector> createChain)
+		private PropertySelector Parse(NodeFactory create)
 		{
 			_pos = 0;
-			_createOperand = createOperand;
-			_createOperation = createOperation;
-			_createChain = createChain;
+			_create = create;
+			_groups.Clear();
+			_isCondition = _tokens.Any(token => token.Type >= ArithmeticOperationTokenType.Equal);
 
-			var expression = ParseExpression();
+			var expression = ParseOr();
 			if (_pos < _tokens.Count)
 			{
 				var unexpected = _tokens[_pos];
@@ -53,7 +66,85 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			return expression;
 		}
 
-		private PropertySelector ParseExpression()
+		private PropertySelector ParseOr()
+		{
+			var left = ParseAnd();
+
+			while (Match(ArithmeticOperationTokenType.Or))
+			{
+				var op = Previous();
+				left = CreateCondition(op, left, ParseAnd(), ConditionOperator.Or);
+			}
+
+			return left;
+		}
+
+		private PropertySelector ParseAnd()
+		{
+			var left = ParseEquality();
+
+			while (Match(ArithmeticOperationTokenType.And))
+			{
+				var op = Previous();
+				left = CreateCondition(op, left, ParseEquality(), ConditionOperator.And);
+			}
+
+			return left;
+		}
+
+		private PropertySelector ParseEquality()
+		{
+			var left = ParseRelational();
+
+			while (Match(ArithmeticOperationTokenType.Equal) || Match(ArithmeticOperationTokenType.NotEqual))
+			{
+				var op = Previous();
+				if (IsBareComparison(left))
+					throw ChainedComparison(op);
+
+				var right = ParseRelational();
+				if (IsBareComparison(right))
+					throw ChainedComparison(op);
+
+				left = CreateCondition(op, left, right, op.Type == ArithmeticOperationTokenType.Equal ? ConditionOperator.Equal : ConditionOperator.NotEqual);
+			}
+
+			return left;
+		}
+
+		private PropertySelector ParseRelational()
+		{
+			var left = ParseAdditive();
+
+			while (RelationalOperator() is { } @operator)
+			{
+				var op = Previous();
+				if (IsBareComparison(left))
+					throw ChainedComparison(op);
+
+				left = CreateCondition(op, left, ParseAdditive(), @operator);
+			}
+
+			return left;
+		}
+
+		private ConditionOperator? RelationalOperator()
+		{
+			if (Match(ArithmeticOperationTokenType.Less)) return ConditionOperator.Less;
+			if (Match(ArithmeticOperationTokenType.Greater)) return ConditionOperator.Greater;
+			if (Match(ArithmeticOperationTokenType.LessOrEqual)) return ConditionOperator.LessOrEqual;
+			if (Match(ArithmeticOperationTokenType.GreaterOrEqual)) return ConditionOperator.GreaterOrEqual;
+			return null;
+		}
+
+		private bool IsBareComparison(PropertySelector node)
+			=> node is IConditionSelector condition && ConditionUtils.IsComparison(condition.Operator)
+				&& node.ChildSelector is null && !_groups.Contains(node);
+
+		private SelectorParseException ChainedComparison(ArithmeticOperationToken op)
+			=> new(ConditionUtils.ChainedComparisonDetail, _text, op.Position, op.Value);
+
+		private PropertySelector ParseAdditive()
 		{
 			var left = ParseTerm();
 
@@ -96,12 +187,25 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				return CreateOperation(op, operand, null, ArithmeticOperator.Negation);
 			}
 
+			if (Match(ArithmeticOperationTokenType.Not))
+			{
+				var op = Previous();
+				var operand = ParseNestedFactor();
+				return CreateCondition(op, operand, null, ConditionOperator.Not);
+			}
+
 			if (Match(ArithmeticOperationTokenType.Selector))
 			{
 				var operand = Previous();
+				if (_isCondition && operand.Value == ConditionUtils.NullKeyword)
+					return _create.Null();
+
 				try
 				{
-					return ParseOperand(operand.Value);
+					var selector = ParseOperand(operand.Value);
+					return _isCondition && selector is ILiteralSelector literal && selector.ChildSelector is null
+						? _create.Parameter(literal.Value)
+						: selector;
 				}
 				catch (Exception e) when (SelectorParseException.IsSelectorError(e))
 				{
@@ -112,7 +216,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			if (Match(ArithmeticOperationTokenType.LParen))
 			{
 				var open = Previous();
-				var expr = open.Synthetic ? ParseExpression() : ParseNestedExpression();
+				var expr = open.Synthetic ? ParseOr() : ParseNestedExpression();
 				if (!Match(ArithmeticOperationTokenType.RParen))
 					throw new SelectorParseException("Unbalanced parentheses: 1 unclosed '('.", _text, open.Position, "(");
 
@@ -123,9 +227,10 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 					if (!Match(ArithmeticOperationTokenType.Selector))
 						throw new SelectorParseException($"Empty part: '{SelectorDefaults.PropertyDelimiter}' must sit between two parts.", _text, pipe.Position, pipe.Value);
 
-					expr = _createChain(expr, _text[open.Position..(close.Position + 1)], Previous());
+					expr = _create.Chain(expr, _text[open.Position..(close.Position + 1)], Previous());
 				}
 
+				_groups.Add(expr);
 				return expr;
 			}
 
@@ -140,12 +245,30 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 		private PropertySelector CreateOperation(ArithmeticOperationToken op, PropertySelector left, PropertySelector? right, ArithmeticOperator @operator)
 		{
+			if ((ConditionUtils.CheckArithmeticOperand(left) ?? (right is null ? null : ConditionUtils.CheckArithmeticOperand(right))) is { } nullDetail)
+				throw new SelectorParseException(nullDetail, _text, op.Position, op.Value);
+
 			if (ArithmeticUtils.FindNonNumericOperand(left, LeafType(left), right, right is null ? null : LeafType(right)) is { } bad)
 				throw new SelectorParseException(ArithmeticUtils.NonNumericDetail(@operator, bad.Operand, bad.Type, left, LeafType(left), right, right is null ? null : LeafType(right)), _text, op.Position, op.Value);
 
 			try
 			{
-				return _createOperation(left, right, @operator);
+				return _create.Arithmetic(left, right, @operator);
+			}
+			catch (Exception e) when (SelectorParseException.IsSelectorError(e))
+			{
+				throw SelectorParseException.From(e, _text, op.Position, op.Value);
+			}
+		}
+
+		private PropertySelector CreateCondition(ArithmeticOperationToken op, PropertySelector left, PropertySelector? right, ConditionOperator @operator)
+		{
+			if (ConditionUtils.Check(@operator, left, left.Type, right, right?.Type) is { } detail)
+				throw new SelectorParseException(detail, _text, op.Position, op.Value);
+
+			try
+			{
+				return _create.Condition(left, right, @operator);
 			}
 			catch (Exception e) when (SelectorParseException.IsSelectorError(e))
 			{
@@ -174,7 +297,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			SelectorLimits.Enter(SelectorLimits.MaxDepth);
 			try
 			{
-				return ParseExpression();
+				return ParseOr();
 			}
 			finally
 			{
@@ -187,7 +310,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			SelectorLimits.Exit();
 			try
 			{
-				return _createOperand(text);
+				return _create.Operand(text);
 			}
 			finally
 			{

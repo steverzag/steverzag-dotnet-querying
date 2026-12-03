@@ -79,6 +79,30 @@ public class SelectorCompletionTests
         Assert.Contains(next.Functions, f => f.Function.Name == SelectorDefaults.ElementFirst);
     }
 
+    [Theory]
+    [InlineData("Price > ")]
+    [InlineData("Price>=")]
+    [InlineData("Name == \"x\" && ")]
+    [InlineData("Price > 1 ||")]
+    [InlineData("!")]
+    [InlineData("Price != ")]
+    public void AfterAConditionOperator_TheRootsMembersFollow(string text)
+    {
+        var next = MemberFilter.All.Next<Product>(text);
+
+        Assert.Equal(SelectorSeparator.None, next.Separator);
+        Assert.Contains("Price", Names(next));
+    }
+
+    [Fact]
+    public void InACondition_TheOperandAfterTheOperatorIsCompleted()
+    {
+        var next = MemberFilter.All.Next<Product>("Price > 1 && Reviews|");
+
+        Assert.Equal(typeof(List<Review>), next.ChainType);
+        Assert.Contains(next.Functions, f => f.Function.Name == SelectorDefaults.CountAggregateFunction);
+    }
+
     [Fact]
     public void AtTheStart_TheRootsMembersFollow_WithoutIndexers()
     {

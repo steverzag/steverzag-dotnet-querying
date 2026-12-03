@@ -1,9 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace Steverzag.PropertySelectors.ArithmeticSelectors
 {
 	internal enum ArithmeticOperationTokenType
@@ -15,6 +9,15 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		Divide,
 		LParen,
 		RParen,
-		Pipe
+		Pipe,
+		Equal,
+		NotEqual,
+		Less,
+		Greater,
+		LessOrEqual,
+		GreaterOrEqual,
+		And,
+		Or,
+		Not
 	}
 }

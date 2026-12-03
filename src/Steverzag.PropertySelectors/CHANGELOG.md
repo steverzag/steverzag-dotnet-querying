@@ -10,8 +10,24 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+### Grammar
+
+- **Conditions** (decision 079): `==`, `!=`, `<`, `>`, `<=`, `>=`, `&&`, `||` and unary `!`, with C#'s precedence,
+  giving a `bool`: `Price > Cost`, `Status == "Active" && Lines|Count() > 2`. An enum compares with a member name in
+  quotes; `null` is a literal as an operand of `==` / `!=`; `bool?` operands of `&&`, `||` and `!` are rejected with a
+  hint (`X == true`); chained comparisons, a single `=` and a single `&` are rejected with a hint. See "Conditions" in
+  `docs/property-selectors.md`.
+- `||` is OR. Two pipes in a row (`A||B`) used to be rejected as an empty step; `| |` with a space still is.
+- Literals that are operands in a condition are built as closure values, so EF sends them as parameters: requests
+  that differ only by a value share one compiled query. Selectors without a condition, and function arguments, keep
+  constants as before.
+
 ### API
 
+- `OperatorCatalog.After(type)` lists the binary operators a selector accepts after a value of a type, as
+  `OperatorMatch` (`Text`, `Kind`: `OperatorKind.Arithmetic`, `Comparison` or `Logical`).
+- `SelectorContinuations.Operators`: the operators that can follow the text being completed, without comparisons that
+  would chain, and with `&&` / `||` once the expression is a `bool`.
 - `FunctionDescriptor.Name` holds the function's name (`Round`). `FunctionDescriptor.Token` returns the same value and
   is obsolete, since grammar 0.4 has no tokens; it will be removed in a later minor.
 

@@ -55,6 +55,14 @@ namespace Steverzag.PropertySelectors.MetaData
 		/// </summary>
 		public bool InStringLiteral { get; init; }
 
+		/// <summary>
+		/// The operators that can follow the text as typed, when it ends with a whole operand whose type is known: the
+		/// <see cref="OperatorCatalog.After"/> list for that type, without the comparisons that would chain one
+		/// (<c>a &lt; b &lt; c</c>), and with <c>&amp;&amp;</c> and <c>||</c> when the expression so far is a
+		/// <see cref="bool"/>. Empty otherwise, for example while a name is half typed.
+		/// </summary>
+		public IReadOnlyList<OperatorMatch> Operators { get; init; } = [];
+
 		/// <summary>The element type when <see cref="ChainType"/> is a collection, or <see langword="null"/>.</summary>
 		public Type? ElementType => ChainType is null ? null : MemberContinuation.ElementOf(ChainType);
 
@@ -106,6 +114,7 @@ namespace Steverzag.PropertySelectors.MetaData
 		private sealed class Level
 		{
 			internal int Start;
+			internal int ExpressionStart;
 			internal string? Token;
 			internal int TokenStart;
 			internal int ParentStart;
@@ -152,6 +161,7 @@ namespace Steverzag.PropertySelectors.MetaData
 						levels.Add(new Level
 						{
 							Start = i + 1,
+							ExpressionStart = i + 1,
 							Token = tokenStart is { } start ? text[start..i] : null,
 							TokenStart = tokenStart ?? i,
 							ParentStart = level.Start,
@@ -166,11 +176,19 @@ namespace Steverzag.PropertySelectors.MetaData
 						{
 							level.Index++;
 							level.Start = i + 1;
+							level.ExpressionStart = i + 1;
 						}
 						break;
 					case '+' or '-' or '*' or '/':
 						if (!IsExponentSign(text, i))
 							level.Start = i + 1;
+						break;
+					case '<' or '>' or '=' or '!' or '&':
+						level.Start = i + 1;
+						break;
+					case '|' when i + 1 < text.Length && text[i + 1] == '|':
+						level.Start = i + 2;
+						i++;
 						break;
 				}
 			}
@@ -193,7 +211,7 @@ namespace Steverzag.PropertySelectors.MetaData
 				return new(head, separator, partial, null, [], []) { Argument = argument };
 			}
 
-			return Chain(filter, scope, segment) with { Argument = argument };
+			return Chain(filter, scope, segment) with { Argument = argument, Operators = OperatorsAfter(filter, scope, text, levels[^1]) };
 		}
 
 		private static SelectorContinuations Chain(MemberFilter filter, Type root, string text)
@@ -210,6 +228,73 @@ namespace Steverzag.PropertySelectors.MetaData
 
 			var separatorText = separator == SelectorSeparator.Pipe ? SelectorDefaults.PropertyDelimiter : ".";
 			return new(head, separator, partial, chainType, Members(filter, root, chainType, head, separatorText), functions);
+		}
+
+		private static List<OperatorMatch> OperatorsAfter(MemberFilter filter, Type scope, string text, Level level)
+		{
+			var operand = text[level.Start..].Trim();
+			List<OperatorMatch> operators;
+			if (operand == ConditionSelectors.ConditionUtils.NullKeyword && level.Start > level.ExpressionStart)
+				operators = [];
+			else if (TryTypeOf(filter, scope, operand) is { } operandType)
+				operators = [.. OperatorCatalog.After(operandType)];
+			else
+				return [];
+
+			if (HasOpenComparison(text[level.ExpressionStart..level.Start]))
+				operators.RemoveAll(o => o.Kind == OperatorKind.Comparison);
+
+			if (!operators.Any(o => o.Kind == OperatorKind.Logical)
+				&& TryTypeOf(filter, scope, text[level.ExpressionStart..].Trim()) == typeof(bool))
+				operators.AddRange(OperatorCatalog.Logical);
+
+			return operators;
+		}
+
+		private static Type? TryTypeOf(MemberFilter filter, Type scope, string text)
+		{
+			if (text.Length == 0)
+				return null;
+
+			try
+			{
+				return TypeOf(scope, Parse(filter, scope, text));
+			}
+			catch (Exception e) when (e is SelectorParseException or ArgumentException or InvalidOperationException)
+			{
+				return null;
+			}
+		}
+
+		private static bool HasOpenComparison(string text)
+		{
+			var open = false;
+			var depth = 0;
+			for (var i = 0; i < text.Length; i++)
+			{
+				var c = text[i];
+				var next = i + 1 < text.Length ? text[i + 1] : '\0';
+				if (c == '"')
+				{
+					var end = text.IndexOf('"', i + 1);
+					if (end < 0)
+						break;
+					i = end;
+				}
+				else if (c == '(')
+					depth++;
+				else if (c == ')')
+					depth--;
+				else if (depth == 0 && ((c == '&' && next == '&') || (c == '|' && next == '|')))
+				{
+					open = false;
+					i++;
+				}
+				else if (depth == 0 && c is '<' or '>' or '=')
+					open = true;
+			}
+
+			return open;
 		}
 
 		private static SelectorArgument ArgumentOf(MemberFilter filter, Type? scope, string text, Level level)
@@ -292,7 +377,7 @@ namespace Steverzag.PropertySelectors.MetaData
 		}
 
 		private static bool IsTokenDelimiter(char c) =>
-			char.IsWhiteSpace(c) || c is '|' or '.' or '(' or ')' or ',' or '"' or '+' or '-' or '*' or '/';
+			char.IsWhiteSpace(c) || c is '|' or '.' or '(' or ')' or ',' or '"' or '+' or '-' or '*' or '/' or '<' or '>' or '=' or '!' or '&';
 
 		private static bool IsExponentSign(string text, int i)
 		{
