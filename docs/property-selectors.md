@@ -342,7 +342,7 @@ argument, computed on each element and then aggregated, so the value doesn't hav
 Lines|Sum(Quantity * UnitPrice)                 an order's total
 Lines|Max(UnitPrice * 1.21)                     its most expensive line, with tax
 Shipments|Average(Weight|Ceiling())          a function per element
-Sum(Quantity * UnitPrice)|Round(2)     on a group of lines (QueryShaper's ApplySelect)
+Sum(Quantity * UnitPrice)|Round(2)     on a group of lines (QueryShaper's SelectValues)
 ```
 
 The argument is read on the element, like an ordering key, and the target can be any collection. It builds
@@ -606,7 +606,7 @@ PropertySelector<OrderLine> checkedShare = filter.Parse<OrderLine>("Quantity / :
   Convert it with `selector.ToGeneric<T>(names)`. A plain generic parse, or `filter.Parse<T>(text)`, has no names:
   a reference is "Unknown name ':total'.", and names given to one parse don't leak into the next.
 - **Member filters** check the selector, not what a name stands for: the caller supplied that expression.
-- Not yet: completions (`filter.Next<T>`) don't offer names.
+- Not yet: completions (`filter.Complete<T>`) don't offer names.
 
 ## Null propagation
 
@@ -901,11 +901,11 @@ categories are `Aggregation`, `Element`, `Ordering`, `Math`, `String`, `Date` an
 ### Completing a selector as it's typed
 
 The tree starts at the root and `After` knows only a type, so neither says what follows a function whose result is
-an object (`Reviews|First()|`). `filter.Next<T>(prefix)` answers that for any text typed so far, under a member
+an object (`Reviews|First()|`). `filter.Complete<T>(prefix)` answers that for any text typed so far, under a member
 filter (decision 057). It answers one step: what can be written next.
 
 ```csharp
-var next = filter.Next<Product>("Reviews|First()|St");
+var next = filter.Complete<Product>("Reviews|First()|St");
 // next.Prefix    "Reviews|First()"   (parsed under the filter)
 // next.Separator SelectorSeparator.Pipe
 // next.Partial   "St"                (not used to narrow: match it against Members[i].Name in the UI)
@@ -913,8 +913,8 @@ var next = filter.Next<Product>("Reviews|First()|St");
 // next.Members   Stars (MemberType int, ChainType int), Customer, CreatedAt, …
 // next.Functions Coalesce, …         (FunctionMatch, as After returns them; Text "Coalesce(")
 
-filter.Next<Product>("Reviews.");  // Stars: MemberType int, ChainType IEnumerable<int>, IsCollection; no functions
-filter.Next<Product>("");          // the root's members
+filter.Complete<Product>("Reviews.");  // Stars: MemberType int, ChainType IEnumerable<int>, IsCollection; no functions
+filter.Complete<Product>("");          // the root's members
 ```
 
 - The text is split at its last `|` or `.` outside parentheses and string literals. After `|` come members and
@@ -939,11 +939,11 @@ filter.Next<Product>("");          // the root's members
     are checked when the whole selector is.
 
   ```csharp
-  var next = filter.Next<Product>("Reviews|OrderByDescending(Cre");
+  var next = filter.Complete<Product>("Reviews|OrderByDescending(Cre");
   // next.Partial "Cre"; next.Members Stars, CreatedAt, …;
   // next.Argument.Function.Name "OrderByDescending", Index 0, ScopeType ProductReview
-  filter.Next<Product>("Reviews|Sum(Stars * Cr");       // the review's members again
-  filter.Next<Product>("(Price + 1)|");                          // functions after a decimal
+  filter.Complete<Product>("Reviews|Sum(Stars * Cr");       // the review's members again
+  filter.Complete<Product>("(Price + 1)|");                          // functions after a decimal
   ```
 - **Inside a string literal**, `InStringLiteral` is `true`, `Partial` is the text after the quote, and nothing is
   offered; `Argument` still names the function, so a UI can offer a date picker inside `DateTime("`.
@@ -959,11 +959,11 @@ filter.Next<Product>("");          // the root's members
     an operand the filter hides.
 
   ```csharp
-  filter.Next<Product>("Price").Operators;              // + - * /  == != < > <= >=
-  filter.Next<Product>("Price > 1 && IsActive").Operators; // == != && ||
+  filter.Complete<Product>("Price").Operators;              // + - * /  == != < > <= >=
+  filter.Complete<Product>("Price > 1 && IsActive").Operators; // == != && ||
   OperatorCatalog.After(typeof(string));                // == !=
   ```
-- `filter.Next(Type root, prefix)` is the same for a root known only at run time. `MemberFilter.All.Next<T>` is
+- `filter.Complete(Type root, prefix)` is the same for a root known only at run time. `MemberFilter.All.Complete<T>` is
   unfiltered.
 
 ### Member filters

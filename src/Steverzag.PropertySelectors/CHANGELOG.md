@@ -27,6 +27,14 @@ parsed before parses as before. Package validation passes against `0.6.0-preview
   `Add(name, expression)` and `Add<TRow, TValue>(name, row => …)` (built on each row), `Contains`, `Parse<T>` and
   the static `IsValidName`.
 - `MemberFilter.Parse<T>(selector, names)` and `PropertySelectorExtensions.ToGeneric<T>(selector, names)`.
+- `MemberFilter.Complete<T>(prefix)` and `Complete(Type, prefix)` (decision 086): the new names of `Next`, which
+  returns what can follow a prefix, unchanged.
+
+### Deprecated
+
+- `MemberFilter.Next<T>` and `Next(Type, prefix)` are `[Obsolete]` (a warning, an error under
+  `TreatWarningsAsErrors`): use `Complete`, which takes and returns the same. They forward to `Complete` and will be
+  removed before 1.0.
 
 ## [0.6.0-preview] - 2026-12-03
 

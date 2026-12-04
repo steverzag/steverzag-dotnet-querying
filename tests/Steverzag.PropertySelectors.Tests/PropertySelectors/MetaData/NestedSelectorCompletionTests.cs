@@ -14,7 +14,7 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void InAnOrderingArgument_TheElementsMembersFollow()
     {
-        var next = MemberFilter.All.Next<Product>("Reviews|OrderByDescending(Cre");
+        var next = MemberFilter.All.Complete<Product>("Reviews|OrderByDescending(Cre");
 
         Assert.Equal(SelectorSeparator.None, next.Separator);
         Assert.Equal("Cre", next.Partial);
@@ -30,7 +30,7 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void InAnArgument_APipeContinuesFromTheArgumentsChain()
     {
-        var next = MemberFilter.All.Next<Product>("Reviews|OrderByDescending(Customer|");
+        var next = MemberFilter.All.Complete<Product>("Reviews|OrderByDescending(Customer|");
 
         Assert.Equal("Customer", next.Prefix);
         Assert.Equal(SelectorSeparator.Pipe, next.Separator);
@@ -42,7 +42,7 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void InARootScopedArgument_TheRootsMembersFollow()
     {
-        var next = MemberFilter.All.Next<Product>("Price|Greatest(Re");
+        var next = MemberFilter.All.Complete<Product>("Price|Greatest(Re");
 
         Assert.Equal(ProductMembers, Names(next));
         Assert.Equal(typeof(Product), next.Argument!.ScopeType);
@@ -52,7 +52,7 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void InALaterArgument_TheIndexCountsTheCommas_AndLeadingSpaceIsSkipped()
     {
-        var next = MemberFilter.All.Next<Product>("Greatest(Price,  Replacement.Pr");
+        var next = MemberFilter.All.Complete<Product>("Greatest(Price,  Replacement.Pr");
 
         Assert.Equal("Replacement", next.Prefix);
         Assert.Equal(SelectorSeparator.Dot, next.Separator);
@@ -63,8 +63,8 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void Constraints_AreThoseAtThePosition_CountingThePipedValue()
     {
-        var piped = MemberFilter.All.Next<Product>("Price|Greatest(");
-        var @static = MemberFilter.All.Next<Product>("Greatest(Price, ");
+        var piped = MemberFilter.All.Complete<Product>("Price|Greatest(");
+        var @static = MemberFilter.All.Complete<Product>("Greatest(Price, ");
 
         Assert.Equal(piped.Argument!.Constraints.Select(c => c.Description), @static.Argument!.Constraints.Select(c => c.Description));
         Assert.NotEmpty(piped.Argument.Constraints);
@@ -73,7 +73,7 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void WhereOnlyALiteralFits_NothingIsOffered()
     {
-        var next = MemberFilter.All.Next<Product>("Reviews|ElementAt(");
+        var next = MemberFilter.All.Complete<Product>("Reviews|ElementAt(");
 
         Assert.Empty(next.Members);
         Assert.Empty(next.Functions);
@@ -83,7 +83,7 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void InAnAggregatesArgument_ArithmeticOperandsReadTheElements()
     {
-        var next = MemberFilter.All.Next<Product>("Reviews|Sum(Stars * Cr");
+        var next = MemberFilter.All.Complete<Product>("Reviews|Sum(Stars * Cr");
 
         Assert.Equal("Cr", next.Partial);
         Assert.Equal(ReviewMembers, Names(next));
@@ -93,7 +93,7 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void WhenTheTargetIsNotACollection_AnElementScopedArgumentOffersNothing()
     {
-        var next = MemberFilter.All.Next<Product>("Price|Sum(");
+        var next = MemberFilter.All.Complete<Product>("Price|Sum(");
 
         Assert.Null(next.Argument!.ScopeType);
         Assert.Empty(next.Members);
@@ -103,7 +103,7 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void InANestedCall_TheInnermostFunctionAndItsScopeApply()
     {
-        var next = MemberFilter.All.Next<Product>("Reviews|OrderByDescending(Greatest(Stars, ");
+        var next = MemberFilter.All.Complete<Product>("Reviews|OrderByDescending(Greatest(Stars, ");
 
         Assert.Equal(SelectorDefaults.MathMax, next.Argument!.Function.Name);
         Assert.Equal(1, next.Argument.Index);
@@ -114,7 +114,7 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void InsideAStringLiteral_NothingIsOffered_AndThePartialIsTheText()
     {
-        var next = MemberFilter.All.Next<Product>("Name|Contains(\"a, b|c");
+        var next = MemberFilter.All.Complete<Product>("Name|Contains(\"a, b|c");
 
         Assert.True(next.InStringLiteral);
         Assert.Equal("a, b|c", next.Partial);
@@ -126,7 +126,7 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void AfterAClosedStringLiteral_CompletionResumes()
     {
-        var next = MemberFilter.All.Next<Product>("Concat(\"a(b\", Na");
+        var next = MemberFilter.All.Complete<Product>("Concat(\"a(b\", Na");
 
         Assert.False(next.InStringLiteral);
         Assert.Equal("Na", next.Partial);
@@ -137,14 +137,14 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void InArithmetic_TheOperandIsCompletedAgainstTheRoot()
     {
-        var next = MemberFilter.All.Next<Product>("Price * Pri");
+        var next = MemberFilter.All.Complete<Product>("Price * Pri");
 
         Assert.Equal(SelectorSeparator.None, next.Separator);
         Assert.Equal("Pri", next.Partial);
         Assert.Equal(ProductMembers, Names(next));
         Assert.Null(next.Argument);
 
-        var dotted = MemberFilter.All.Next<Product>("Price - Replacement.");
+        var dotted = MemberFilter.All.Complete<Product>("Price - Replacement.");
         Assert.Equal(typeof(Product), dotted.ChainType);
         Assert.Equal(ProductMembers, Names(dotted));
     }
@@ -152,7 +152,7 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void InArithmetic_APipedOperandOffersFunctions()
     {
-        var next = MemberFilter.All.Next<Product>("Price + Reviews|");
+        var next = MemberFilter.All.Complete<Product>("Price + Reviews|");
 
         Assert.Equal("Reviews", next.Prefix);
         Assert.Contains(next.Functions, f => f.Function.Name == SelectorDefaults.SumAggregateFunction);
@@ -161,9 +161,9 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void InAGroup_TheRootsMembersFollow_AndAfterItTheGroupIsPiped()
     {
-        Assert.Equal(ProductMembers, Names(MemberFilter.All.Next<Product>("(Price + Re")));
+        Assert.Equal(ProductMembers, Names(MemberFilter.All.Complete<Product>("(Price + Re")));
 
-        var after = MemberFilter.All.Next<Product>("(Price + 1)|");
+        var after = MemberFilter.All.Complete<Product>("(Price + 1)|");
         Assert.Equal(typeof(decimal), after.ChainType);
         Assert.Contains(after.Functions, f => f.Function.Name == SelectorDefaults.MathRound);
     }
@@ -171,13 +171,13 @@ public class NestedSelectorCompletionTests
     [Fact]
     public void AnExponentSign_IsPartOfTheNumber()
     {
-        Assert.Equal("1e-3", MemberFilter.All.Next<Product>("Price * 1e-3").Partial);
+        Assert.Equal("1e-3", MemberFilter.All.Complete<Product>("Price * 1e-3").Partial);
     }
 
     [Fact]
     public void AfterAClosedCall_TheTopLevelChainContinues()
     {
-        var next = MemberFilter.All.Next<Product>("Reviews|OrderByDescending(Stars)|First()|");
+        var next = MemberFilter.All.Complete<Product>("Reviews|OrderByDescending(Stars)|First()|");
 
         Assert.Equal(typeof(Review), next.ChainType);
         Assert.Null(next.Argument);
@@ -188,7 +188,7 @@ public class NestedSelectorCompletionTests
     {
         var filter = MemberFilter.All.Hide<Customer>(c => c.PasswordHash);
 
-        var next = filter.Next<Product>("Reviews|OrderByDescending(Customer.");
+        var next = filter.Complete<Product>("Reviews|OrderByDescending(Customer.");
 
         Assert.Equal(["Name"], Names(next));
     }
@@ -199,14 +199,14 @@ public class NestedSelectorCompletionTests
     [InlineData("Reviews|OrderByDescending(Nope|")]
     public void AnInvalidFunctionTargetOrArgumentPrefix_Throws(string prefix)
     {
-        Assert.Throws<SelectorParseException>(() => MemberFilter.All.Next<Product>(prefix));
+        Assert.Throws<SelectorParseException>(() => MemberFilter.All.Complete<Product>(prefix));
     }
 
     [Fact]
     public void TheNonGenericForm_GivesTheSameAnswerInArguments()
     {
-        var generic = MemberFilter.All.Next<Product>("Reviews|OrderByDescending(Customer.");
-        var nonGeneric = MemberFilter.All.Next(typeof(Product), "Reviews|OrderByDescending(Customer.");
+        var generic = MemberFilter.All.Complete<Product>("Reviews|OrderByDescending(Customer.");
+        var nonGeneric = MemberFilter.All.Complete(typeof(Product), "Reviews|OrderByDescending(Customer.");
 
         Assert.Equal(generic.Members, nonGeneric.Members);
         Assert.Equal(generic.Argument!.Function, nonGeneric.Argument!.Function);

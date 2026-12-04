@@ -17,7 +17,7 @@ namespace Steverzag.PropertySelectors.Metadata
 		Dot,
 	}
 
-	/// <summary>What can be written next in a selector, as <see cref="MemberFilter.Next{T}(string)"/> returns it.</summary>
+	/// <summary>What can be written next in a selector, as <see cref="MemberFilter.Complete{T}(string)"/> returns it.</summary>
 	/// <remarks>
 	/// The text being completed is the selector at the end of the typed text: the whole text, or the current function
 	/// argument or arithmetic operand. <see cref="Argument"/> says which function argument it is, if any.

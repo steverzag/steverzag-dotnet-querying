@@ -65,7 +65,7 @@ namespace Steverzag.PropertySelectors.Metadata
 	/// <remarks>
 	/// Combine it with <see cref="PropertiesExplorer{T}"/>: pick a property from the tree, ask <see cref="After"/> what can
 	/// follow its type, and repeat with the result type. To complete text as it is typed, including members after a function, use
-	/// <see cref="MemberFilter.Next{T}(string)"/>.
+	/// <see cref="MemberFilter.Complete{T}(string)"/>.
 	/// </remarks>
 	public static class FunctionCatalog
 	{

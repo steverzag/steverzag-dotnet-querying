@@ -271,18 +271,32 @@ namespace Steverzag.PropertySelectors
 		/// </exception>
 		/// <example>
 		/// <code>
-		/// var next = filter.Next&lt;Product&gt;("Reviews|First()|");
+		/// var next = filter.Complete&lt;Product&gt;("Reviews|First()|");
 		/// // next.ChainType is ProductReview; next.Members has Stars, Customer, …; next.Functions has Coalesce().
 		/// </code>
 		/// </example>
-		public SelectorContinuations Next<T>(string prefix) => SelectorCompletion.NextOf<T>(this, prefix);
+		public SelectorContinuations Complete<T>(string prefix) => SelectorCompletion.NextOf<T>(this, prefix);
 
-		/// <summary>The non-generic form of <see cref="Next{T}(string)"/>, for a root type known only at run time.</summary>
+		/// <summary>The non-generic form of <see cref="Complete{T}(string)"/>, for a root type known only at run time.</summary>
 		/// <param name="root">The type the selector starts from.</param>
 		/// <param name="prefix">The text typed so far.</param>
 		/// <returns>What can follow the prefix.</returns>
 		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this filter.</exception>
-		public SelectorContinuations Next(Type root, string prefix) => SelectorCompletion.Next(this, root, prefix);
+		public SelectorContinuations Complete(Type root, string prefix) => SelectorCompletion.Next(this, root, prefix);
+
+		/// <summary>Obsolete: use <see cref="Complete{T}(string)"/>.</summary>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <param name="prefix">The text typed so far.</param>
+		/// <returns>What can follow the prefix.</returns>
+		[Obsolete("Use Complete. See the upgrade notes in the CHANGELOG.")]
+		public SelectorContinuations Next<T>(string prefix) => Complete<T>(prefix);
+
+		/// <summary>Obsolete: use <see cref="Complete(Type, string)"/>.</summary>
+		/// <param name="root">The type the selector starts from.</param>
+		/// <param name="prefix">The text typed so far.</param>
+		/// <returns>What can follow the prefix.</returns>
+		[Obsolete("Use Complete. See the upgrade notes in the CHANGELOG.")]
+		public SelectorContinuations Next(Type root, string prefix) => Complete(root, prefix);
 
 		internal static bool IsActive => _active is not null;
 
