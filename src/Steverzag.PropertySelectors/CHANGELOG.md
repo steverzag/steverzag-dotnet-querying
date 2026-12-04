@@ -8,10 +8,11 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
-## [Unreleased]
+## [0.7.0-preview] - 2026-12-04
 
-Additive under decision 032: text that was rejected (`:` followed by a name) gets a meaning, and every selector that
-parsed before parses as before. Package validation passes against `0.6.0-preview`.
+Targets `net9.0`. QueryShaper 0.8 depends on this minor. Additive under decision 032: text that was rejected (`:`
+followed by a name) gets a meaning, and every selector that parsed before parses as before. Released as a minor with
+its own grammar version (0.6), as decision 079 did for conditions. Package validation passes against `0.6.0-preview`.
 
 ### Grammar
 
