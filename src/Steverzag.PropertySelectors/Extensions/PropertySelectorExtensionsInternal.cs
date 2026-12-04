@@ -38,7 +38,7 @@ namespace Steverzag.PropertySelectors
 					continue;
 				}
 
-				if (c == SelectorDefaults.ReservedCharacter)
+				if (c == SelectorDefaults.ReservedCharacter && !StartsName(expression, i))
 					throw ReservedCharacter(expression, i);
 
 				if (c == SelectorDefaults.ReservedPrefix)
@@ -89,6 +89,18 @@ namespace Steverzag.PropertySelectors
 			}
 
 			return new SelectorExpressionAnalysis(false, parts);
+		}
+
+		internal static bool StartsName(string text, int colon)
+		{
+			if (colon + 1 >= text.Length || !(char.IsLetter(text[colon + 1]) || text[colon + 1] == '_'))
+				return false;
+
+			var previous = colon - 1;
+			while (previous >= 0 && char.IsWhiteSpace(text[previous]))
+				previous--;
+
+			return previous < 0 || text[previous] is '(' or ',' or '|' or '+' or '-' or '*' or '/' or '<' or '>' or '=' or '!' or '&';
 		}
 
 		internal static SelectorParseException ReservedCharacter(string expression, int position)

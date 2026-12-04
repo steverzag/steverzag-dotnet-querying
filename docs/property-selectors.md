@@ -32,7 +32,8 @@ Expression body = avgId.PropertyAccess(parameter);
 
 This section is the specification of the selector language, **grammar 0.5**, shipped with PropertySelectors
 `0.5.0-preview`. 0.5 adds [conditions](#conditions) (`==`, `<`, `&&`, `||`, `!`, `null`; decision 079) and
-[`If` / `Switch`](#conditional-values-if-and-switch) (decision 080), both additive; grammar 0.4 wrote functions by name with `()` instead of `$FN_` tokens (decision 077); grammar 0.3 changed declared and built types through [null propagation](#null-propagation). What the
+[`If` / `Switch`](#conditional-values-if-and-switch) (decision 080), both additive; the next grammar (unreleased) adds
+[caller-supplied names](#caller-supplied-names-name) (`:total`, decision 083), also additive; grammar 0.4 wrote functions by name with `()` instead of `$FN_` tokens (decision 077); grammar 0.3 changed declared and built types through [null propagation](#null-propagation). What the
 grammar promises across versions is set by decision 032: for any selector that parses, whether it parses, its value,
 its declared and built types, its `ToString()` round trip and the type and position of its errors are contract; new
 overloads and new meanings for text that's rejected today are additive, and a new built-in function name ships in a
@@ -48,8 +49,9 @@ selector   = empty | number | expression | chain ;
 empty      = "" ;                                   (* the root itself *)
 
 chain      = part , { "|" , step } ;
-part       = function | literal | path ;
-step       = function | path ;                      (* a literal can't follow "|" *)
+part       = function | literal | reference | path ;
+step       = function | path ;                      (* a literal or a reference can't follow "|" *)
+reference  = ":" , identifier ;                     (* a name the caller supplies; no whitespace after ":" *)
 path       = name , { "." , name } ;
 name       = [ "@" ] , identifier ;                 (* matched exactly against a public instance property *)
 identifier = ( letter | "_" ) , { letter | digit | "_" | mark | connector | format } ;
@@ -94,13 +96,15 @@ named `First`. Date and time literals are functions (`DateTime("…")`), so they
    arithmetic: the `-` is inside parentheses.
 3. **Otherwise it's a chain**, split at every `|` outside quoted strings and parentheses. Each part is, in order:
    a **function** if it's an identifier directly followed by `(` (an unregistered name is "Unknown function", never
-   a property); a **literal** if it's a whole string, boolean or number literal; otherwise a **path**. A leading `@`
+   a property); a **reference** if it starts with `:` (see [Caller-supplied names](#caller-supplied-names-name));
+   a **literal** if it's a whole string, boolean or number literal; otherwise a **path**. A leading `@`
    on a name makes it a path segment even when it reads as a literal (`@True`) or is followed by `(` (rejected, see
    [Names](#names)).
 4. **A literal can only start a chain** (decision 033). After `|` it's rejected, because it would discard the value
    before it: `Age|5` and `Name|"x"` are "A literal can't follow '|': it would discard the value before it.",
    positioned at the literal. At the head it can be piped as usual (`5|Sqrt()`, `"ab"|Length`), and a property
-   named like a literal is reached with `@` (`Inner|@True`).
+   named like a literal is reached with `@` (`Inner|@True`). A reference follows the same rule: `Age|:total` is "A
+   name can't follow '|': it would discard the value before it."
 5. **A group can only start a selector.** `(Age + 1)|Round()` is allowed; `Age|(Age + 1)` is rejected.
 
 ### Precedence and associativity
@@ -182,8 +186,11 @@ A path is checked when the selector is parsed, in both forms, before any propert
 
 **Reserved characters.** `$` and `:` are reserved outside quoted strings. An unquoted one anywhere, in either form,
 is a `SelectorParseException`:
-- `:` (decision 031), for a possible way to name a chain value later: "':' is reserved; write it inside a quoted
-  string to use it as text."
+- `:` (decision 031), except where it starts a [reference](#caller-supplied-names-name): directly followed by a
+  letter or `_`, and at the start of the selector or after `(`, `,`, `|` or an operator (whitespace between is
+  allowed). Anywhere else, such as after a name or a `)` (`Age:a`, `First():a`, kept for naming a chain value later),
+  or before a space or a digit (`: 1`, `:1`), it's "':' is reserved; write it inside a quoted string to use it as
+  text."
 - `$` (decision 077.4), kept free for a later use. Text in the grammar 0.3 form gets a migration hint:
   "'$FN_ELM_FIRST' is the old syntax. Write 'First()'."; any other `$` is "'$' is reserved; write it inside a quoted
   string to use it as text."
@@ -436,8 +443,9 @@ resolves against the scope root in both forms, so `Details.Price|Round(Digits)` 
   before it, but a function's arguments are always read from the scope root, the query's row type. On `AppPerson`,
   `Phones|First()|Id|Least(Id)` is `Math.Min(p.Phones.First().Id, p.Id)`: the subject is the phone's `Id`,
   and the argument is the person's. To use a value from the chain, put it in the chain (`…|Id|Least(5)`). The
-  ordering functions are the exception: their arguments read from the collection's element. (`:` is reserved
-  for a possible way to name a chain value in an argument; see the roadmap, Phase 6.)
+  ordering functions are the exception: their arguments read from the collection's element. (`:` after a step,
+  as in `First():a`, is reserved for a possible way to name a chain value in an argument; see the roadmap, Phase 6.
+  A `:name` the caller supplies is a different thing: see [Caller-supplied names](#caller-supplied-names-name).)
 - **Wherever the chain starts**, arguments resolve against the scope root: after a literal or a function without a
   subject too (decision 030.5). `5|Greatest(Age)` builds `Math.Max(5, x.Age)`, and `Now()|AddDays(Days)`
   builds `DateTime.Now.AddDays(x.Days)`. Inside an ordering function's argument, the scope root is the element.
@@ -560,6 +568,45 @@ Two functions pick a value by condition, like SQL's `CASE` (decision 080). EF tr
 - **Values are function arguments,** so literal values stay constants in the SQL (079.7). A condition inside `If` is a
   condition, so its literals are parameters.
 - **Limits:** a long `If` is one function with many arguments, so `SelectorLimits.MaxLength` bounds it, not `MaxDepth`.
+
+## Caller-supplied names: `:name`
+
+A selector can use a value it can't compute itself, the way a spreadsheet column refers to a total kept in one cell:
+`Quantity / :total * 100`. The caller says what each name stands for when it parses (decision 083), and the selector
+builds that expression where the name appears. QueryShaper's request variables are built on this; on its own,
+PropertySelectors only resolves the names it's given.
+
+```csharp
+var names = SelectorNames.Empty
+    .AddValue("total", 2500m)                              // the same for every row, sent as a query parameter
+    .Add("average", averageExpression)                     // any expression that doesn't depend on the row
+    .Add<Product, int>("reviews", p => p.Reviews.Count);   // computed from each row
+
+PropertySelector<OrderLine> share = names.Parse<OrderLine>("Quantity / :total * 100");
+PropertySelector<OrderLine> checkedShare = filter.Parse<OrderLine>("Quantity / :total * 100", names);
+```
+
+- **Where a name can be written:** wherever a chain can start: on its own (`:total`), as an operand
+  (`Price > :budget`, `-:total`), as a function argument (`Round(:share, 2)`, nested arguments too), and piped onward
+  (`:total|Round(2)`, `:label|Length`). Not after a `|` (the rule for literals), and a member after a name goes after
+  a pipe: `:start.Year` is "A member can't follow a name with '.'. Write it after a pipe: ':start|Year'."
+- **Names** are identifiers, given to `SelectorNames` without the `:`, and case-sensitive: `:Total` when only
+  `total` is defined is "Unknown name ':Total'. Names are case-sensitive: ':total'." A set is immutable (each `Add`
+  returns a new one); adding a name twice, or an invalid one, is an `ArgumentException`.
+- **Three kinds:** `AddValue(name, value)` is a value sent as a query parameter, so requests that differ only by the
+  value share EF's compiled query. `Add(name, expression)` is any expression that doesn't depend on the row, such as
+  a subquery over another table. `Add<TRow, TValue>(name, row => …)` is built on the row the selector reads; where
+  the row is another type (inside an ordering function's argument, the row is the element) it's "':reviews' is
+  computed from a Product row; here the row is a Review."
+- **Types:** a name declares its value's type. A name that can be null (a reference type or a nullable value) lifts
+  what's piped after it, as an optional navigation does (see [Null propagation](#null-propagation)): with a `string`
+  name, `:label|Length` is `int?`.
+- **Only the generic form resolves names.** The non-generic form parses `:total` and keeps it as text (`ToString()`
+  writes it back), so a request DTO can carry it; building it is a `SelectorParseException` that points at the name.
+  Convert it with `selector.ToGeneric<T>(names)`. A plain generic parse, or `filter.Parse<T>(text)`, has no names:
+  a reference is "Unknown name ':total'.", and names given to one parse don't leak into the next.
+- **Member filters** check the selector, not what a name stands for: the caller supplied that expression.
+- Not yet: completions (`filter.Next<T>`) don't offer names.
 
 ## Null propagation
 

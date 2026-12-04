@@ -20,7 +20,7 @@ namespace Steverzag.PropertySelectors
 
 	/// <summary>
 	/// Decides which members a selector may reach. The same filter hides members from <see cref="PropertiesExplorer{T}"/>
-	/// and rejects them when <see cref="Parse{T}"/> parses a selector.
+	/// and rejects them when <see cref="Parse{T}(string)"/> parses a selector.
 	/// </summary>
 	/// <remarks>
 	/// A filter is immutable: every method returns a new one, and rules compose so the strictest wins. A hidden member is
@@ -216,15 +216,31 @@ namespace Steverzag.PropertySelectors
 		/// <exception cref="SelectorParseException">
 		/// The selector reads a hidden member, reported as "not found", or it's invalid for another reason, which is reported first.
 		/// </exception>
-		public PropertySelector<T> Parse<T>(string selector)
+		public PropertySelector<T> Parse<T>(string selector) => Parse<T>(selector, SelectorNames.Empty);
+
+		/// <summary>
+		/// Parses selector text against <typeparamref name="T"/> under this filter, resolving each <c>:name</c> it uses from
+		/// <paramref name="names"/>.
+		/// </summary>
+		/// <remarks>What a name stands for isn't checked against the filter: the caller supplied it.</remarks>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <param name="selector">The selector text, such as <c>Quantity / :total * 100</c>.</param>
+		/// <param name="names">The names the selector may use.</param>
+		/// <returns>The parsed selector.</returns>
+		/// <exception cref="SelectorParseException">
+		/// The selector reads a hidden member, reported as "not found", uses a name <paramref name="names"/> doesn't have, or
+		/// it's invalid for another reason.
+		/// </exception>
+		public PropertySelector<T> Parse<T>(string selector, SelectorNames names)
 		{
+			ArgumentNullException.ThrowIfNull(names);
 			var previous = _active;
 			var previousSource = _pipedSource;
 			_active = IsAll ? null : this;
 			_pipedSource = null;
 			try
 			{
-				return selector;
+				return SelectorNames.Using(names, () => (PropertySelector<T>)selector);
 			}
 			finally
 			{

@@ -31,18 +31,17 @@ public class ReservedCharacterTests
             {
                 data.Add(":", 0, generic);
                 data.Add("Age:a", 3, generic);
-                data.Add(":a|Age", 0, generic);
                 data.Add("Lines|First():a|Id", 13, generic);
                 data.Add("Lines|First():a|Id|Least(:a|Id - 1)", 13, generic);
-                data.Add("Age|Least(:a|Age)", 10, generic);
-                data.Add("Greatest(Age, Least(Age, :b))", 25, generic);
+                data.Add("Lines|First() :a", 14, generic);
+                data.Add("Age + :1", 6, generic);
+                data.Add("Least(Age, Age:b)", 14, generic);
                 data.Add("Age + Name:x|Length", 10, generic);
                 data.Add("Age * 2:x", 7, generic);
                 data.Add("Age + : 1", 6, generic);
                 data.Add("(Age:x + 1) * 2", 4, generic);
                 data.Add("(Age + 1)|Round():r", 17, generic);
                 data.Add("VAL_INT:5", 7, generic);
-                data.Add("Name|Concat(\"a\", :x)", 17, generic);
             }
             return data;
         }

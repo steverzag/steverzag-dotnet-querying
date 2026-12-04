@@ -49,7 +49,14 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				}
 
 				if (c == SelectorDefaults.ReservedCharacter)
-					throw PropertySelectorExtensionsInternal.ReservedCharacter(_text, _pos);
+				{
+					if (!PropertySelectorExtensionsInternal.StartsName(_text, _pos))
+						throw PropertySelectorExtensionsInternal.ReservedCharacter(_text, _pos);
+
+					var start = _pos++;
+					tokens.Add(ReadChain(start));
+					continue;
+				}
 
 				if (TryReadConditionOperator(c) is { } conditionOperator)
 				{

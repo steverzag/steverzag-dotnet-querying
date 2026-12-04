@@ -8,6 +8,26 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
+## [Unreleased]
+
+Additive under decision 032: text that was rejected (`:` followed by a name) gets a meaning, and every selector that
+parsed before parses as before. Package validation passes against `0.6.0-preview`.
+
+### Grammar
+
+- **Caller-supplied names, `:name`** (decision 083): `Quantity / :total * 100`, `Price > :budget`,
+  `Round(:share, 2)`, `:total|Round(2)`. A reference starts a chain like a property; it can't follow `|`. The generic
+  form resolves it from the names given to the parse ("Unknown name ':total'." otherwise, with a hint for a
+  differently cased name); the non-generic form keeps it as text and rejects it when built. `:` stays reserved
+  everywhere else (`Age:a`, `First():a`, `: 1`). See "Caller-supplied names" in `docs/property-selectors.md`.
+
+### API
+
+- `SelectorNames`: an immutable set of names, with `AddValue(name, value)` (a query parameter),
+  `Add(name, expression)` and `Add<TRow, TValue>(name, row => …)` (built on each row), `Contains`, `Parse<T>` and
+  the static `IsValidName`.
+- `MemberFilter.Parse<T>(selector, names)` and `PropertySelectorExtensions.ToGeneric<T>(selector, names)`.
+
 ## [0.6.0-preview] - 2026-12-03
 
 Targets `net9.0`. QueryShaper 0.7 depends on this minor. Grammar unchanged (0.5); the minor moves because the

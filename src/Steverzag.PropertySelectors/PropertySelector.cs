@@ -90,6 +90,9 @@ namespace Steverzag.PropertySelectors
 							: throw PropertySelectorUtils.UnknownFunction(selectorPart, currentIterationType);
 					}
 
+					if (SelectorNames.IsNamePart(selectorPart))
+						return result is null ? SelectorNames.Resolve<T>(selectorPart) : throw PropertySelectorUtils.NameAfterPipe(selectorPart);
+
 					if (ValueSelectorFactory.TryCreate<T>(selectorPart, out var valueSelector))
 						return result is null ? valueSelector : throw PropertySelectorUtils.LiteralAfterPipe(selectorPart);
 
@@ -199,7 +202,7 @@ namespace Steverzag.PropertySelectors
 	/// <remarks>
 	/// Property paths are resolved when the expression is built, so an unknown property is reported then, not when the
 	/// text is parsed; the error is the same <see cref="SelectorParseException"/> the generic form reports. Convert to the
-	/// generic form with <see cref="PropertySelectorExtensions.ToGeneric{T}"/> once the type is known.
+	/// generic form with <see cref="PropertySelectorExtensions.ToGeneric{T}(PropertySelector)"/> once the type is known.
 	/// </remarks>
 	public record PropertySelector : SelectorBase
 	{
@@ -284,6 +287,12 @@ namespace Steverzag.PropertySelectors
 						return SelectorRegistry.TryResolveNonGeneric(selectorPart, pipedText, out var registeredSelector)
 							? registeredSelector
 							: throw PropertySelectorUtils.UnknownFunction(selectorPart);
+					}
+
+					if (SelectorNames.IsNamePart(selectorPart))
+					{
+						SelectorNames.ValidateNamePart(selectorPart);
+						return result is null ? new NameSelector(selectorPart) : throw PropertySelectorUtils.NameAfterPipe(selectorPart);
 					}
 
 					if (ValueSelectorFactory.TryCreate(selectorPart, out var valueSelector))

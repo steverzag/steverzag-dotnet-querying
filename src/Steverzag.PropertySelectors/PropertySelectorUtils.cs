@@ -199,6 +199,9 @@ namespace Steverzag.PropertySelectors
 		internal static SelectorParseException LiteralAfterPipe(string selectorPart)
 			=> new($"A literal can't follow '{SelectorDefaults.PropertyDelimiter}': it would discard the value before it.", selectorPart, 0, selectorPart);
 
+		internal static SelectorParseException NameAfterPipe(string selectorPart)
+			=> new($"A name can't follow '{SelectorDefaults.PropertyDelimiter}': it would discard the value before it.", selectorPart, 0, selectorPart);
+
 		internal static SelectorParseException MemberAfterFunction(string selectorPart, string function, string member, int dotPosition)
 			=> new($"A member can't follow a function with '.'. Write it after a pipe: '{function}{SelectorDefaults.PropertyDelimiter}{member}'.", selectorPart, dotPosition, ".");
 
