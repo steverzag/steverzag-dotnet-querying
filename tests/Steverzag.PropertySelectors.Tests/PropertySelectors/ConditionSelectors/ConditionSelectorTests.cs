@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using Steverzag.PropertySelectors.ConditionSelectors;
-using Steverzag.PropertySelectors.Extensions;
 
 namespace Steverzag.PropertySelectors.Tests.ConditionSelectors;
 

@@ -1,5 +1,5 @@
 using System.Reflection;
-using Steverzag.PropertySelectors.MetaData;
+using Steverzag.PropertySelectors.Metadata;
 
 namespace Steverzag.PropertySelectors.Tests;
 

@@ -187,9 +187,9 @@ namespace Steverzag.PropertySelectors
 				}
 
 				var part = parts[i].StartsWith(SelectorDefaults.PropertyNameEscape)
-					? Extensions.TypesExtensions.UnescapePropertyName(parts[i], string.Join('.', parts), parts.Take(i).Sum(p => p.Length + 1))
+					? TypesExtensions.UnescapePropertyName(parts[i], string.Join('.', parts), parts.Take(i).Sum(p => p.Length + 1))
 					: parts[i];
-				var propertyInfo = Extensions.TypesExtensions.FindProperty(current.Type, part);
+				var propertyInfo = TypesExtensions.FindProperty(current.Type, part);
 
 				if (propertyInfo is null)
 				{
@@ -199,7 +199,7 @@ namespace Steverzag.PropertySelectors
 					if (!TryGetGroupingTypes(target.Type, out var _, out var groupElementType) || groupElementType is null)
 					{
 						if (i != index || !TryGetEnumerableElementType(target.Type, out groupElementType) || groupElementType is null)
-							throw Extensions.TypesExtensions.PropertyNotFound(part, current.Type, string.Join('.', parts), parts.Take(i).Sum(p => p.Length + 1) + parts[i].Length - part.Length);
+							throw TypesExtensions.PropertyNotFound(part, current.Type, string.Join('.', parts), parts.Take(i).Sum(p => p.Length + 1) + parts[i].Length - part.Length);
 					}
 
 					var param = Expression.Parameter(groupElementType, "y");

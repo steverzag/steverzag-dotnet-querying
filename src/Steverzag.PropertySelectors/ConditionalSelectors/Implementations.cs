@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using Steverzag.PropertySelectors.ArithmeticSelectors;
 using Steverzag.PropertySelectors.ConditionSelectors;
-using Steverzag.PropertySelectors.MetaData;
+using Steverzag.PropertySelectors.Metadata;
 using Steverzag.PropertySelectors.ValueSelectors;
 
 namespace Steverzag.PropertySelectors.ConditionalSelectors

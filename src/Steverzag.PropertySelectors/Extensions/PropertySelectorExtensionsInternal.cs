@@ -2,7 +2,7 @@ using Steverzag.PropertySelectors.ArithmeticSelectors;
 using Steverzag.PropertySelectors.ValueSelectors;
 using System.Buffers;
 
-namespace Steverzag.PropertySelectors.Extensions
+namespace Steverzag.PropertySelectors
 {
 	internal readonly record struct SelectorPartText(string Text, int Offset);
 

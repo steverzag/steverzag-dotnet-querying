@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
-using Steverzag.PropertySelectors.MetaData;
-using Steverzag.PropertySelectors.Registration;
+using Steverzag.PropertySelectors.Metadata;
 
 namespace Steverzag.PropertySelectors.Tests.ConditionalSelectors;
 

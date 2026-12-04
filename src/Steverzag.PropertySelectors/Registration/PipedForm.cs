@@ -1,4 +1,4 @@
-namespace Steverzag.PropertySelectors.Registration
+namespace Steverzag.PropertySelectors
 {
 	/// <summary>What a value piped into a function with <c>|</c> means for it.</summary>
 	public enum PipedForm

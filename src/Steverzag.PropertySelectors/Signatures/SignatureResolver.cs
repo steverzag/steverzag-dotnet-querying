@@ -1,5 +1,4 @@
 using System.Linq.Expressions;
-using Steverzag.PropertySelectors.Registration;
 
 namespace Steverzag.PropertySelectors
 {
@@ -175,7 +174,7 @@ namespace Steverzag.PropertySelectors
 			if (alternative is null || SelectorExpressions.TryGetEnumerableElementType(targetType, out _))
 				return string.Empty;
 
-			var acceptsTarget = MetaData.FunctionCatalog.Find(alternative)?.Signatures
+			var acceptsTarget = Metadata.FunctionCatalog.Find(alternative)?.Signatures
 				.Any(s => s.Parameters.Count > 0 && s.Parameters[0].Match(null, targetType) != ConstraintMatch.None) ?? false;
 			if (!acceptsTarget)
 				return string.Empty;

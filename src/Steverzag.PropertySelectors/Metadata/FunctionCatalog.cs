@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using Steverzag.PropertySelectors.Registration;
 
-namespace Steverzag.PropertySelectors.MetaData
+namespace Steverzag.PropertySelectors.Metadata
 {
 	/// <summary>A registered function as <see cref="FunctionCatalog"/> describes it, for UIs and documentation.</summary>
 	/// <param name="Name">The function's name, such as <c>Round</c>.</param>

@@ -1,4 +1,4 @@
-namespace Steverzag.PropertySelectors.Registration
+namespace Steverzag.PropertySelectors
 {
 	/// <summary>What a function's arguments are typed against in the generic form.</summary>
 	public enum ArgumentScope

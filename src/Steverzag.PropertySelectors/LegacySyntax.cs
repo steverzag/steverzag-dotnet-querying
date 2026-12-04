@@ -1,4 +1,3 @@
-using Steverzag.PropertySelectors.Extensions;
 
 namespace Steverzag.PropertySelectors
 {

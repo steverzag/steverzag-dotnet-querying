@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using Steverzag.PropertySelectors.MetaData;
+using Steverzag.PropertySelectors.Metadata;
 
 namespace Steverzag.PropertySelectors
 {
@@ -298,7 +298,7 @@ namespace Steverzag.PropertySelectors
 				var reason = source is { } from && filter._allows(new MemberContext(type, property))
 					? $"Property '{property.Name}' on '{TypeDisplay.Name(type)}' is not allowed after '{from.Property.Name}'."
 					: $"Property '{property.Name}' on '{TypeDisplay.Name(type)}' is not allowed.";
-				throw Extensions.TypesExtensions.PropertyNotFound(property.Name, type, propertyPath, offset,
+				throw TypesExtensions.PropertyNotFound(property.Name, type, propertyPath, offset,
 					new SelectorParseException(reason, propertyPath, offset, property.Name), source);
 			}
 		}

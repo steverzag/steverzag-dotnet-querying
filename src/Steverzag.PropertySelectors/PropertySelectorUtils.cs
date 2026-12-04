@@ -1,5 +1,4 @@
 ﻿using Steverzag.PropertySelectors.ArithmeticSelectors;
-using Steverzag.PropertySelectors.Extensions;
 using Steverzag.PropertySelectors.Registration;
 using System.Collections.Concurrent;
 using System.Reflection;

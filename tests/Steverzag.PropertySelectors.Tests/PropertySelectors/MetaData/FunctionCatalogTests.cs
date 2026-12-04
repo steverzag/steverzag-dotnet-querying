@@ -1,4 +1,4 @@
-using Steverzag.PropertySelectors.MetaData;
+using Steverzag.PropertySelectors.Metadata;
 using Steverzag.PropertySelectors.Registration;
 using Steverzag.PropertySelectors.Tests.Registration;
 using System.Reflection;

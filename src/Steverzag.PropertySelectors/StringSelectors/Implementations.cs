@@ -1,4 +1,4 @@
-using Steverzag.PropertySelectors.MetaData;
+using Steverzag.PropertySelectors.Metadata;
 using Steverzag.PropertySelectors.ArithmeticSelectors;
 using Steverzag.PropertySelectors.SelectorImplementations;
 using System.Linq.Expressions;

@@ -1,4 +1,4 @@
-namespace Steverzag.PropertySelectors.MetaData
+namespace Steverzag.PropertySelectors.Metadata
 {
 	/// <summary>Formats types with C#-style names, the way the metadata tree and the function catalog show them.</summary>
 	public static class TypeDisplay

@@ -168,7 +168,7 @@ namespace Steverzag.PropertySelectors
 
 		internal static string Describe(Type type)
 		{
-			return MetaData.TypeDisplay.Name(type);
+			return Metadata.TypeDisplay.Name(type);
 		}
 	}
 }

@@ -1,5 +1,4 @@
 ﻿using Steverzag.PropertySelectors.ConditionSelectors;
-using Steverzag.PropertySelectors.Extensions;
 using Steverzag.PropertySelectors.ValueSelectors;
 
 namespace Steverzag.PropertySelectors.ArithmeticSelectors

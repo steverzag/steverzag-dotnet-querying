@@ -1,5 +1,4 @@
-﻿using Steverzag.PropertySelectors.Extensions;
-using Steverzag.PropertySelectors.ValueSelectors;
+﻿using Steverzag.PropertySelectors.ValueSelectors;
 using System;
 using System.Collections.Generic;
 using System.Linq;

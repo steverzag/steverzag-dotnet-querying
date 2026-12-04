@@ -8,6 +8,17 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
+## [Unreleased]
+
+### Breaking
+
+- **Namespaces follow scenarios** (decision 082). No grammar or behaviour change; update `using`s:
+  - `Steverzag.PropertySelectors.Extensions` is merged into `Steverzag.PropertySelectors` (`PropertySelectorExtensions`).
+  - `Steverzag.PropertySelectors.MetaData` is renamed `Steverzag.PropertySelectors.Metadata`.
+  - `ArgumentScope`, `PipedForm` and `FunctionCategory` move from `Steverzag.PropertySelectors.Registration` to
+    `Steverzag.PropertySelectors`, next to `FunctionSignature` and `ArgumentConstraint`: reading `FunctionCatalog` no
+    longer needs `Registration`, which keeps `SelectorRegistry`, `SelectorTokenAttribute` and `FunctionOptions`.
+
 ## [0.5.0-preview] - 2026-12-03
 
 Targets `net9.0`. QueryShaper 0.6 depends on this minor. Grammar 0.5: conditions and conditional values (decisions

@@ -1,4 +1,3 @@
-using Steverzag.PropertySelectors.Extensions;
 using Steverzag.PropertySelectors.Registration;
 using Steverzag.PropertySelectors.ValueSelectors;
 using System.Linq.Expressions;
@@ -200,7 +199,7 @@ namespace Steverzag.PropertySelectors
 	/// <remarks>
 	/// Property paths are resolved when the expression is built, so an unknown property is reported then, not when the
 	/// text is parsed; the error is the same <see cref="SelectorParseException"/> the generic form reports. Convert to the
-	/// generic form with <see cref="Extensions.PropertySelectorExtensions.ToGeneric{T}"/> once the type is known.
+	/// generic form with <see cref="PropertySelectorExtensions.ToGeneric{T}"/> once the type is known.
 	/// </remarks>
 	public record PropertySelector : SelectorBase
 	{

@@ -1,4 +1,4 @@
-﻿namespace Steverzag.PropertySelectors.Extensions
+﻿namespace Steverzag.PropertySelectors
 {
 	/// <summary>Extension methods for <see cref="PropertySelector"/>.</summary>
 	public static class PropertySelectorExtensions

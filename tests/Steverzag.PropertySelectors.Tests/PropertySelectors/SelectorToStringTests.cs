@@ -1,5 +1,3 @@
-using Steverzag.PropertySelectors;
-using Steverzag.PropertySelectors.Extensions;
 using System.Linq.Expressions;
 
 namespace Steverzag.PropertySelectors.Tests;

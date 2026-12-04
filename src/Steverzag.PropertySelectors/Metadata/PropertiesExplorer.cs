@@ -1,7 +1,6 @@
 ﻿using System.Reflection;
-using Steverzag.PropertySelectors.Extensions;
 
-namespace Steverzag.PropertySelectors.MetaData
+namespace Steverzag.PropertySelectors.Metadata
 {
 	/// <summary>
 	/// Lists what a selector path can reach from <typeparamref name="T"/>, as a tree a UI can offer as a field picker.

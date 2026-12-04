@@ -824,7 +824,7 @@ rules:
 - `TypeName` and `ElementTypeName` give C#-style names (`int?`, `List<Phone>`) for a UI or a DTO;
   `TypeDisplay.Name(type)` formats any other type the same way.
 
-Functions come from `FunctionCatalog` (namespace `Steverzag.PropertySelectors.MetaData`), which reads the registry, so
+Functions come from `FunctionCatalog` (namespace `Steverzag.PropertySelectors.Metadata`), which reads the registry, so
 it includes functions registered from other assemblies:
 
 - `FunctionCatalog.All` lists every registered function, ordered by name. `Find(name)` returns one, or `null`.
@@ -1002,7 +1002,7 @@ filter.Parse<Person>("Created.Ticks");                               // Selector
 | Core records, implicit `string` conversion | `PropertySelector.cs`, `FunctionPropertySelector*.cs` |
 | String pre-scan, expression entry | `PropertySelectorUtils.cs`, `ArithmeticSelectors/` (tokenizer → parser, arithmetic and conditions), `ConditionSelectors/` (condition nodes, type rules, builder) |
 | Function dispatch | `Registration/SelectorRegistry.cs`, `BuiltInFunctions.cs`, `SelectorTokenAttribute.cs` |
-| Function metadata | `MetaData/FunctionCatalog.cs`, `Signatures/IFunctionSignatures.cs` |
+| Function metadata | `Metadata/FunctionCatalog.cs`, `Signatures/IFunctionSignatures.cs` |
 | Literals | `ValueSelectors/ValueSelectorFactory.cs`, `LiteralSelector.cs` |
 | Coalesce | `NullSelectors/` |
 | Member access building | `SelectorExpressions.cs`, `SelectorImplementations/MethodInfos.cs` |

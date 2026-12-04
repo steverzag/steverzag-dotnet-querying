@@ -1,9 +1,8 @@
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
-using Steverzag.PropertySelectors.Registration;
 
-namespace Steverzag.PropertySelectors.MetaData
+namespace Steverzag.PropertySelectors.Metadata
 {
 	/// <summary>Where the text being completed starts, as <see cref="SelectorContinuations.Separator"/> reports it.</summary>
 	public enum SelectorSeparator
@@ -75,7 +74,7 @@ namespace Steverzag.PropertySelectors.MetaData
 	/// <param name="Index">The argument's 0-based position as written, not counting a piped value.</param>
 	/// <param name="ScopeType">
 	/// The type the argument's members are read on: the scope root, or the element of the function's target for a
-	/// function whose arguments read the elements (<see cref="Registration.ArgumentScope.TargetElement"/>).
+	/// function whose arguments read the elements (<see cref="ArgumentScope.TargetElement"/>).
 	/// <see langword="null"/> when it isn't known, and nothing is offered then.
 	/// </param>
 	/// <param name="Constraints">

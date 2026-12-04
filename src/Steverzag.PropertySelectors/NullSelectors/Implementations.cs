@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 using Steverzag.PropertySelectors.ArithmeticSelectors;
-using Steverzag.PropertySelectors.MetaData;
+using Steverzag.PropertySelectors.Metadata;
 
 namespace Steverzag.PropertySelectors.NullSelectors
 {

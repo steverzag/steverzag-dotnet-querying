@@ -1,4 +1,4 @@
-namespace Steverzag.PropertySelectors.Registration
+namespace Steverzag.PropertySelectors
 {
 	/// <summary>The group a function belongs to, so a UI can list functions by kind.</summary>
 	public enum FunctionCategory

@@ -1,5 +1,4 @@
 using System.Linq.Expressions;
-using Steverzag.PropertySelectors.Extensions;
 
 namespace Steverzag.PropertySelectors.Tests;
 

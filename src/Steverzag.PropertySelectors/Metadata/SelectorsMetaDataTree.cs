@@ -1,4 +1,4 @@
-﻿namespace Steverzag.PropertySelectors.MetaData
+﻿namespace Steverzag.PropertySelectors.Metadata
 {
 	/// <summary>A node of the tree <see cref="PropertiesExplorer{T}"/> builds: one property path and what it declares.</summary>
 	public sealed class SelectorsMetaDataTree

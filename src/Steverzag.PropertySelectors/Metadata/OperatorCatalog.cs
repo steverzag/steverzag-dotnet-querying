@@ -1,7 +1,7 @@
 using Steverzag.PropertySelectors.ArithmeticSelectors;
 using Steverzag.PropertySelectors.ConditionSelectors;
 
-namespace Steverzag.PropertySelectors.MetaData
+namespace Steverzag.PropertySelectors.Metadata
 {
 	/// <summary>What an operator does, as <see cref="OperatorMatch.Kind"/> reports it.</summary>
 	public enum OperatorKind
