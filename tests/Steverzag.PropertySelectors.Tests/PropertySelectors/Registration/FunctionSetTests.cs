@@ -1,0 +1,320 @@
+using Steverzag.PropertySelectors.Metadata;
+using Steverzag.PropertySelectors.Registration;
+using System.Linq.Expressions;
+
+namespace Steverzag.PropertySelectors.Tests.Registration;
+
+public interface ITestSetKey;
+
+public interface ITestOtherSetKey;
+
+public interface ITestScannedSetKey;
+
+public interface ITestLateSetKey;
+
+public interface ITestMarkedSetKey;
+
+[SelectorToken(Token)]
+public record TestScannedSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures, ITestScannedSetKey
+{
+    public const string Token = "TestSetScanned";
+
+    public TestScannedSelector() : base(Token) { }
+    public TestScannedSelector(List<PropertySelector> parameters) : base(Token, parameters) { }
+    public static IReadOnlyList<FunctionSignature> Signatures => FunctionSetTests.Seven;
+}
+
+[SelectorToken(TestScannedSelector<object>.Token)]
+public record TestScannedSelector : FunctionPropertySelector, IFunctionSignatures, ITestScannedSetKey
+{
+    public TestScannedSelector() : base(TestScannedSelector<object>.Token) { }
+    public TestScannedSelector(List<PropertySelector> parameters) : base(TestScannedSelector<object>.Token, parameters) { }
+    public static IReadOnlyList<FunctionSignature> Signatures => FunctionSetTests.Seven;
+}
+
+public record TestLateSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures, ITestLateSetKey
+{
+    public const string Token = "TestSetLate";
+
+    public TestLateSelector() : base(Token) { }
+    public TestLateSelector(List<PropertySelector> parameters) : base(Token, parameters) { }
+    public static IReadOnlyList<FunctionSignature> Signatures => FunctionSetTests.Seven;
+}
+
+public record TestMarkedSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures, ITestMarkedSetKey
+{
+    public TestMarkedSelector() : base("TestSetMarked") { }
+    public TestMarkedSelector(List<PropertySelector> parameters) : base("TestSetMarked", parameters) { }
+    public static IReadOnlyList<FunctionSignature> Signatures => FunctionSetTests.Seven;
+}
+
+/// <summary>
+/// Decision 088.1–5: functions kept in a set parse only where a caller turns the set on, never show in the catalog or
+/// in <c>Complete</c>, and can't share a name with the main registry.
+/// </summary>
+public class FunctionSetTests
+{
+    private const string Twice = "TestSetTwice";
+    private const string Shared = "TestSetShared";
+    private const string Keep = "TestSetKeep";
+
+    public class TestItem
+    {
+        public int A { get; set; } = 21;
+        public int? Missing { get; set; }
+    }
+
+    internal static readonly IReadOnlyList<FunctionSignature> Seven =
+    [
+        new([], (_, _) => typeof(int), _ => _ => Expression.Constant(7)),
+    ];
+
+    private static readonly IReadOnlyList<FunctionSignature> TwiceTable =
+    [
+        new([], (target, _) => target!, _ => target => Expression.Multiply(target!, Expression.Constant(2))) { Target = ArgumentConstraint.Integer },
+    ];
+
+    private static readonly IReadOnlyList<FunctionSignature> KeepTable =
+    [
+        new([], (target, _) => target!, _ => target => target!) { Target = ArgumentConstraint.Any },
+    ];
+
+    private static FunctionSet Set => SelectorRegistry.Set<ITestSetKey>();
+
+    private static FunctionSet OtherSet => SelectorRegistry.Set<ITestOtherSetKey>();
+
+    public FunctionSetTests()
+    {
+        Set.Register(Twice, TwiceTable);
+        Set.Register(Shared, Seven);
+        Set.Register(Keep, KeepTable, new FunctionOptions { HandlesNull = true });
+        OtherSet.Register(Shared, Seven);
+    }
+
+    [Fact]
+    public void Set_IsTheSameInstanceForAKey()
+    {
+        Assert.Same(SelectorRegistry.Set<ITestSetKey>(), SelectorRegistry.Set<ITestSetKey>());
+        Assert.NotSame(Set, OtherSet);
+    }
+
+    [Fact]
+    public void Set_NeedsAnInterfaceKey()
+    {
+        var exception = Assert.Throws<ArgumentException>(() => SelectorRegistry.Set<FunctionSetTests>());
+
+        Assert.Contains("must be an interface", exception.Message);
+    }
+
+    [Fact]
+    public void WithTheSetOn_TheFunctionParsesAndBuilds()
+    {
+        var selector = MemberFilter.All.Parse<TestItem>("A|TestSetTwice()|Round(0)", SelectorNames.Empty, Set);
+
+        Assert.Equal(42m, Evaluate<decimal>(selector, new TestItem()));
+    }
+
+    [Fact]
+    public void WithTheSetOn_TheFunctionWorksInsideArguments()
+    {
+        var selector = MemberFilter.All.Parse<TestItem>("Greatest(A|TestSetTwice(), 50)", SelectorNames.Empty, Set);
+
+        Assert.Equal(50, Evaluate<int>(selector, new TestItem()));
+    }
+
+    [Theory]
+    [InlineData("A|TestSetTwice()")]
+    [InlineData("Greatest(A|TestSetTwice(), 1)")]
+    public void WithoutTheSet_TheFunctionIsUnknown_WithAHintThatDoesNotNameTheSet(string text)
+    {
+        var errors = new[]
+        {
+            Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)text),
+            Assert.Throws<SelectorParseException>(() => MemberFilter.All.Parse<TestItem>(text)),
+            Assert.Throws<SelectorParseException>(() => MemberFilter.All.Parse<TestItem>(text, SelectorNames.Empty)),
+            Assert.Throws<SelectorParseException>(() => MemberFilter.All.Parse<TestItem>(text, SelectorNames.Empty, OtherSet)),
+        };
+
+        foreach (var error in errors)
+        {
+            Assert.Contains("Unknown function 'TestSetTwice'. 'TestSetTwice' exists, but can't be used here.", error.Message);
+            Assert.DoesNotContain(nameof(ITestSetKey), error.Message);
+        }
+    }
+
+    [Fact]
+    public void TheSetIsOnOnlyForTheCall()
+    {
+        MemberFilter.All.Parse<TestItem>("A|TestSetTwice()", SelectorNames.Empty, Set);
+
+        Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)"A|TestSetTwice()");
+    }
+
+    [Fact]
+    public void TheCatalog_NeverListsASetsFunctions()
+    {
+        Assert.Null(FunctionCatalog.Find(Twice));
+        Assert.DoesNotContain(FunctionCatalog.All, function => function.Name == Twice);
+        Assert.DoesNotContain(FunctionCatalog.After(typeof(int)), match => match.Function.Name == Twice);
+    }
+
+    [Fact]
+    public void Complete_NeverOffersASetsFunctions()
+    {
+        var next = MemberFilter.All.Complete<TestItem>("A|");
+
+        Assert.DoesNotContain(next.Functions, match => match.Function.Name == Twice);
+        Assert.All(next.Functions, match => Assert.Null(match.Set));
+    }
+
+    [Fact]
+    public void CompleteWith_OffersThePlainFunctionsAndTheSets_EachWithItsSet()
+    {
+        var next = MemberFilter.All.CompleteWith<TestItem>("A|", Set);
+
+        Assert.Same(Set, Assert.Single(next.Functions, match => match.Function.Name == Twice).Set);
+        Assert.All(next.Functions.Where(match => match.Function.Name == "Round"), match => Assert.Null(match.Set));
+        Assert.Equal(
+            MemberFilter.All.Complete<TestItem>("A|").Functions.Select(match => match.Function.Name).Distinct(),
+            next.Functions.Where(match => match.Set is null).Select(match => match.Function.Name).Distinct());
+    }
+
+    [Fact]
+    public void CompleteWith_ParsesAPrefixThatUsesTheSet()
+    {
+        var next = MemberFilter.All.CompleteWith<TestItem>("A|TestSetTwice()|", Set);
+
+        Assert.Equal(typeof(int), next.ChainType);
+        Assert.Contains(next.Functions, match => match.Function.Name == "Round");
+        Assert.Contains(next.Functions, match => match.Function.Name == Twice);
+    }
+
+    [Fact]
+    public void CompleteWith_DescribesTheArgumentsOfASetsFunction()
+    {
+        var next = MemberFilter.All.CompleteWith(typeof(TestItem), "TestSetShared(", Set);
+
+        Assert.Equal(Shared, next.Argument?.Function.Name);
+    }
+
+    [Fact]
+    public void Complete_RejectsAPrefixThatUsesTheSet()
+    {
+        Assert.Throws<SelectorParseException>(() => MemberFilter.All.Complete<TestItem>("A|TestSetTwice()|"));
+    }
+
+    [Fact]
+    public void TwoSetsMayShareAName_ButNotBeOnTogether()
+    {
+        Assert.Equal(7, Evaluate<int>(MemberFilter.All.Parse<TestItem>("TestSetShared()", SelectorNames.Empty, Set), new TestItem()));
+        Assert.Equal(7, Evaluate<int>(MemberFilter.All.Parse<TestItem>("TestSetShared()", SelectorNames.Empty, OtherSet), new TestItem()));
+
+        var exception = Assert.Throws<ArgumentException>(() => MemberFilter.All.Parse<TestItem>("A", SelectorNames.Empty, Set, OtherSet));
+        Assert.StartsWith("The function 'TestSetShared' is in two of the sets turned on.", exception.Message);
+
+        Assert.Throws<ArgumentException>(() => MemberFilter.All.CompleteWith<TestItem>("A|", Set, OtherSet));
+    }
+
+    [Fact]
+    public void TheSameSetTwice_IsTurnedOnOnce()
+    {
+        MemberFilter.All.Parse<TestItem>("A|TestSetTwice()", SelectorNames.Empty, Set, Set);
+    }
+
+    [Fact]
+    public void ASetCannotTakeANameOfTheMainRegistry()
+    {
+        var builtIn = Assert.Throws<InvalidOperationException>(() => Set.Register("Round", Seven));
+        Assert.StartsWith("'Round' is a function in the main registry", builtIn.Message);
+
+        var takeOver = Assert.Throws<InvalidOperationException>(() => Set.Register("Round", Seven, new FunctionOptions { Replace = true }));
+        Assert.StartsWith("'Round' is a function in the main registry", takeOver.Message);
+
+        SelectorRegistry.Register("TestSetMainFirst", Seven);
+        Assert.Throws<InvalidOperationException>(() => Set.Register("TestSetMainFirst", Seven));
+    }
+
+    [Fact]
+    public void TheMainRegistryCannotTakeANameOfASet()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => SelectorRegistry.Register(Twice, TwiceTable));
+
+        Assert.StartsWith($"'{Twice}' is a function in the set keyed by {typeof(ITestSetKey).FullName}", exception.Message);
+    }
+
+    [Fact]
+    public void NamesThatDifferOnlyByCase_AreRejectedAcrossTheMainRegistryAndASet()
+    {
+        Assert.Throws<InvalidOperationException>(() => Set.Register("round", Seven));
+        Assert.Throws<InvalidOperationException>(() => SelectorRegistry.Register("testSetTwice", Seven));
+        Assert.Throws<InvalidOperationException>(() => Set.Register("testSetTwice", Seven));
+    }
+
+    [Fact]
+    public void RegisteringTheSameAgainInASet_DoesNothing()
+    {
+        Set.Register(Twice, TwiceTable);
+    }
+
+    [Fact]
+    public void ASetsRegisterAssembly_TakesOnlyTheTypesItsKeyMarks()
+    {
+        var scanned = SelectorRegistry.Set<ITestScannedSetKey>();
+        scanned.RegisterAssembly(typeof(FunctionSetTests).Assembly);
+
+        Assert.Equal(7, Evaluate<int>(MemberFilter.All.Parse<TestItem>("TestSetScanned()", SelectorNames.Empty, scanned), new TestItem()));
+        Assert.All(MemberFilter.All.CompleteWith<TestItem>("A|", scanned).Functions.Where(match => match.Set is not null),
+            match => Assert.Equal(TestScannedSelector<object>.Token, match.Function.Name));
+        Assert.Null(FunctionCatalog.Find(TestScannedSelector<object>.Token));
+    }
+
+    [Fact]
+    public void TheMainRegistry_RefusesATypeASetsKeyMarks()
+    {
+        _ = SelectorRegistry.Set<ITestMarkedSetKey>();
+
+        var exception = Assert.Throws<ArgumentException>(() => SelectorRegistry.Register("TestSetMarked", typeof(TestMarkedSelector<>), null));
+
+        Assert.Contains($"implements {typeof(ITestMarkedSetKey).FullName}, the key of a function set", exception.Message);
+    }
+
+    [Fact]
+    public void ATypeRegisteredBeforeItsSetExists_MovesToTheSet()
+    {
+        SelectorRegistry.Register(TestLateSelector<object>.Token, typeof(TestLateSelector<>), null);
+        Assert.NotNull(FunctionCatalog.Find(TestLateSelector<object>.Token));
+
+        var late = SelectorRegistry.Set<ITestLateSetKey>();
+
+        Assert.Null(FunctionCatalog.Find(TestLateSelector<object>.Token));
+        Assert.Equal(7, Evaluate<int>(MemberFilter.All.Parse<TestItem>("TestSetLate()", SelectorNames.Empty, late), new TestItem()));
+    }
+
+    [Fact]
+    public void ASetsFunctionThatDoesNotHandleNull_IsGuardedWhenBuiltOutsideTheCall()
+    {
+        var selector = MemberFilter.All.Parse<TestItem>("Missing|TestSetTwice()", SelectorNames.Empty, Set);
+
+        Assert.Equal(typeof(int?), selector.Type);
+        Assert.Null(Evaluate<int?>(selector, new TestItem()));
+        Assert.Equal(8, Evaluate<int?>(selector, new TestItem { Missing = 4 }));
+    }
+
+    [Fact]
+    public void ASetsFunctionThatHandlesNull_IsNotGuarded()
+    {
+        var selector = MemberFilter.All.Parse<TestItem>("Missing|TestSetKeep()", SelectorNames.Empty, Set);
+        var parameter = Expression.Parameter(typeof(TestItem), "x");
+
+        var body = SelectorExpressions.CreateMemberAccess(parameter, selector);
+
+        Assert.IsAssignableFrom<MemberExpression>(body);
+    }
+
+    private static TResult Evaluate<TResult>(PropertySelector<TestItem> selector, TestItem item)
+    {
+        var parameter = Expression.Parameter(typeof(TestItem), "x");
+        var body = SelectorExpressions.CreateMemberAccess(parameter, selector);
+        return Expression.Lambda<Func<TestItem, TResult>>(Expression.Convert(body, typeof(TResult)), parameter).Compile()(item);
+    }
+}

@@ -57,6 +57,12 @@ namespace Steverzag.PropertySelectors.Metadata
 		/// <c>Round(</c> when <see cref="Parameters"/> or <see cref="Rest"/> are still to be written.
 		/// </summary>
 		public string Text => Parameters.Count == 0 && Rest is null ? $"{Function.Name}()" : $"{Function.Name}(";
+
+		/// <summary>
+		/// The <see cref="FunctionSet"/> the function comes from, or <see langword="null"/> for the main registry. Only
+		/// <see cref="MemberFilter.CompleteWith{T}(string, FunctionSet[])"/> lists functions from a set.
+		/// </summary>
+		public FunctionSet? Set { get; init; }
 	}
 
 	/// <summary>
@@ -78,7 +84,10 @@ namespace Steverzag.PropertySelectors.Metadata
 		/// <summary>Finds a registered function by its name.</summary>
 		/// <param name="token">The name, such as <c>Round</c>. Names are case-sensitive.</param>
 		/// <returns>The function, or <see langword="null"/> if no function has that name.</returns>
-		public static FunctionDescriptor? Find(string token) =>
+		public static FunctionDescriptor? Find(string token)
+			=> SelectorRegistry.TryGetMainRegistration(token, out var registration) ? Describe(token, registration) : null;
+
+		internal static FunctionDescriptor? FindWithActiveSets(string token) =>
 			SelectorRegistry.TryGetRegistration(token, out var registration) ? Describe(token, registration) : null;
 
 		/// <summary>Answers "what can follow a value of this type with <c>|</c>?".</summary>
@@ -97,13 +106,21 @@ namespace Steverzag.PropertySelectors.Metadata
 		{
 			ArgumentNullException.ThrowIfNull(pipedType);
 
+			return Matches(All.Select(function => (function, (FunctionSet?)null)), pipedType);
+		}
+
+		internal static IReadOnlyList<FunctionMatch> AfterWithActiveSets(Type pipedType) =>
+			Matches(SelectorRegistry.SnapshotWithActiveSets().Select(entry => (Describe(entry.Token, entry.Registration), entry.Set)), pipedType);
+
+		private static List<FunctionMatch> Matches(IEnumerable<(FunctionDescriptor Function, FunctionSet? Set)> functions, Type pipedType)
+		{
 			var matches = new List<FunctionMatch>();
-			foreach (var function in All)
+			foreach (var (function, set) in functions)
 			{
 				foreach (var signature in function.Signatures)
 				{
 					if (Match(function, signature, pipedType) is { } match)
-						matches.Add(match);
+						matches.Add(match with { Set = set });
 				}
 			}
 

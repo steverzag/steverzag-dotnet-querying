@@ -109,6 +109,7 @@ namespace Steverzag.PropertySelectors
 			var differentlyCased = SelectorRegistry.FindTokenIgnoringCase(name);
 			var hint = differentlyCased is not null ? $" Function names are case-sensitive: '{differentlyCased}'."
 				: IsPropertyOf(scope, name) ? $" '{name}' is a property: write it without '()'."
+				: SelectorRegistry.IsInSetNotOn(name) ? $" '{name}' exists, but can't be used here."
 				: string.Empty;
 
 			return new SelectorParseException($"Unknown function '{name}'.{hint}", selectorPart, 0, name);

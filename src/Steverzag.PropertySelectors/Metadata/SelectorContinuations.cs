@@ -222,7 +222,7 @@ namespace Steverzag.PropertySelectors.Metadata
 
 			var chainType = TypeOf(root, Parse(filter, root, head));
 			var functions = separator == SelectorSeparator.Pipe
-				? FunctionCatalog.After(chainType).Where(match => match.Function.HasGenericForm).ToList()
+				? FunctionCatalog.AfterWithActiveSets(chainType).Where(match => match.Function.HasGenericForm).ToList()
 				: [];
 
 			var separatorText = separator == SelectorSeparator.Pipe ? SelectorDefaults.PropertyDelimiter : ".";
@@ -299,7 +299,7 @@ namespace Steverzag.PropertySelectors.Metadata
 		private static SelectorArgument ArgumentOf(MemberFilter filter, Type? scope, string text, Level level)
 		{
 			var token = level.Token!;
-			var function = FunctionCatalog.Find(token) ?? throw PropertySelectorUtils.UnknownFunction(token);
+			var function = FunctionCatalog.FindWithActiveSets(token) ?? throw PropertySelectorUtils.UnknownFunction(token);
 
 			var before = text[level.ParentStart..level.TokenStart].TrimEnd();
 			var piped = before.EndsWith(SelectorDefaults.PropertyDelimiter, StringComparison.Ordinal);
@@ -359,7 +359,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			Parsers.GetOrAdd(root, static type =>
 				ParseAsMethod.MakeGenericMethod(type).CreateDelegate<Func<MemberFilter, string, PropertySelector>>())(filter, text);
 
-		private static PropertySelector ParseAs<T>(MemberFilter filter, string text) => filter.Parse<T>(text);
+		private static PropertySelector ParseAs<T>(MemberFilter filter, string text) => filter.ParseWithActiveSets<T>(text, SelectorNames.Empty);
 
 		private static Type TypeOf(Type root, PropertySelector selector) =>
 			selector.Type ?? SelectorExpressions.CreateMemberAccess(Expression.Parameter(root, "x"), selector).Type;

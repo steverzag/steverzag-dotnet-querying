@@ -8,6 +8,31 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
+## [Unreleased]
+
+Additive under decision 032 (a minor): no selector text changes meaning, and package validation passes against
+`0.7.0-preview`.
+
+### API
+
+- **Function sets** (decision 088): functions kept apart from the main registry, for a library that gives them a
+  meaning of its own. `SelectorRegistry.Set<TKey>()` returns the `FunctionSet` for an interface key, created on first
+  use; a set has `Register(token, signatures, options)`, `Register(token, genericType, nonGenericType)` and
+  `RegisterAssembly(assembly)`, which takes only the types that implement the key. A set is on only where a caller
+  passes it: `MemberFilter.Parse<T>(text, names, sets)`, `MemberFilter.CompleteWith<T>(prefix, sets)` and
+  `CompleteWith(Type, prefix, sets)`. `FunctionMatch.Set` says which set a suggestion comes from (`null` for the main
+  registry). See "Function sets" in `docs/property-selectors.md`.
+- `SelectorRegistry.RegisterAssembly` skips the types a set's key marks, and `SelectorRegistry.Register` with such a
+  type throws `ArgumentException`. A main-registry name can't also be in a set, and the reverse
+  (`InvalidOperationException`).
+
+### Changed
+
+- A function that isn't found but exists in a set that isn't turned on gets the hint "'Name' exists, but can't be
+  used here."
+- A function's null handling is read when the selector is parsed and kept on it, instead of being looked up by name
+  again when the expression is built. No visible change for functions in the main registry.
+
 ## [0.7.0-preview] - 2026-12-04
 
 Targets `net9.0`. QueryShaper 0.8 depends on this minor. Additive under decision 032: text that was rejected (`:`

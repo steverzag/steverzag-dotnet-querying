@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Steverzag.PropertySelectors.Metadata;
+using Steverzag.PropertySelectors.Registration;
 
 namespace Steverzag.PropertySelectors
 {
@@ -234,6 +235,34 @@ namespace Steverzag.PropertySelectors
 		public PropertySelector<T> Parse<T>(string selector, SelectorNames names)
 		{
 			ArgumentNullException.ThrowIfNull(names);
+			return SelectorRegistry.WithSets(null, () => ParseWithActiveSets<T>(selector, names));
+		}
+
+		/// <summary>
+		/// Parses selector text against <typeparamref name="T"/> under this filter, resolving each <c>:name</c> from
+		/// <paramref name="names"/>, with the functions of <paramref name="sets"/> turned on.
+		/// </summary>
+		/// <remarks>
+		/// A function in a set that isn't turned on is an unknown function.
+		/// </remarks>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <param name="selector">The selector text.</param>
+		/// <param name="names">The names the selector may use; <see cref="SelectorNames.Empty"/> for none.</param>
+		/// <param name="sets">The function sets to turn on, from <see cref="SelectorRegistry.Set{TKey}"/>.</param>
+		/// <returns>The parsed selector.</returns>
+		/// <exception cref="ArgumentException">Two of the sets have a function with the same name.</exception>
+		/// <exception cref="SelectorParseException">
+		/// The selector reads a hidden member, uses a name <paramref name="names"/> doesn't have, or it's invalid for another reason.
+		/// </exception>
+		public PropertySelector<T> Parse<T>(string selector, SelectorNames names, params FunctionSet[] sets)
+		{
+			ArgumentNullException.ThrowIfNull(names);
+			ArgumentNullException.ThrowIfNull(sets);
+			return SelectorRegistry.WithSets(sets, () => ParseWithActiveSets<T>(selector, names));
+		}
+
+		internal PropertySelector<T> ParseWithActiveSets<T>(string selector, SelectorNames names)
+		{
 			var previous = _active;
 			var previousSource = _pipedSource;
 			_active = IsAll ? null : this;
@@ -275,14 +304,48 @@ namespace Steverzag.PropertySelectors
 		/// // next.ChainType is ProductReview; next.Members has Stars, Customer, …; next.Functions has Coalesce().
 		/// </code>
 		/// </example>
-		public SelectorContinuations Complete<T>(string prefix) => SelectorCompletion.NextOf<T>(this, prefix);
+		public SelectorContinuations Complete<T>(string prefix) => SelectorRegistry.WithSets(null, () => SelectorCompletion.NextOf<T>(this, prefix));
 
 		/// <summary>The non-generic form of <see cref="Complete{T}(string)"/>, for a root type known only at run time.</summary>
 		/// <param name="root">The type the selector starts from.</param>
 		/// <param name="prefix">The text typed so far.</param>
 		/// <returns>What can follow the prefix.</returns>
 		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this filter.</exception>
-		public SelectorContinuations Complete(Type root, string prefix) => SelectorCompletion.Next(this, root, prefix);
+		public SelectorContinuations Complete(Type root, string prefix) => SelectorRegistry.WithSets(null, () => SelectorCompletion.Next(this, root, prefix));
+
+		/// <summary>
+		/// Answers "what can be written next?" as <see cref="Complete{T}(string)"/> does, with the functions of
+		/// <paramref name="sets"/> turned on.
+		/// </summary>
+		/// <remarks>
+		/// The prefix parses with the sets on, so it may already use their functions. The functions offered are every one
+		/// valid at that point, from the main registry and the sets; <see cref="FunctionMatch.Set"/> says which set each
+		/// comes from, <see langword="null"/> for the main registry.
+		/// </remarks>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <param name="prefix">The text typed so far.</param>
+		/// <param name="sets">The function sets to turn on.</param>
+		/// <returns>What can follow the prefix.</returns>
+		/// <exception cref="ArgumentException">Two of the sets have a function with the same name.</exception>
+		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this filter.</exception>
+		public SelectorContinuations CompleteWith<T>(string prefix, params FunctionSet[] sets)
+		{
+			ArgumentNullException.ThrowIfNull(sets);
+			return SelectorRegistry.WithSets(sets, () => SelectorCompletion.NextOf<T>(this, prefix));
+		}
+
+		/// <summary>The non-generic form of <see cref="CompleteWith{T}(string, FunctionSet[])"/>, for a root type known only at run time.</summary>
+		/// <param name="root">The type the selector starts from.</param>
+		/// <param name="prefix">The text typed so far.</param>
+		/// <param name="sets">The function sets to turn on.</param>
+		/// <returns>What can follow the prefix.</returns>
+		/// <exception cref="ArgumentException">Two of the sets have a function with the same name.</exception>
+		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this filter.</exception>
+		public SelectorContinuations CompleteWith(Type root, string prefix, params FunctionSet[] sets)
+		{
+			ArgumentNullException.ThrowIfNull(sets);
+			return SelectorRegistry.WithSets(sets, () => SelectorCompletion.Next(this, root, prefix));
+		}
 
 		/// <summary>Obsolete: use <see cref="Complete{T}(string)"/>.</summary>
 		/// <typeparam name="T">The type the selector starts from.</typeparam>

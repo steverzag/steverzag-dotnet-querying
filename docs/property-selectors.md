@@ -854,6 +854,41 @@ where the function resolves them when the expression is built:
 Optionally call `SelectorRegistry.Initialize()` at startup, so the one-time assembly scan doesn't
 land on the first request.
 
+### Function sets
+
+A library built on PropertySelectors may have functions that mean something only in its own pipeline, such as
+QueryShaper's in-memory functions, which run after the rows are read (decision 088). Registered in the main registry
+they'd be global: listed by `FunctionCatalog`, offered by `Complete`, parsed in every filter, and holding their names
+for the whole process. A **function set** keeps them apart:
+
+```csharp
+public interface IAcmeReportFunction;            // the key: an interface the library defines
+
+var set = SelectorRegistry.Set<IAcmeReportFunction>(); // created on first use, the same instance afterwards
+set.Register("Rank", rankTable, new FunctionOptions { HandlesNull = true });
+set.RegisterAssembly(typeof(AcmeReports).Assembly); // only types that implement IAcmeReportFunction
+
+var column = filter.Parse<Sale>("Amount|Rank()", SelectorNames.Empty, set);   // the set is on for this call
+var next   = filter.CompleteWith<Sale>("Amount|", set);                       // plain and set functions
+```
+
+- **Turned on per call.** Only `filter.Parse<T>(text, names, sets)` and `filter.CompleteWith<T>(prefix, sets)` (and
+  `CompleteWith(Type, prefix, sets)`) see a set. `FunctionCatalog`, `Complete` and every other parse never do. Outside
+  the call, a set's function is an unknown function: "Unknown function 'Rank'. 'Rank' exists, but can't be used
+  here." The set isn't named, so a client doesn't learn library internals.
+- **The key marks types.** `set.RegisterAssembly` takes only the `[SelectorToken]` types that implement the key, and
+  `SelectorRegistry.RegisterAssembly` skips them, so a type lands in one place whichever scan runs first. A marked
+  type already in the main registry when the set is created moves to the set. Registering a marked type in the main
+  registry by hand, once its set exists, throws. The key must be an interface.
+- **Names.** A name in a set can't also be in the main registry (built-ins included, and `Replace` doesn't apply),
+  in either order; names that differ only by case are rejected across the main registry and the set. Two sets may
+  share a name, but turning both on in one call throws an `ArgumentException` that names the function.
+- **Completion.** `CompleteWith` parses the prefix with the sets on, so `Amount|Rank()|` completes, and lists every
+  function valid there. Each `FunctionMatch` carries its `Set` (`null` for the main registry); an endpoint maps it to
+  what its clients need and doesn't send the set itself.
+- **Null handling** is read from the registration when the text is parsed and kept on the selector, so building the
+  expression later, outside the call, guards a function that doesn't handle null as it would any other.
+
 ## Metadata for UIs
 
 `new PropertiesExplorer<T>().ExplorePropertiesTree(maxDepth)` returns a `SelectorsMetaDataTree`,
@@ -926,6 +961,8 @@ filter.Complete<Product>("");          // the root's members
   a literal); `MemberType` is the property's own type, `ChainType` the type of the whole chain with it. A function's
   `Text` is `Name()` or `Name(`, so a UI inserts it as is.
 - A prefix that doesn't parse throws `SelectorParseException`; a hidden member in it reads as "not found".
+- `Complete` never sees a function set. `filter.CompleteWith<T>(prefix, sets)` answers the same with the sets turned
+  on, and each `FunctionMatch.Set` says where the function comes from (see "Function sets").
 - **Inside arguments, arithmetic and groups** (decision 069), the selector being completed is the one the text ends
   in: the current argument (after the last `(` or `,`) or operand (after the last `+ - * /`), split as above.
   - An operand, or a group's content, is read against the root.
@@ -1048,7 +1085,7 @@ filter.Parse<Person>("Created.Ticks");                               // Selector
 |---|---|
 | Core records, implicit `string` conversion | `PropertySelector.cs`, `FunctionPropertySelector*.cs` |
 | String pre-scan, expression entry | `PropertySelectorUtils.cs`, `ArithmeticSelectors/` (tokenizer → parser, arithmetic and conditions), `ConditionSelectors/` (condition nodes, type rules, builder) |
-| Function dispatch | `Registration/SelectorRegistry.cs`, `BuiltInFunctions.cs`, `SelectorTokenAttribute.cs` |
+| Function dispatch | `Registration/SelectorRegistry.cs`, `FunctionSet.cs`, `BuiltInFunctions.cs`, `SelectorTokenAttribute.cs` |
 | Function metadata | `Metadata/FunctionCatalog.cs`, `Signatures/IFunctionSignatures.cs` |
 | Literals | `ValueSelectors/ValueSelectorFactory.cs`, `LiteralSelector.cs` |
 | Coalesce | `NullSelectors/` |

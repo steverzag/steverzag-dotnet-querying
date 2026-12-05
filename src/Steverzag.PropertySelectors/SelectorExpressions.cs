@@ -140,7 +140,7 @@ namespace Steverzag.PropertySelectors
 
 			return part switch
 			{
-				IPipeableFunctionSelector { IsPiped: true } => !Registration.SelectorRegistry.NullBehavior(part.PlainValue).HandlesNull,
+				IPipeableFunctionSelector { IsPiped: true } function => !function.HandlesNull,
 				_ => IsPathPart(part) && !input.Type.IsValueType,
 			};
 		}

@@ -5,6 +5,8 @@ namespace Steverzag.PropertySelectors
 	internal interface IPipeableFunctionSelector
 	{
 		bool IsPiped { get; set; }
+
+		bool HandlesNull { get; set; }
 	}
 
 	internal interface IFunctionSelector
@@ -41,6 +43,8 @@ namespace Steverzag.PropertySelectors
 		/// <summary>Whether a value was piped into this function with <c>|</c>, rather than being the head of the chain.</summary>
 		public bool IsPiped { get; internal set; }
 		bool IPipeableFunctionSelector.IsPiped { get => IsPiped; set => IsPiped = value; }
+		private bool _handlesNull;
+		bool IPipeableFunctionSelector.HandlesNull { get => _handlesNull; set => _handlesNull = value; }
 
 		/// <summary>The function's arguments, as written. A piped function that takes its subject as argument 0 has a placeholder for the piped value there.</summary>
 		public IReadOnlyList<PropertySelector> Parameters { get; internal init; } = [];
@@ -87,6 +91,8 @@ namespace Steverzag.PropertySelectors
 		/// <summary>Whether a value was piped into this function with <c>|</c>, rather than being the head of the chain.</summary>
 		public bool IsPiped { get; internal set; }
 		bool IPipeableFunctionSelector.IsPiped { get => IsPiped; set => IsPiped = value; }
+		private bool _handlesNull;
+		bool IPipeableFunctionSelector.HandlesNull { get => _handlesNull; set => _handlesNull = value; }
 
 		/// <summary>The function's arguments, as written. A piped function that takes its subject as argument 0 has a placeholder for the piped value there.</summary>
 		public IReadOnlyList<PropertySelector> Parameters { get; internal init; } = [];
