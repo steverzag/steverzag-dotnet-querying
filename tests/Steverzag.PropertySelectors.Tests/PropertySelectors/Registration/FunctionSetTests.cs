@@ -125,7 +125,7 @@ public class FunctionSetTests
     [Theory]
     [InlineData("A|TestSetTwice()")]
     [InlineData("Greatest(A|TestSetTwice(), 1)")]
-    public void WithoutTheSet_TheFunctionIsUnknown_WithAHintThatDoesNotNameTheSet(string text)
+    public void WithoutTheSet_TheFunctionCantBeUsed_AndTheSetIsNotNamed(string text)
     {
         var errors = new[]
         {
@@ -137,7 +137,8 @@ public class FunctionSetTests
 
         foreach (var error in errors)
         {
-            Assert.Contains("Unknown function 'TestSetTwice'. 'TestSetTwice' exists, but can't be used here.", error.Message);
+            Assert.Contains("'TestSetTwice' can't be used here.", error.Message);
+            Assert.DoesNotContain("Unknown function", error.Message);
             Assert.DoesNotContain(nameof(ITestSetKey), error.Message);
         }
     }

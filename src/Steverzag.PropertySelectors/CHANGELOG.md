@@ -8,6 +8,14 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
+## [Unreleased]
+
+### Changed
+
+- A function that exists in a set that isn't turned on is no longer reported as unknown: the message is "'Name'
+  can't be used here." instead of "Unknown function 'Name'. 'Name' exists, but can't be used here." Still a
+  `SelectorParseException` at the same position (Shapely Shop finding N13).
+
 ## [0.8.0-preview] - 2026-12-05
 
 Targets `net9.0`. QueryShaper 0.9 depends on this minor. Additive under decision 032: no selector text changes
