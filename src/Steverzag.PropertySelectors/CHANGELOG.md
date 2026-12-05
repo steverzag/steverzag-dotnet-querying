@@ -17,6 +17,10 @@ Additive; package validation passes against `0.8.0-preview`.
 - `FunctionSet.Hint`: a sentence added to the error when one of the set's functions is used where the set isn't turned
   on ("'Previous' can't be used here. It's computed after the rows are read, …"). `null` by default, which gives the
   first sentence alone (Shapely Shop finding N13).
+- `SelectorMembers` and `MemberFilter.WithMembers`: members a type doesn't declare, each built from the row by an
+  expression the caller supplies (`Add<Contact, IQueryable<WebVisit>>("Visits", c => …)`), written like properties at
+  any depth (`Visits|Count()`, `Contact.Email`), null-propagated, listed by `Complete` and `PropertiesExplorer`, and
+  seen by filter rules as read-only properties of their row type (decision 090.7). Generic form only.
 
 ### Changed
 

@@ -1,4 +1,4 @@
-﻿using Steverzag.PropertySelectors.SelectorImplementations;
+using Steverzag.PropertySelectors.SelectorImplementations;
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -174,27 +174,28 @@ namespace Steverzag.PropertySelectors
 			return null;
 		}
 
-		internal static Expression CreateMemberAccessRec(Expression target, string[] parts, int index)
+		internal static Expression CreateMemberAccessRec(Expression target, string[] parts, int index, SelectorMembers? members = null)
 		{
 			Expression current = target;
+			var memberMayBeNull = false;
 
 			for (int i = index; i < parts.Length; i++)
 			{
-				if (i > index && !current.Type.IsValueType && !NullPropagation.IsCollection(current.Type) && NullPropagation.CanBeNull(current))
+				if (i > index && !current.Type.IsValueType && !NullPropagation.IsCollection(current.Type) && (memberMayBeNull || NullPropagation.CanBeNull(current)))
 				{
 					var rest = i;
-					return NullPropagation.Guard(current, guarded => CreateMemberAccessRec(guarded, parts, rest));
+					return NullPropagation.Guard(current, guarded => CreateMemberAccessRec(guarded, parts, rest, members));
 				}
 
 				var part = parts[i].StartsWith(SelectorDefaults.PropertyNameEscape)
 					? TypesExtensions.UnescapePropertyName(parts[i], string.Join('.', parts), parts.Take(i).Sum(p => p.Length + 1))
 					: parts[i];
-				var propertyInfo = TypesExtensions.FindProperty(current.Type, part);
+				var propertyInfo = TypesExtensions.FindProperty(current.Type, part, members);
 
 				if (propertyInfo is null)
 				{
 					if (Nullable.GetUnderlyingType(current.Type) is not null)
-						return CreateLiftedMemberAccess(current, parts, i);
+						return CreateLiftedMemberAccess(current, parts, i, members);
 
 					if (!TryGetGroupingTypes(target.Type, out var _, out var groupElementType) || groupElementType is null)
 					{
@@ -203,7 +204,7 @@ namespace Steverzag.PropertySelectors
 					}
 
 					var param = Expression.Parameter(groupElementType, "y");
-					var innerAccess = CreateMemberAccessRec(param, parts, index);
+					var innerAccess = CreateMemberAccessRec(param, parts, index, members);
 
 					if (TryGetEnumerableElementType(innerAccess.Type, out var innerElement) && innerElement != null)
 					{
@@ -226,7 +227,8 @@ namespace Steverzag.PropertySelectors
 					break;
 				}
 
-				var property = Expression.Property(current, propertyInfo);
+				Expression property = propertyInfo is SelectorMemberProperty member ? member.Build(current) : Expression.Property(current, propertyInfo);
+				memberMayBeNull = propertyInfo is SelectorMemberProperty { MayBeNull: true };
 				var propertyType = property.Type;
 
 				if (TryGetEnumerableElementType(propertyType, out var elementType) && elementType != null)
@@ -240,7 +242,7 @@ namespace Steverzag.PropertySelectors
 						break;
 					}
 
-					var innerAccess = CreateMemberAccessRec(param, parts, nextIndex);
+					var innerAccess = CreateMemberAccessRec(param, parts, nextIndex, members);
 
 					if (TryGetEnumerableElementType(innerAccess.Type, out var innerElement) && innerElement != null)
 					{
@@ -271,9 +273,9 @@ namespace Steverzag.PropertySelectors
 			return current;
 		}
 
-		private static Expression CreateLiftedMemberAccess(Expression nullable, string[] parts, int index)
+		private static Expression CreateLiftedMemberAccess(Expression nullable, string[] parts, int index, SelectorMembers? members)
 		{
-			var inner = CreateMemberAccessRec(Expression.Property(nullable, nameof(Nullable<int>.Value)), parts, index);
+			var inner = CreateMemberAccessRec(Expression.Property(nullable, nameof(Nullable<int>.Value)), parts, index, members);
 			var liftedType = LiftToNullable(inner.Type);
 
 			return Expression.Condition(

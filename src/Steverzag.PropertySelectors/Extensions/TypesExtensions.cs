@@ -14,7 +14,7 @@ internal static class TypesExtensions
 {
 	internal static SelectorParseException PropertyNotFound(string propertyName, Type type, string propertyPath, int offset, Exception? innerException = null, (PropertyInfo Property, Type Type)? source = null)
 	{
-		var differentlyCased = PublicProperties(type)
+		var differentlyCased = PublicProperties(type).Concat(SelectorMembers.Active?.Of(type) ?? [])
 			.Where(property => !MemberFilter.Hides(type, property, source))
 			.Select(property => property.Name)
 			.FirstOrDefault(name => name != propertyName && string.Equals(name, propertyName, StringComparison.OrdinalIgnoreCase));
@@ -36,6 +36,7 @@ internal static class TypesExtensions
 
 		var propertyPath = propertySelector?.PlainValue;
 		var source = MemberFilter.TakePipedSource();
+		var members = SelectorMembers.Active;
 
 		if (string.IsNullOrWhiteSpace(propertyPath))
 			return rootType;
@@ -53,7 +54,7 @@ internal static class TypesExtensions
 			var propertyName = UnescapePropertyName(segment, propertyPath, segmentStart);
 			var offset = segmentStart + segment.Length - propertyName.Length;
 
-			var property = offset == 0 ? FindProperty(currentType, propertyName) : null;
+			var property = offset == 0 ? FindProperty(currentType, propertyName, members) : null;
 
 			if (property is null && SelectorExpressions.TryGetEnumerableElementType(currentType, out var itemType) && itemType is not null)
 			{
@@ -62,12 +63,12 @@ internal static class TypesExtensions
 				nullReference = false;
 			}
 
-			property ??= FindProperty(currentType, propertyName);
+			property ??= FindProperty(currentType, propertyName, members);
 			var owner = currentType;
 
 			if (property is null && Nullable.GetUnderlyingType(currentType) is { } underlying)
 			{
-				property = FindProperty(underlying, propertyName);
+				property = FindProperty(underlying, propertyName, members);
 				lifted |= property is not null;
 				owner = underlying;
 			}
@@ -115,6 +116,9 @@ internal static class TypesExtensions
 
 		return name;
 	}
+
+	internal static PropertyInfo? FindProperty(Type type, string propertyName, SelectorMembers? members)
+		=> FindProperty(type, propertyName) ?? members?.Find(type, propertyName);
 
 	internal static PropertyInfo? FindProperty(Type type, string propertyName)
 	{

@@ -21,7 +21,8 @@ namespace Steverzag.PropertySelectors
 			=> type != typeof(string) && SelectorExpressions.TryGetEnumerableElementType(type, out var element) && element is not null;
 
 		internal static bool IsAnnotatedNullable(PropertyInfo property)
-			=> !property.PropertyType.IsValueType
+			=> property is SelectorMemberProperty member ? member.MayBeNull
+				: !property.PropertyType.IsValueType
 				&& AnnotatedNullable.GetOrAdd(property, static p => new NullabilityInfoContext().Create(p).ReadState == NullabilityState.Nullable);
 
 		internal static bool Propagates(Type type, bool mayBeNull)

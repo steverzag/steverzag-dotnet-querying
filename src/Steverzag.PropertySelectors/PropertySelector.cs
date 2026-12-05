@@ -43,6 +43,7 @@ namespace Steverzag.PropertySelectors
 		{
 			var type = typeof(T).GetPropertyType(this, out var mayBeNull);
 			MayBeNull = mayBeNull;
+			Members = SelectorMembers.Active;
 			return type;
 		}
 
@@ -211,6 +212,8 @@ namespace Steverzag.PropertySelectors
 			return PartType;
 		}
 
+		internal SelectorMembers? Members { get; set; }
+
 		/// <summary>Initializes a selector with no text, for derived selectors such as functions.</summary>
 		protected PropertySelector()
 		{
@@ -225,7 +228,7 @@ namespace Steverzag.PropertySelectors
 			{
 				var propertyNames = PlainValue.Split('.');
 
-				return SelectorExpressions.CreateMemberAccessRec(target ?? throw new ArgumentNullException(nameof(target), $"Property path '{PlainValue}' needs a target expression."), propertyNames, 0);
+				return SelectorExpressions.CreateMemberAccessRec(target ?? throw new ArgumentNullException(nameof(target), $"Property path '{PlainValue}' needs a target expression."), propertyNames, 0, Members);
 			};
 		}
 

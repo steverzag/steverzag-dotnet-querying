@@ -47,11 +47,16 @@ namespace Steverzag.PropertySelectors
 
 		private static readonly ConditionalWeakTable<PropertySelector, Tuple<PropertyInfo, Type>> LastMembers = new();
 
-		private MemberFilter(Func<MemberContext, bool> allows, bool isAll = false)
+		private readonly SelectorMembers? _members;
+
+		private MemberFilter(Func<MemberContext, bool> allows, bool isAll = false, SelectorMembers? members = null)
 		{
 			_allows = allows;
-			IsAll = isAll;
+			IsAll = isAll && members is null;
+			_members = members;
 		}
+
+		internal SelectorMembers? Members => _members;
 
 		/// <summary>A filter that allows every member. It is the default wherever a filter is optional.</summary>
 		public static MemberFilter All { get; } = new(_ => true, isAll: true);
@@ -114,7 +119,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(hide);
 			var allows = _allows;
-			return new(context => allows(context) && !hide(context));
+			return new(context => allows(context) && !hide(context), members: _members);
 		}
 
 		/// <summary>Returns a filter that allows only the members the predicate matches, among those this one allows.</summary>
@@ -136,7 +141,23 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(allow);
 			var allows = _allows;
-			return new(context => allows(context) && allow(context));
+			return new(context => allows(context) && allow(context), members: _members);
+		}
+
+		/// <summary>
+		/// Returns a filter with the same rules that also resolves <paramref name="members"/>: members the types don't declare,
+		/// written like properties. Rules see each one as a read-only property declared on its row type.
+		/// </summary>
+		/// <param name="members">The members. They are added to those this filter already has.</param>
+		/// <returns>A new filter; this one is unchanged. It isn't <see cref="IsAll"/>.</returns>
+		/// <exception cref="ArgumentException">A member's name is already used by a member of the same type in this filter.</exception>
+		/// <example><code>MemberFilter.All.WithMembers(SelectorMembers.Empty.Add&lt;Contact, IQueryable&lt;WebVisit&gt;&gt;("Visits", c => visits.Where(v => v.ContactId == c.Id)))</code></example>
+		public MemberFilter WithMembers(SelectorMembers members)
+		{
+			ArgumentNullException.ThrowIfNull(members);
+			if (members.IsEmpty)
+				return this;
+			return new(_allows, IsAll, _members is null ? members : _members.Merge(members));
 		}
 
 		/// <summary>
@@ -269,7 +290,7 @@ namespace Steverzag.PropertySelectors
 			_pipedSource = null;
 			try
 			{
-				return SelectorNames.Using(names, () => (PropertySelector<T>)selector);
+				return SelectorMembers.Using(_members, () => SelectorNames.Using(names, () => (PropertySelector<T>)selector));
 			}
 			finally
 			{

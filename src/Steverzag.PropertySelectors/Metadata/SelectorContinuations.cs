@@ -333,7 +333,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			membersType = Nullable.GetUnderlyingType(membersType) ?? membersType;
 
 			var members = new List<MemberContinuation>();
-			foreach (var property in membersType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+			foreach (var property in membersType.GetProperties(BindingFlags.Public | BindingFlags.Instance).Concat(filter.Members?.Of(membersType) ?? []))
 			{
 				if (property.GetIndexParameters().Length > 0)
 					continue;

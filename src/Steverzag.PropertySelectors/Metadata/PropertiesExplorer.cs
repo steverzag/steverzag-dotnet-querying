@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 
 namespace Steverzag.PropertySelectors.Metadata
 {
@@ -26,7 +26,12 @@ namespace Steverzag.PropertySelectors.Metadata
 		public SelectorsMetaDataTree ExplorePropertiesTree(int maxDepth = 20, MemberFilter? filter = null)
 		{
 			var root = new SelectorsMetaDataTree(_rootType, "Root");
-			ExploreProperties(_rootType, root, maxDepth, filter ?? MemberFilter.All, null);
+			filter ??= MemberFilter.All;
+			SelectorMembers.Using(filter.Members, () =>
+			{
+				ExploreProperties(_rootType, root, maxDepth, filter, null);
+				return root;
+			});
 			return root;
 		}
 
@@ -35,7 +40,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			if (depth == 0 || IsSimpleType(t))
 				return;
 
-			foreach (var property in t.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+			foreach (var property in t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Concat(filter.Members?.Of(t) ?? []))
 			{
 				if (property.GetIndexParameters().Length > 0 || !filter.Allows(new MemberContext(t, property, source?.Property, source?.Type)))
 					continue;

@@ -608,6 +608,44 @@ PropertySelector<OrderLine> checkedShare = filter.Parse<OrderLine>("Quantity / :
 - **Member filters** check the selector, not what a name stands for: the caller supplied that expression.
 - Not yet: completions (`filter.Complete<T>`) don't offer names.
 
+## Caller-supplied members
+
+A type can be given members it doesn't declare, each built from the row by an expression the caller supplies, such as
+a contact's visits from a table the model doesn't relate to contacts (decision 090.7). Unlike a `:name`, a member is
+written like a property, on any type, at any depth, and can be followed with `.` as well as `|`. QueryShaper's
+relations are built on this. Members are attached to a [member filter](#member-filters):
+
+```csharp
+var members = SelectorMembers.Empty
+    .Add<Contact, IQueryable<WebVisit>>("Visits", c => visits.Where(v => v.ContactId == c.Id))
+    .Add<WebVisit, Contact>("Contact", v => contacts.Where(c => (int?)c.Id == v.ContactId).FirstOrDefault()!);
+
+var filter = MemberFilter.All.WithMembers(members);
+filter.Parse<Contact>("Visits|Count()");                // visits.Where(v => v.ContactId == c.Id).Count()
+filter.Parse<WebVisit>("Contact.Email");                // null when the visit has no contact
+filter.Parse<Contact>("Visits|First()|Contact.Email");  // members keep working mid-chain
+```
+
+- **Where a member applies:** on its row type and on types derived from it. A property the type declares wins over a
+  member of a base type with the same name; a member of a derived type wins over one of its base.
+- **Names** are identifiers and case-sensitive, with the usual hint ("Property names are case-sensitive: 'Visits'.").
+  `Add` rejects, as an `ArgumentException` on `name`: an invalid name, a name `TRow` already has as a property (or one
+  that differs only by case), and a second member of `TRow` with that name. The same name on another type is fine.
+- **Types and nulls:** a member declares its value's type. A reference that isn't a collection may be `null`, so what
+  follows it is null-propagated as after an optional navigation (see [Null propagation](#null-propagation)):
+  `Contact.CreatedAt` is `DateTime?`. A collection projects through `.` as a navigation does: `Visits.Page` is
+  `IEnumerable<string>`.
+- **Member filters** see a member as a read-only property declared on its row type (no attributes, no getter), so
+  rules apply as to any member: `Except(c => c.Property.Name == "Visits")` hides it, and
+  `Except(c => c.Property.Name == "IpAddress" && c.Source?.Name == "Visits")` hides a field read through it. Lambda
+  rules (`Hide<Contact>(x => x.Visits)`) can't name one, since it isn't a C# member. What a member stands for isn't
+  checked: the caller supplied it.
+- **`WithMembers`** returns a new filter with the members added to those it already has; the filter's rules
+  (`Except`, `Only`, `Hide`, …) keep them, and a filter with members isn't `IsAll`. `Complete` and
+  `PropertiesExplorer` list members, and what's behind them, under that filter.
+- **Only the generic form resolves members.** The non-generic form keeps `Visits|Count()` as text; parse it with the
+  filter once the type is known. Members given to one parse don't leak into the next.
+
 ## Null propagation
 
 Null propagates through a chain like C#'s `?.` (decision 076, Shapely Shop findings N4 and N6). When a step's input can
