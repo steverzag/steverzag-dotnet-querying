@@ -10,6 +10,14 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+Additive; package validation passes against `0.8.0-preview`.
+
+### API
+
+- `FunctionSet.Hint`: a sentence added to the error when one of the set's functions is used where the set isn't turned
+  on ("'Previous' can't be used here. It's computed after the rows are read, …"). `null` by default, which gives the
+  first sentence alone (Shapely Shop finding N13).
+
 ### Changed
 
 - A function that exists in a set that isn't turned on is no longer reported as unknown: the message is "'Name'

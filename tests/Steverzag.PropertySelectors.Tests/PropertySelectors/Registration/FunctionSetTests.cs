@@ -14,6 +14,8 @@ public interface ITestLateSetKey;
 
 public interface ITestMarkedSetKey;
 
+public interface ITestHintedSetKey;
+
 [SelectorToken(Token)]
 public record TestScannedSelector<T> : FunctionPropertySelector<T>, IFunctionSignatures, ITestScannedSetKey
 {
@@ -141,6 +143,33 @@ public class FunctionSetTests
             Assert.DoesNotContain("Unknown function", error.Message);
             Assert.DoesNotContain(nameof(ITestSetKey), error.Message);
         }
+    }
+
+    [Theory]
+    [InlineData("A|TestSetHinted()")]
+    [InlineData("Greatest(A|TestSetHinted(), 1)")]
+    public void WithoutTheSet_TheSetsHintSaysWhy(string text)
+    {
+        var hinted = SelectorRegistry.Set<ITestHintedSetKey>();
+        hinted.Hint = "  It only works in reports.  ";
+        hinted.Register("TestSetHinted", Seven);
+
+        var errors = new[]
+        {
+            Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)text),
+            Assert.Throws<SelectorParseException>(() => MemberFilter.All.Parse<TestItem>(text, SelectorNames.Empty, OtherSet)),
+        };
+
+        foreach (var error in errors)
+            Assert.Contains("'TestSetHinted' can't be used here. It only works in reports.", error.Message);
+    }
+
+    [Fact]
+    public void WithoutAHint_OnlyTheFirstSentenceIsGiven()
+    {
+        var error = Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)"A|TestSetTwice()");
+
+        Assert.StartsWith("'TestSetTwice' can't be used here. Position", error.Message);
     }
 
     [Fact]

@@ -875,6 +875,8 @@ var next   = filter.CompleteWith<Sale>("Amount|", set);                       //
 - **Turned on per call.** Only `filter.Parse<T>(text, names, sets)` and `filter.CompleteWith<T>(prefix, sets)` (and
   `CompleteWith(Type, prefix, sets)`) see a set. `FunctionCatalog`, `Complete` and every other parse never do. Outside
   the call, a set's function can't be used: "'Rank' can't be used here." The set isn't named, so a client doesn't learn library internals.
+  A set's `Hint` adds a sentence that says why: with `set.Hint = "It only ranks rows after they're read."`, the error
+  reads "'Rank' can't be used here. It only ranks rows after they're read."
 - **The key marks types.** `set.RegisterAssembly` takes only the `[SelectorToken]` types that implement the key, and
   `SelectorRegistry.RegisterAssembly` skips them, so a type lands in one place whichever scan runs first. A marked
   type already in the main registry when the set is created moves to the set. Registering a marked type in the main

@@ -106,8 +106,11 @@ namespace Steverzag.PropertySelectors
 				return new SelectorParseException(
 					$"No space is allowed between a function and its '(': write '{trimmed}('.", selectorPart, trimmed.Length, name[trimmed.Length..]);
 
-			if (SelectorRegistry.IsInSetNotOn(name))
-				return new SelectorParseException($"'{name}' can't be used here.", selectorPart, 0, name);
+			if (SelectorRegistry.SetNotOnWith(name) is { } set)
+			{
+				var reason = string.IsNullOrWhiteSpace(set.Hint) ? string.Empty : $" {set.Hint.Trim()}";
+				return new SelectorParseException($"'{name}' can't be used here.{reason}", selectorPart, 0, name);
+			}
 
 			var differentlyCased = SelectorRegistry.FindTokenIgnoringCase(name);
 			var hint = differentlyCased is not null ? $" Function names are case-sensitive: '{differentlyCased}'."

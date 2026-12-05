@@ -594,8 +594,11 @@ namespace Steverzag.PropertySelectors.Registration
 				.FirstOrDefault(key => string.Equals(key, token, StringComparison.OrdinalIgnoreCase));
 		}
 
-		internal static bool IsInSetNotOn(string token)
-			=> Sets.Values.Any(set => !ActiveSets.Contains(set) && set.Entries.ContainsKey(token));
+		internal static FunctionSet? SetNotOnWith(string token)
+		{
+			var sets = Sets.Values.Where(set => !ActiveSets.Contains(set) && set.Entries.ContainsKey(token)).ToList();
+			return sets.FirstOrDefault(set => !string.IsNullOrWhiteSpace(set.Hint)) ?? sets.FirstOrDefault();
+		}
 
 		private static bool TryGetEntry(string selectorPart, [NotNullWhen(true)] out SelectorRegistration? entry)
 			=> TryGetRegistration(TokenName(selectorPart), out entry);

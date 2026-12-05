@@ -23,6 +23,12 @@ namespace Steverzag.PropertySelectors.Registration
 		internal ConcurrentDictionary<string, SelectorRegistration> Entries { get; } = new(StringComparer.Ordinal);
 
 		/// <summary>
+		/// A sentence added to the error when one of this set's functions is used where the set isn't turned on, after
+		/// "'Name' can't be used here.". Say why, and where the function can be used; don't name the set.
+		/// </summary>
+		public string? Hint { get; set; }
+
+		/// <summary>
 		/// Registers the selectors that implement a function in this set, as
 		/// <see cref="SelectorRegistry.Register(string, Type?, Type?)"/> does in the main registry.
 		/// </summary>
