@@ -262,6 +262,7 @@ Prefer those constants to string literals in your code.
 | Date | `DateTime`, `DateOnly`, `TimeOnly` (literals), `AddYears`, `AddMonths`, `AddDays`, `AddHours`, `AddMinutes`, `AddSeconds`, `AddMilliseconds`, `DiffYears`, `DiffMonths`, `DiffWeeks`, `DiffDays`, `DiffHours`, `DiffMinutes`, `DiffSeconds`, `Now`, `UtcNow`, `NowOffset`, `UtcNowOffset`, `Today`. The family is meant to grow (decision 017.9; roadmap). |
 | Null handling | `Coalesce` |
 | Conditional | `If`, `Switch` (SQL's `CASE`; see [Conditional values](#conditional-values-if-and-switch)) |
+| Conversion | `ToInt`, `ToLong`, `ToDouble`, `ToDecimal`, `ToText` (casts; see [Casts](#casts-toint-totext-and-the-like)) |
 
 `Min` and `Max` are aggregates over a collection; the scalar pair is `Greatest` and `Least` (SQL's `GREATEST` /
 `LEAST`): `Price|Greatest(1)` ≡ `Greatest(Price, 1)`. The token each function had in grammar 0.3 is in decision 077's
@@ -758,6 +759,31 @@ limit error has no `Position`, and its `Selector` is the whole text.
 "Sqrt(" × 32 + "Age" + ")" × 32  → The selector is nested more than 32 levels deep (SelectorLimits.MaxDepth).
 a 2,001-character selector               → The selector is 2001 characters long; the limit is 2000 (SelectorLimits.MaxLength).
 ```
+
+## Casts: `ToInt`, `ToText` and the like
+
+The casts convert the piped value to another type, translated by the provider (decision 093.7, after a probe on
+SQLite, SQL Server and PostgreSQL). They are piped only: `Quantity|ToDecimal()`, `Price|ToInt()`.
+
+| Cast | Takes | Gives |
+|---|---|---|
+| `ToInt()` | any number | `int`; a `double`, `float` or `decimal` is truncated (`2.7` and `-2.7` give 2 and -2) |
+| `ToLong()` | any number | `long`, truncated as `ToInt()` |
+| `ToDouble()` | any number | `double` |
+| `ToDecimal()` | an integer | `decimal` |
+| `ToText()` | an integer, a `decimal` or a `bool` | `string` |
+
+- **Truncated everywhere.** PostgreSQL's own cast rounds, so `ToInt()` and `ToLong()` truncate first. On SQLite,
+  truncating a `decimal` needs the EF Core add-on's `UseDecimalMathAsDouble()`, as `Truncate()` does.
+- **Out of range is an error**, never a wrapped value: a database error on the provider, an `OverflowException` in
+  memory (`(int)9000000000L` would silently give 410065408).
+- **Not offered:** text to a number (no provider agrees: SQLite doesn't translate it, SQL Server reads `""` as 0,
+  PostgreSQL reads `"0x1F"` as 31, and one bad row fails the whole query; parse text in memory instead, as QueryShaper's
+  row sets do); a `double` to `decimal` (SQL Server keeps two decimals, SQLite gives text); a `double` to text (SQL
+  Server keeps six significant digits); and dates, `Guid`, `char` and enums, which no probe covered yet.
+- `ToText()` on a `decimal` keeps the scale the database stores: `"10.50"` from a SQL Server `decimal(18, 2)` column,
+  `"10.5"` from SQLite. A `bool` gives `"True"` or `"False"` everywhere.
+- A null piped value gives null, as for any function.
 
 ## Back to text: `ToString()`
 

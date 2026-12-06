@@ -21,5 +21,7 @@ namespace Steverzag.PropertySelectors
 		Null,
 		/// <summary>A value chosen by a condition, like SQL's <c>CASE</c>: <c>If()</c> and <c>Switch()</c>.</summary>
 		Conditional,
+		/// <summary>Converting a value to another type: <c>ToInt()</c>, <c>ToText()</c> and the like.</summary>
+		Conversion,
 	}
 }

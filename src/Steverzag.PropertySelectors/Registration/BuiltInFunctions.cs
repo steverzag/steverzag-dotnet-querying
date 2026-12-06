@@ -61,6 +61,12 @@ namespace Steverzag.PropertySelectors.Registration
 			ElementSelectors.FirstElement.Function,
 			ElementSelectors.LastElement.Function,
 
+			ConversionSelectors.Casts.ToInt,
+			ConversionSelectors.Casts.ToLong,
+			ConversionSelectors.Casts.ToDouble,
+			ConversionSelectors.Casts.ToDecimal,
+			ConversionSelectors.Casts.ToText,
+
 			NullSelectors.Coalesce.Function,
 
 			ConditionalSelectors.If.Function,

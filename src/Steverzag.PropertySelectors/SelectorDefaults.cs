@@ -183,6 +183,27 @@ namespace Steverzag.PropertySelectors
 		/// <summary><c>TimeOnly()</c>: a <see cref="TimeOnly"/> literal from a quoted string, read in the invariant culture, such as <c>"08:30"</c>.</summary>
 		public const string TimeOnlyLiteral = "TimeOnly";
 
+		/// <summary>
+		/// <c>ToInt()</c>: a number as an <see cref="int"/>. A <see cref="double"/> or <see cref="decimal"/> is truncated, the same on
+		/// every provider; a value out of range is an error (an <see cref="OverflowException"/> in memory). Text isn't converted.
+		/// </summary>
+		public const string ToInt = "ToInt";
+		/// <summary><c>ToLong()</c>: a number as a <see cref="long"/>, truncated and checked as <see cref="ToInt"/>.</summary>
+		public const string ToLong = "ToLong";
+		/// <summary><c>ToDouble()</c>: a number as a <see cref="double"/>.</summary>
+		public const string ToDouble = "ToDouble";
+		/// <summary>
+		/// <c>ToDecimal()</c>: an integer as a <see cref="decimal"/>. Not a <see cref="double"/>: SQL Server would keep two
+		/// decimals and SQLite would give text.
+		/// </summary>
+		public const string ToDecimal = "ToDecimal";
+		/// <summary>
+		/// <c>ToText()</c>: an integer, a <see cref="decimal"/> or a <see cref="bool"/> as text. A decimal keeps the scale the
+		/// database stores (<c>"10.50"</c> on a <c>decimal(18, 2)</c> column). Not a <see cref="double"/>: SQL Server keeps six
+		/// significant digits.
+		/// </summary>
+		public const string ToText = "ToText";
+
 		/// <summary><c>Coalesce()</c>: the piped value, or else the first of its arguments that isn't null, like C#'s <c>??</c>.</summary>
 		public const string Coalesce = "Coalesce";
 
