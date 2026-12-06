@@ -1,8 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <VersionPrefix>0.8.0</VersionPrefix>
+    <VersionPrefix>0.9.0</VersionPrefix>
     <PackageValidationBaselineVersion>0.8.0-preview</PackageValidationBaselineVersion>
     <Description>A small, dependency-free language that turns strings such as "Phones.Id|Average()" or "(Amount + 2) * 3" into LINQ expressions that query providers like EF Core can translate to SQL.</Description>
     <PackageTags>linq;expressions;expression-trees;dynamic;selectors;entity-framework-core</PackageTags>
