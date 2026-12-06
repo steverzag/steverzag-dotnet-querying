@@ -21,6 +21,8 @@ Additive; package validation passes against `0.8.0-preview`.
   expression the caller supplies (`Add<Contact, IQueryable<WebVisit>>("Visits", c => …)`), written like properties at
   any depth (`Visits|Count()`, `Contact.Email`), null-propagated, listed by `Complete` and `PropertiesExplorer`, and
   seen by filter rules as read-only properties of their row type (decision 090.7). Generic form only.
+  `SelectorMembers.WithMaxDepth` caps how many members one selector nests; past it is a `SelectorParseException` at
+  the member.
 
 ### Changed
 

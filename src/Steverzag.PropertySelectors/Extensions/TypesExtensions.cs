@@ -79,6 +79,8 @@ internal static class TypesExtensions
 			}
 
 			MemberFilter.Check(owner, property, source, propertyPath, offset);
+			if (property is SelectorMemberProperty)
+				SelectorMembers.Cross(property.Name, propertyPath, offset);
 			source = (property, owner);
 
 			if (nullReference && property.PropertyType.IsValueType && !SelectorExpressions.TryGetEnumerableElementType(property.PropertyType, out _))

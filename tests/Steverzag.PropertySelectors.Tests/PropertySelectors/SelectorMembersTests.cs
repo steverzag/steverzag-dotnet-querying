@@ -288,6 +288,77 @@ public class SelectorMembersTests
         Assert.DoesNotContain(new PropertiesExplorer<Visit>().ExplorePropertiesTree(2).Selectors, s => s.Path == "Contact");
     }
 
+    [Theory]
+    [InlineData("Visits|First()|Contact|Visits|Count()", 2, 23, 3)]
+    [InlineData("Visits|Sum(Contact|Visits|Count())", 2, 19, 3)]
+    [InlineData("Visits|Count() + Visits|First()|Contact|Visits|Count()", 2, 40, 3)]
+    [InlineData("Visits|First()|Contact", 1, 15, 2)]
+    public void AMemberPastTheCap_IsRejected_AtItsPosition(string text, int cap, int position, int depth)
+    {
+        var filter = MemberFilter.All.WithMembers(Members.WithMaxDepth(cap));
+
+        var exception = Assert.Throws<SelectorParseException>(() => filter.Parse<Contact>(text));
+
+        Assert.Equal($"'{exception.Token}' is nested {depth} members deep; at most {cap} can be nested in one selector.", exception.Detail);
+        Assert.Equal(position, exception.Position);
+    }
+
+    [Fact]
+    public void AMemberPastTheCap_IsRejected_AfterADot()
+    {
+        var filter = MemberFilter.All.WithMembers(Members.WithMaxDepth(1));
+
+        var exception = Assert.Throws<SelectorParseException>(() => filter.Parse<Visit>("Contact.Visits"));
+
+        Assert.Equal("Visits", exception.Token);
+        Assert.Equal(8, exception.Position);
+    }
+
+    [Theory]
+    [InlineData("Visits|First()|Contact|Visits|Count()")]
+    [InlineData("Visits|Sum(Contact|Visits|Count())")]
+    [InlineData("Visits|Count() + Visits|Count() + Visits|First()|Contact|Id")]
+    [InlineData("If(Visits|Count() > 0, Visits|First()|Contact|Visits|Count(), Visits|Count())")]
+    public void SiblingMembers_DontAddUp(string text)
+    {
+        var filter = MemberFilter.All.WithMembers(Members.WithMaxDepth(3));
+
+        filter.Parse<Contact>(text);
+    }
+
+    [Fact]
+    public void TheCap_IsCounted_PerParse()
+    {
+        var filter = MemberFilter.All.WithMembers(Members.WithMaxDepth(2));
+
+        for (var i = 0; i < 3; i++)
+            filter.Parse<Contact>("Visits|First()|Contact");
+    }
+
+    [Fact]
+    public void TheCap_LimitsWhatCompletionAndTheExplorerOffer()
+    {
+        var filter = MemberFilter.All.WithMembers(Members.WithMaxDepth(1));
+
+        Assert.DoesNotContain(filter.Complete<Visit>("Contact.").Members, m => m.Name == "Visits");
+        Assert.Contains(filter.Complete<Visit>("Contact.").Members, m => m.Name == "Email");
+
+        var contact = Assert.Single(new PropertiesExplorer<Visit>().ExplorePropertiesTree(3, filter).Selectors, s => s.Path == "Contact");
+        Assert.DoesNotContain(contact.Selectors, s => s.Path == "Contact.Visits");
+        Assert.Contains(contact.Selectors, s => s.Path == "Contact.Email");
+    }
+
+    [Fact]
+    public void WithMaxDepth_NeedsAtLeastOne_AndMergingKeepsTheSmallerCap()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Members.WithMaxDepth(0));
+        Assert.Null(Members.MaxDepth);
+
+        var filter = MemberFilter.All.WithMembers(Members.WithMaxDepth(3)).WithMembers(SelectorMembers.Empty.Add<Visit, int>("Twice", v => v.Seconds * 2).WithMaxDepth(1));
+
+        Assert.Throws<SelectorParseException>(() => filter.Parse<Contact>("Visits|First()|Contact"));
+    }
+
     [Fact]
     public void TheNonGenericForm_KeepsAMemberAsText_UntilConverted()
     {

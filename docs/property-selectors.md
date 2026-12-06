@@ -643,6 +643,11 @@ filter.Parse<Contact>("Visits|First()|Contact.Email");  // members keep working 
 - **`WithMembers`** returns a new filter with the members added to those it already has; the filter's rules
   (`Except`, `Only`, `Hide`, …) keep them, and a filter with members isn't `IsAll`. `Complete` and
   `PropertiesExplorer` list members, and what's behind them, under that filter.
+- **Depth cap.** `members.WithMaxDepth(n)` caps how many members one selector nests, counted along a chain with a
+  function's arguments nested in the chain they're piped from: `Visits|First()|Contact|Visits` and
+  `Visits|Sum(Contact|Visits|Count())` are 3 deep, `Visits|Count() + Tours|Count()` is 1. The member past the cap is
+  "'Visits' is nested 3 members deep; at most 2 can be nested in one selector." at its position; completion and the
+  explorer leave it out. Merging two sets keeps the smaller cap.
 - **Only the generic form resolves members.** The non-generic form keeps `Visits|Count()` as text; parse it with the
   filter once the type is known. Members given to one parse don't leak into the next.
 

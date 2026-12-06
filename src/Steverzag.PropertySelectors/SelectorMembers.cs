@@ -30,15 +30,39 @@ namespace Steverzag.PropertySelectors
 		[ThreadStatic]
 		private static SelectorMembers? _active;
 
+		[ThreadStatic]
+		private static int _depth;
+
 		private readonly ImmutableList<SelectorMemberProperty> _members;
 
-		private SelectorMembers(ImmutableList<SelectorMemberProperty> members) => _members = members;
+		private SelectorMembers(ImmutableList<SelectorMemberProperty> members, int? maxDepth)
+		{
+			_members = members;
+			MaxDepth = maxDepth;
+		}
 
 		/// <summary>A set with no members. Start from it and add members.</summary>
-		public static SelectorMembers Empty { get; } = new(ImmutableList<SelectorMemberProperty>.Empty);
+		public static SelectorMembers Empty { get; } = new(ImmutableList<SelectorMemberProperty>.Empty, null);
 
 		/// <summary>Whether the set has no members.</summary>
 		public bool IsEmpty => _members.IsEmpty;
+
+		/// <summary>
+		/// How many members one selector may nest, or <see langword="null"/> for no cap. Members are counted along a chain,
+		/// with a function's arguments nested in the chain they're piped from: <c>Visits|First()|Contact</c> is 2 deep, and
+		/// so is <c>Visits|Sum(Contact|Id)</c>; <c>Visits|Count() + Tours|Count()</c> is 1 deep.
+		/// </summary>
+		public int? MaxDepth { get; }
+
+		/// <summary>Returns a set with the same members and a cap on how many one selector may nest.</summary>
+		/// <param name="maxDepth">The cap, at least 1. A member past it is a <see cref="SelectorParseException"/> at its position.</param>
+		/// <returns>A new set; this one is unchanged.</returns>
+		/// <exception cref="ArgumentOutOfRangeException"><paramref name="maxDepth"/> is less than 1.</exception>
+		public SelectorMembers WithMaxDepth(int maxDepth)
+		{
+			ArgumentOutOfRangeException.ThrowIfLessThan(maxDepth, 1);
+			return new(_members, maxDepth);
+		}
 
 		/// <summary>
 		/// Adds a member of <typeparamref name="TRow"/> whose value is built from the row. The lambda's parameter is replaced
@@ -64,7 +88,8 @@ namespace Steverzag.PropertySelectors
 			var merged = this;
 			foreach (var member in other._members)
 				merged = merged.With(member);
-			return merged;
+			var maxDepth = MaxDepth is { } mine && other.MaxDepth is { } theirs ? Math.Min(mine, theirs) : MaxDepth ?? other.MaxDepth;
+			return new(merged._members, maxDepth);
 		}
 
 		private SelectorMembers With(SelectorMemberProperty member)
@@ -80,7 +105,7 @@ namespace Steverzag.PropertySelectors
 			if (_members.FirstOrDefault(m => m.DeclaringType == row && string.Equals(m.Name, member.Name, StringComparison.OrdinalIgnoreCase)) is { } existing)
 				throw new ArgumentException($"The set already has a member '{existing.Name}' on '{TypeDisplay.Name(row)}'.", "name");
 
-			return new SelectorMembers(_members.Add(member));
+			return new SelectorMembers(_members.Add(member), MaxDepth);
 		}
 
 		internal PropertyInfo? Find(Type type, string name)
@@ -105,7 +130,9 @@ namespace Steverzag.PropertySelectors
 		internal static T Using<T>(SelectorMembers? members, Func<T> action)
 		{
 			var previous = _active;
+			var previousDepth = _depth;
 			_active = members is null || members.IsEmpty ? null : members;
+			_depth = 0;
 			try
 			{
 				return action();
@@ -113,7 +140,17 @@ namespace Steverzag.PropertySelectors
 			finally
 			{
 				_active = previous;
+				_depth = previousDepth;
 			}
+		}
+
+		internal static int Depth { get => _depth; set => _depth = value; }
+
+		internal static void Cross(string name, string path, int offset)
+		{
+			_depth++;
+			if (_active?.MaxDepth is { } max && _depth > max)
+				throw new SelectorParseException($"'{name}' is nested {_depth} members deep; at most {max} can be nested in one selector.", path, offset, name);
 		}
 	}
 

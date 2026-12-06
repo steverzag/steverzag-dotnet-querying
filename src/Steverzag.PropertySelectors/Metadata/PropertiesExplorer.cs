@@ -29,13 +29,13 @@ namespace Steverzag.PropertySelectors.Metadata
 			filter ??= MemberFilter.All;
 			SelectorMembers.Using(filter.Members, () =>
 			{
-				ExploreProperties(_rootType, root, maxDepth, filter, null);
+				ExploreProperties(_rootType, root, maxDepth, filter, null, 0);
 				return root;
 			});
 			return root;
 		}
 
-		private void ExploreProperties(Type t, SelectorsMetaDataTree result, int depth, MemberFilter filter, (PropertyInfo Property, Type Type)? source)
+		private void ExploreProperties(Type t, SelectorsMetaDataTree result, int depth, MemberFilter filter, (PropertyInfo Property, Type Type)? source, int memberDepth)
 		{
 			if (depth == 0 || IsSimpleType(t))
 				return;
@@ -45,7 +45,12 @@ namespace Steverzag.PropertySelectors.Metadata
 				if (property.GetIndexParameters().Length > 0 || !filter.Allows(new MemberContext(t, property, source?.Property, source?.Type)))
 					continue;
 
+				var childMemberDepth = property is SelectorMemberProperty ? memberDepth + 1 : memberDepth;
+				if (childMemberDepth > filter.Members?.MaxDepth)
+					continue;
+
 				var path = result.Path.Length == 0 ? Segment(property.Name) : $"{result.Path}.{Segment(property.Name)}";
+				SelectorMembers.Depth = 0;
 				var selectorType = _rootType.GetPropertyType((PropertySelector)path);
 				var child = new SelectorsMetaDataTree(selectorType, property.Name)
 				{
@@ -59,7 +64,7 @@ namespace Steverzag.PropertySelectors.Metadata
 					continue;
 
 				_visitedTypes.Add(membersType);
-				ExploreProperties(membersType, child, depth - 1, filter, (property, t));
+				ExploreProperties(membersType, child, depth - 1, filter, (property, t), childMemberDepth);
 				_visitedTypes.Remove(membersType);
 			}
 		}

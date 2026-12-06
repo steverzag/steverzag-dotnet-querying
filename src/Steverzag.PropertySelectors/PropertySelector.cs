@@ -70,6 +70,19 @@ namespace Steverzag.PropertySelectors
 
 		internal static PropertySelector<T> Chain(string selector, IEnumerable<SelectorPartText> selectorParts, PropertySelector<T>? head, string? pipedText)
 		{
+			var memberDepth = SelectorMembers.Depth;
+			try
+			{
+				return ChainParts(selector, selectorParts, head, pipedText);
+			}
+			finally
+			{
+				SelectorMembers.Depth = memberDepth;
+			}
+		}
+
+		private static PropertySelector<T> ChainParts(string selector, IEnumerable<SelectorPartText> selectorParts, PropertySelector<T>? head, string? pipedText)
+		{
 			PropertySelector<T> result = head!;
 			Type currentIterationType = head is null ? typeof(T) : head.Type!;
 			var currentMayBeNull = LastSegment(head)?.MayBeNull ?? false;
