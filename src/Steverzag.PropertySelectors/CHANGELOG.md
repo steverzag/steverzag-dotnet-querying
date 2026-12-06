@@ -8,13 +8,15 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
-## [Unreleased]
+## [0.10.0-preview] - 2026-12-06
 
-Additive under decision 032: five new function names; no selector text changes meaning.
+Targets `net9.0`. QueryShaper 0.11 depends on this minor. Additive under decision 032: five new built-in function
+names (077.8), and every selector that parsed before parses as before. Released as a minor with its own grammar
+version (0.7), as decision 083 did for caller-supplied names. Package validation passes against `0.9.0-preview`.
 
 ### Grammar
 
-- The casts (decision 093.7): `ToInt()`, `ToLong()`, `ToDouble()`, `ToDecimal()` and `ToText()`, piped only, translated
+- The casts (decisions 093.7 and 093.13): `ToInt()`, `ToLong()`, `ToDouble()`, `ToDecimal()` and `ToText()`, piped only, translated
   by the provider. `ToInt` and `ToLong` truncate on every provider (PostgreSQL's own cast rounds) and fail on a value
   out of range rather than wrap; `ToDecimal` takes integers only; `ToText` takes integers, `decimal` and `bool`. No text
   to number. See "Casts" in `docs/property-selectors.md`.

@@ -30,9 +30,11 @@ Expression body = avgId.PropertyAccess(parameter);
 
 ## Grammar
 
-This section is the specification of the selector language, **grammar 0.6**, shipped with PropertySelectors
-`0.7.0-preview` and unchanged in `0.8.0-preview` (whose function sets are API only) and `0.9.0-preview` (whose
-[caller-supplied members](#caller-supplied-members) are written like properties). 0.6 adds [caller-supplied names](#caller-supplied-names-name) (`:total`, decision 083), additive;
+This section is the specification of the selector language, **grammar 0.7**, shipped with PropertySelectors
+`0.10.0-preview`. 0.7 adds the [casts](#casts-toint-totext-and-the-like) (`ToInt()`, `ToText()` and the like,
+decision 093), additive; grammar 0.6, shipped with `0.7.0-preview` and unchanged in `0.8.0-preview` (whose function
+sets are API only) and `0.9.0-preview` (whose [caller-supplied members](#caller-supplied-members) are written like
+properties), added [caller-supplied names](#caller-supplied-names-name) (`:total`, decision 083), additive;
 grammar 0.5 added [conditions](#conditions) (`==`, `<`, `&&`, `||`, `!`, `null`; decision 079) and
 [`If` / `Switch`](#conditional-values-if-and-switch) (decision 080), both additive; grammar 0.4 wrote functions by name with `()` instead of `$FN_` tokens (decision 077); grammar 0.3 changed declared and built types through [null propagation](#null-propagation). What the
 grammar promises across versions is set by decision 032: for any selector that parses, whether it parses, its value,
