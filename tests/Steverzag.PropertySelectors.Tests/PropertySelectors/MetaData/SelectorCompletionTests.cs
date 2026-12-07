@@ -3,6 +3,7 @@ using Steverzag.PropertySelectors.Metadata;
 namespace Steverzag.PropertySelectors.Tests.MetaData;
 
 // Decision 057: filter.Complete<T>(prefix), from Shapely Shop finding 18 (named Next until decision 086).
+[Collection(WholeRegistryCollection.Name)]
 public class SelectorCompletionTests
 {
     public class Customer

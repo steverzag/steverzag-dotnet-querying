@@ -3,6 +3,7 @@ using Steverzag.PropertySelectors.Metadata;
 
 namespace Steverzag.PropertySelectors.Tests.MetaData;
 
+[Collection(WholeRegistryCollection.Name)]
 public class ObsoleteNextTests
 {
     public class Product

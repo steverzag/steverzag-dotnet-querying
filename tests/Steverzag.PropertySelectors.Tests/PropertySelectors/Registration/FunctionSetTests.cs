@@ -54,6 +54,7 @@ public record TestMarkedSelector<T> : FunctionPropertySelector<T>, IFunctionSign
 /// Decision 088.1–5: functions kept in a set parse only where a caller turns the set on, never show in the catalog or
 /// in <c>Complete</c>, and can't share a name with the main registry.
 /// </summary>
+[Collection(Steverzag.PropertySelectors.Tests.MetaData.WholeRegistryCollection.Name)]
 public class FunctionSetTests
 {
     private const string Twice = "TestSetTwice";
