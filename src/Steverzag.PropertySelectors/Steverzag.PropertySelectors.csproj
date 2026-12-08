@@ -4,7 +4,7 @@
     <TargetFramework>net9.0</TargetFramework>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <VersionPrefix>0.10.1</VersionPrefix>
-    <PackageValidationBaselineVersion>0.10.0-preview</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.10.1-preview</PackageValidationBaselineVersion>
     <Description>A small, dependency-free language that turns strings such as "Phones.Id|Average()" or "(Amount + 2) * 3" into LINQ expressions that query providers like EF Core can translate to SQL.</Description>
     <PackageTags>linq;expressions;expression-trees;dynamic;selectors;entity-framework-core</PackageTags>
   </PropertyGroup>
