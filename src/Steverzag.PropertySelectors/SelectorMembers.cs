@@ -83,6 +83,27 @@ namespace Steverzag.PropertySelectors
 			return With(new SelectorMemberProperty(name, typeof(TRow), typeof(TValue), fromRow));
 		}
 
+		/// <summary>
+		/// Adds a member of <typeparamref name="TRow"/> that a selector can't read, with the reason. Completion still offers it,
+		/// and a selector that reads it is a <see cref="SelectorParseException"/> at its position whose message is
+		/// <paramref name="reason"/>, so a client learns why and what to write instead.
+		/// </summary>
+		/// <typeparam name="TRow">The type the member belongs to, along with types derived from it.</typeparam>
+		/// <typeparam name="TValue">The member's type, as completion reports it.</typeparam>
+		/// <param name="name">The member's name: a letter or <c>_</c>, then letters, digits or <c>_</c>.</param>
+		/// <param name="reason">The message of the parse error, such as what to write instead.</param>
+		/// <returns>A new set with the member added.</returns>
+		/// <exception cref="ArgumentException">
+		/// <paramref name="reason"/> is empty, the name isn't valid, <typeparamref name="TRow"/> has a property with that
+		/// name or one that differs only by case, or the set already has a member of <typeparamref name="TRow"/> with that
+		/// name or one that differs only by case.
+		/// </exception>
+		public SelectorMembers AddUnavailable<TRow, TValue>(string name, string reason)
+		{
+			ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+			return With(new SelectorMemberProperty(name, typeof(TRow), typeof(TValue), null, reason));
+		}
+
 		internal SelectorMembers Merge(SelectorMembers other)
 		{
 			var merged = this;
@@ -156,21 +177,26 @@ namespace Steverzag.PropertySelectors
 
 	internal sealed class SelectorMemberProperty : PropertyInfo
 	{
-		private readonly LambdaExpression _fromRow;
+		private readonly LambdaExpression? _fromRow;
 
-		internal SelectorMemberProperty(string name, Type rowType, Type valueType, LambdaExpression fromRow)
+		internal SelectorMemberProperty(string name, Type rowType, Type valueType, LambdaExpression? fromRow, string? unavailable = null)
 		{
 			Name = name;
 			DeclaringType = rowType;
 			PropertyType = valueType;
 			_fromRow = fromRow;
+			Unavailable = unavailable;
 			MayBeNull = !valueType.IsValueType && !NullPropagation.IsCollection(valueType);
 		}
 
 		internal bool MayBeNull { get; }
 
+		internal string? Unavailable { get; }
+
 		internal Expression Build(Expression row)
 		{
+			if (_fromRow is null)
+				throw new InvalidOperationException($"'{Name}' can't be read: {Unavailable}");
 			var typedRow = row.Type == DeclaringType ? row : Expression.Convert(row, DeclaringType!);
 			return new ParameterReplacer(_fromRow.Parameters[0], typedRow).Visit(_fromRow.Body);
 		}

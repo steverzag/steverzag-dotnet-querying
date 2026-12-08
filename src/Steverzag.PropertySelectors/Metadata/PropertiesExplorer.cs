@@ -51,6 +51,15 @@ namespace Steverzag.PropertySelectors.Metadata
 
 				var path = result.Path.Length == 0 ? Segment(property.Name) : $"{result.Path}.{Segment(property.Name)}";
 				SelectorMembers.Depth = 0;
+				if (property is SelectorMemberProperty { Unavailable: not null })
+				{
+					result.Selectors.Add(new SelectorsMetaDataTree(property.PropertyType, property.Name)
+					{
+						Path = path,
+						ElementType = SelectorExpressions.TryGetEnumerableElementType(property.PropertyType, out var unavailableElement) ? unavailableElement : null,
+					});
+					continue;
+				}
 				var selectorType = _rootType.GetPropertyType((PropertySelector)path);
 				var child = new SelectorsMetaDataTree(selectorType, property.Name)
 				{

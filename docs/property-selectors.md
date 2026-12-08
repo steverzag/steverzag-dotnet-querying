@@ -654,6 +654,11 @@ filter.Parse<Contact>("Visits|First()|Contact.Email");  // members keep working 
   explorer leave it out. Merging two sets keeps the smaller cap.
 - **Only the generic form resolves members.** The non-generic form keeps `Visits|Count()` as text; parse it with the
   filter once the type is known. Members given to one parse don't leak into the next.
+- **Unavailable members.** `members.AddUnavailable<Contact, IQueryable<WebVisit>>("Visits", reason)` declares a member
+  a selector can't read, with the reason a client should see (QueryShaper uses it for a relation to another
+  `DbContext`). Reading it is a `SelectorParseException` at its position whose `Detail` is `reason`; a rule that hides
+  it wins, with the usual "not found". `Complete` and the explorer still list it, with its declared type and nothing
+  behind it, so a client can show it and learn why when it's used.
 
 ## Null propagation
 

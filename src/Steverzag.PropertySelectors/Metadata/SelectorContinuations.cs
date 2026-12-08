@@ -344,8 +344,10 @@ namespace Steverzag.PropertySelectors.Metadata
 				{
 					selector = Parse(filter, root, head + separator + text);
 				}
-				catch (SelectorParseException)
+				catch (SelectorParseException ex)
 				{
+					if (property is SelectorMemberProperty { Unavailable: { } reason } && ex.Detail == reason && ex.Token == property.Name)
+						members.Add(new MemberContinuation(property.Name, text, property.PropertyType, property.PropertyType));
 					continue;
 				}
 

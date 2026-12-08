@@ -186,6 +186,28 @@ public class SelectorMembersTests
     }
 
     [Fact]
+    public void AnUnavailableMember_IsOffered_AndReadingItGivesTheReason_AtItsPosition()
+    {
+        var filter = MemberFilter.All.WithMembers(SelectorMembers.Empty
+            .Add<Contact, IQueryable<Visit>>("Visits", c => Visits.AsQueryable().Where(v => v.ContactId == c.Id))
+            .AddUnavailable<Visit, Contact>("Contact", "Contacts live elsewhere; blend them."));
+
+        var exception = Assert.Throws<SelectorParseException>(() => filter.Parse<Contact>("Visits|First()|Contact.Email"));
+
+        Assert.Equal("Contacts live elsewhere; blend them.", exception.Detail);
+        Assert.Equal("Contact", exception.Token);
+        Assert.Equal(15, exception.Position);
+        Assert.Contains(filter.Complete<Visit>("").Members, m => m.Name == "Contact" && m.ChainType == typeof(Contact));
+        Assert.Equal(2, Evaluate(filter.Parse<Contact>("Visits|Count()"), Contacts[0]));
+    }
+
+    [Fact]
+    public void AnUnavailableMember_NeedsAReason()
+    {
+        Assert.Throws<ArgumentException>(() => SelectorMembers.Empty.AddUnavailable<Visit, Contact>("Contact", " "));
+    }
+
+    [Fact]
     public void AFilterRule_SeesTheMemberAsTheSource_OfAFieldReadThroughIt()
     {
         var filter = Filter.Except(c => c.Property.Name == "IpAddress" && c.Source?.Name == "Visits");

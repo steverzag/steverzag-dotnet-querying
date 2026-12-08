@@ -8,6 +8,17 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
+## [Unreleased]
+
+Additive (a patch under decision 032). No grammar change.
+
+### API
+
+- `SelectorMembers.AddUnavailable<TRow, TValue>(name, reason)` (Shapely Lens finding R11, for QueryShaper's relations
+  across `DbContext`s): a member a selector can't read. Reading it is a `SelectorParseException` at its position whose
+  `Detail` is the reason; `Complete` and `PropertiesExplorer` still list it, with its declared type and nothing behind
+  it. Name is a working name.
+
 ## [0.10.0-preview] - 2026-12-06
 
 Targets `net9.0`. QueryShaper 0.11 depends on this minor. Additive under decision 032: five new built-in function
