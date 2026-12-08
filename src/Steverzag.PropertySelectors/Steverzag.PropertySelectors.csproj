@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <VersionPrefix>0.10.0</VersionPrefix>
     <PackageValidationBaselineVersion>0.10.0-preview</PackageValidationBaselineVersion>
