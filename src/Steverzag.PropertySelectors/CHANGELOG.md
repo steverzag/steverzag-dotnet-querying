@@ -8,9 +8,10 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
-## [Unreleased]
+## [0.10.1-preview] - 2026-12-08
 
-Additive (a patch under decision 032). No grammar change.
+Targets `net9.0`. QueryShaper 0.14 depends on this patch. Additive (a patch under decision 032): no grammar change,
+and every selector that parsed before parses as before. Package validation passes against `0.10.0-preview`.
 
 ### API
 
