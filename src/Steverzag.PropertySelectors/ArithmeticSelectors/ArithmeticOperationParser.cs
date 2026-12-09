@@ -199,9 +199,11 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				if (_isCondition && operand.Value == ConditionUtils.NullKeyword)
 					return _create.Null();
 
+				var mark = SelectorLimits.PathMark();
 				try
 				{
 					var selector = ParseOperand(operand.Value);
+					SelectorLimits.ShiftPaths(mark, _text, operand.Position);
 					return _isCondition && selector is ILiteralSelector literal && selector.ChildSelector is null
 						? _create.Parameter(literal.Value)
 						: selector;

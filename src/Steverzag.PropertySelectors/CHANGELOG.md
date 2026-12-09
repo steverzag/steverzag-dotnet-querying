@@ -8,6 +8,16 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
+## [Unreleased]
+
+### Fixed
+
+- In the non-generic form, an unknown property found when the expression is built now reports its position in the
+  whole selector, as the generic form does: `Selector` is the whole text and `Position` points at the name, also
+  inside a function argument, an arithmetic operand or a condition. Before, `Selector` was the property path alone
+  and `Position` an offset into it (`Name|Trim()|Missing` gave position 0 in `'Missing'`; now position 12 in
+  `'Name|Trim()|Missing'`). `Detail` and `Token` are unchanged.
+
 ## [0.10.1-preview] - 2026-12-08
 
 Targets `net9.0`. QueryShaper 0.14 depends on this patch. Additive (a patch under decision 032): no grammar change,

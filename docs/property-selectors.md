@@ -735,8 +735,9 @@ Anything wrong with the selector text is a `SelectorParseException`, which deriv
   known there: always for literals, and for every operand in the generic form (`Name + 1`, `Created * 2`,
   `Deleted + 1` → `DateTime?`).
 - **When the expression is built**, in the non-generic form: an unknown property is a `SelectorParseException` too,
-  with the generic form's message. `Selector` is then the property path and `Position` an offset into it, because
-  the full text isn't known at that point. A non-numeric property operand is found here too, with `Selector` the
+  with the generic form's message, `Selector`, `Position` and `Token`: `Name|Trim()|Missing` reports position 12 in
+  the whole text, wherever the path sits (a chain, a function argument, an arithmetic operand or condition). A
+  non-numeric property operand is found here too, with `Selector` the
   operation's canonical text (`ToString()`) and `Position` its operator: `Age + Name * 2` reports
   `'Name * 2'`, position 5. A function's type mismatch is found here too, with the generic form's detail: `Selector`
   is the function as written with its piped value when that value is an argument (`Name|Sqrt()`, position 5),

@@ -166,8 +166,9 @@ public class PipedSegmentTests
         });
 
         Assert.Equal("Property 'Missing' was not found on type 'DateTime'.", e.Detail);
-        if (generic)
-            Assert.Equal(19, e.Position);
+        Assert.Equal(19, e.Position);
+        Assert.Equal("Created|AddDays(3)|Missing", e.Selector);
+        Assert.Equal("Missing", e.Token);
     }
 
     [Theory]

@@ -90,7 +90,34 @@ namespace Steverzag.PropertySelectors
 			finally
 			{
 				if (--_parses == 0)
+				{
 					_outermost = null;
+					_paths?.Clear();
+				}
+			}
+		}
+
+		[ThreadStatic]
+		private static List<PropertySelector>? _paths;
+
+		internal static void TrackPath(PropertySelector path)
+		{
+			if (_parses > 0)
+				(_paths ??= []).Add(path);
+		}
+
+		internal static int PathMark() => _paths?.Count ?? 0;
+
+		internal static void ShiftPaths(int mark, string text, int offset)
+		{
+			if (_paths is null)
+				return;
+
+			for (var i = mark; i < _paths.Count; i++)
+			{
+				var path = _paths[i];
+				path.SourceOffset = path.SourceText is null ? offset : path.SourceOffset + offset;
+				path.SourceText = text;
 			}
 		}
 

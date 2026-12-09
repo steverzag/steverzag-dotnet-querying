@@ -66,6 +66,44 @@ public class SelectorParseExceptionTests
         Assert.Equal(generic.Message, nonGeneric.Message);
     }
 
+    [Theory]
+    [InlineData("Missing")]
+    [InlineData("Lines.Missing")]
+    [InlineData("Name|Missing")]
+    [InlineData("Name|Trim()|Missing")]
+    [InlineData("Lines|First()|Missing")]
+    [InlineData("Greatest(Amount, Missing)")]
+    [InlineData("Greatest(Amount, Sqrt(Missing))")]
+    [InlineData("Lines|Sum(Missing)")]
+    [InlineData("Amount + Missing")]
+    [InlineData("Amount * Greatest(Amount, Missing)")]
+    [InlineData("(Amount + 1)|Missing")]
+    [InlineData("Amount > 1 && Missing == 2")]
+    [InlineData("If(Missing > 1, 1, 2)")]
+    public void TheNonGenericForm_PointsAtTheSameSpotInTheWholeSelector(string text)
+    {
+        var generic = Generic(text);
+        var nonGeneric = Assert.Throws<SelectorParseException>(() => Body((PropertySelector)text));
+
+        Assert.Equal(text.IndexOf("Missing"), nonGeneric.Position);
+        Assert.Equal(text, nonGeneric.Selector);
+        Assert.Equal("Missing", nonGeneric.Token);
+        Assert.Equal(generic.Detail, nonGeneric.Detail);
+        Assert.Equal(generic.Message, nonGeneric.Message);
+    }
+
+    [Fact]
+    public void AReusedSelector_KeepsItsPositions()
+    {
+        PropertySelector selector = "Greatest(Amount, Missing)";
+
+        var first = Assert.Throws<SelectorParseException>(() => Body(selector));
+        var second = Assert.Throws<SelectorParseException>(() => Body(selector));
+
+        Assert.Equal(17, first.Position);
+        Assert.Equal(17, second.Position);
+    }
+
     [Fact]
     public void UnknownPropertyInAnArgument_PointsInsideTheArgument()
     {

@@ -41,9 +41,12 @@ namespace Steverzag.PropertySelectors
 
 		internal static PropertySelector ParsePart(string selector, string part, int offset, Func<PropertySelector> parse)
 		{
+			var mark = SelectorLimits.PathMark();
 			try
 			{
-				return parse();
+				var result = parse();
+				SelectorLimits.ShiftPaths(mark, selector, offset);
+				return result;
 			}
 			catch (Exception e) when (SelectorParseException.IsSelectorError(e))
 			{
@@ -291,9 +294,12 @@ namespace Steverzag.PropertySelectors
 
 		internal static PropertySelector ParseArgument(Func<string, PropertySelector> parse, string selectorPart, string text, int offset)
 		{
+			var mark = SelectorLimits.PathMark();
 			try
 			{
-				return parse(text);
+				var result = parse(text);
+				SelectorLimits.ShiftPaths(mark, selectorPart, offset);
+				return result;
 			}
 			catch (Exception e) when (SelectorParseException.IsSelectorError(e))
 			{

@@ -125,7 +125,7 @@ public class PropertyNameEscapeTests
             {
                 data.Add("@Missing", "Missing", "Property 'Missing' was not found on type 'Item'.", 1, generic);
                 data.Add("Inner.@Missing", "Missing", "Property 'Missing' was not found on type 'Inner'.", 7, generic);
-                data.Add("Age|@Missing", "Missing", "Property 'Missing' was not found on type 'int'.", generic ? 5 : 1, generic);
+                data.Add("Age|@Missing", "Missing", "Property 'Missing' was not found on type 'int'.", 5, generic);
                 data.Add("@true", "true", "Property 'true' was not found on type 'Item'. Property names are case-sensitive: 'True'.", 1, generic);
             }
             return data;

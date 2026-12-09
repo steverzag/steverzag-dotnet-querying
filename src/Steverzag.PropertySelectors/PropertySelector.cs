@@ -227,6 +227,10 @@ namespace Steverzag.PropertySelectors
 
 		internal SelectorMembers? Members { get; set; }
 
+		internal string? SourceText { get; set; }
+
+		internal int SourceOffset { get; set; }
+
 		/// <summary>Initializes a selector with no text, for derived selectors such as functions.</summary>
 		protected PropertySelector()
 		{
@@ -241,7 +245,14 @@ namespace Steverzag.PropertySelectors
 			{
 				var propertyNames = PlainValue.Split('.');
 
-				return SelectorExpressions.CreateMemberAccessRec(target ?? throw new ArgumentNullException(nameof(target), $"Property path '{PlainValue}' needs a target expression."), propertyNames, 0, Members);
+				try
+				{
+					return SelectorExpressions.CreateMemberAccessRec(target ?? throw new ArgumentNullException(nameof(target), $"Property path '{PlainValue}' needs a target expression."), propertyNames, 0, Members);
+				}
+				catch (SelectorParseException e) when (SourceText is not null && e.Selector == PlainValue)
+				{
+					throw e.Within(SourceText, SourceOffset);
+				}
 			};
 		}
 
@@ -315,7 +326,9 @@ namespace Steverzag.PropertySelectors
 						return result is null ? valueSelector : throw PropertySelectorUtils.LiteralAfterPipe(selectorPart);
 
 					PropertySelectorUtils.ValidatePropertyPath(selectorPart);
-					return new PropertySelector(selectorPart);
+					var path = new PropertySelector(selectorPart);
+					SelectorLimits.TrackPath(path);
+					return path;
 				});
 
 				if (result is null)
