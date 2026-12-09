@@ -30,7 +30,7 @@ Expression body = avgId.PropertyAccess(parameter);
 
 ## Grammar
 
-This section is the specification of the selector language, **grammar 0.8**, not yet released. 0.8 adds the
+This section is the specification of the selector language, **grammar 0.8**, shipped with PropertySelectors `0.11.0-preview`. 0.8 adds the
 `DateTimeOffset("…")` literal and the `ToDateOnly()` conversion, both additive; grammar 0.7, shipped with PropertySelectors `0.10.0-preview`, added the
 [casts](#casts-toint-totext-and-the-like) (`ToInt()`, `ToText()` and the like, decision 093), additive; grammar 0.6, shipped with `0.7.0-preview` and unchanged in `0.8.0-preview` (whose function
 sets are API only) and `0.9.0-preview` (whose [caller-supplied members](#caller-supplied-members) are written like

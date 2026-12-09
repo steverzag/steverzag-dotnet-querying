@@ -8,7 +8,13 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
-## [Unreleased]
+## [0.11.0-preview] - 2026-12-09
+
+Targets `net9.0`. Grammar 0.8. A minor release under decision 032: the grammar grows (additive: every selector that
+parsed before parses as before, except one that calls an application's custom function named `DateTimeOffset` or
+`ToDateOnly`, which now collides with the built-in), and an error's `Selector` / `Position` change in the
+non-generic form (see Fixed). QueryShaper 0.15 depends on this release. Package validation passes against
+`0.10.1-preview`.
 
 ### Grammar
 
