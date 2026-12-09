@@ -42,7 +42,7 @@ namespace Steverzag.PropertySelectors
 					throw ReservedCharacter(expression, i);
 
 				if (c == SelectorDefaults.ReservedPrefix)
-					throw LegacySyntax.ReservedPrefix(expression, i);
+					throw ReservedSyntax.ReservedPrefix(expression, i);
 
 				if (c == '(')
 				{

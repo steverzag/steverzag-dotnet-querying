@@ -20,7 +20,6 @@ namespace Steverzag.PropertySelectors
 		/// <summary>The pipe, <c>|</c>: passes the value on its left to the part on its right.</summary>
 		public const string PropertyDelimiter = "|";
 		internal const char ReservedPrefix = '$';
-		internal const string LegacyFunctionStart = "$FN_";
 
 		/// <summary><c>Count()</c>: the number of elements in a collection, as an <see cref="int"/>.</summary>
 		public const string CountAggregateFunction = "Count";

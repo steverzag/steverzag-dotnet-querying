@@ -29,9 +29,6 @@ namespace Steverzag.PropertySelectors.Metadata
 		/// </summary>
 		public bool HandlesNull { get; init; }
 
-		/// <summary>The function's name, the same as <see cref="Name"/>.</summary>
-		[Obsolete("Use Name. Grammar 0.4 replaced function tokens with names.")]
-		public string Token { get => Name; init => Name = value; }
 	}
 
 	/// <summary>One overload of a function that accepts a piped value of a given type, as <see cref="FunctionCatalog.After"/> returns it.</summary>

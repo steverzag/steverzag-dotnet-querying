@@ -261,17 +261,4 @@ public class FunctionCatalogTests
                 Assert.True(expected == selector.Type, $"{text}: the catalog says {expected}, parsing declares {selector.Type}.");
         }
     }
-
-    [Fact]
-    public void Token_IsAnObsoleteAliasOfName()
-    {
-        var round = FunctionCatalog.Find(SelectorDefaults.MathRound)!;
-#pragma warning disable CS0618
-        var renamed = round with { Token = "Renamed" };
-
-        Assert.Equal(round.Name, round.Token);
-#pragma warning restore CS0618
-        Assert.Equal("Round", round.Name);
-        Assert.Equal("Renamed", renamed.Name);
-    }
 }

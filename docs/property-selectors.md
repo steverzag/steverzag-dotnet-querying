@@ -194,9 +194,9 @@ is a `SelectorParseException`:
   allowed). Anywhere else, such as after a name or a `)` (`Age:a`, `First():a`, kept for naming a chain value later),
   or before a space or a digit (`: 1`, `:1`), it's "':' is reserved; write it inside a quoted string to use it as
   text."
-- `$` (decision 077.4), kept free for a later use. Text in the grammar 0.3 form gets a migration hint:
-  "'$FN_ELM_FIRST' is the old syntax. Write 'First()'."; any other `$` is "'$' is reserved; write it inside a quoted
-  string to use it as text."
+- `$` (decision 077.4), kept free for a later use: "'$' is reserved; write it inside a quoted string to use it as
+  text." Text in the grammar 0.3 form (`$FN_ELM_FIRST`) gets the same error at its `$`; the migration hint it had
+  until PropertySelectors `0.11.0-preview` was removed (decision 095).
 
 Inside quotes both are ordinary text (`"a:b"`, `"$5"`, `TimeOnly("08:30")`).
 

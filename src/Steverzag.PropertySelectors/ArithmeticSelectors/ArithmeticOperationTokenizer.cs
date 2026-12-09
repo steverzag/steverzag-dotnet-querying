@@ -32,7 +32,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				}
 
 				if (c == SelectorDefaults.ReservedPrefix)
-					throw LegacySyntax.ReservedPrefix(_text, _pos);
+					throw ReservedSyntax.ReservedPrefix(_text, _pos);
 
 				if (char.IsDigit(c) || char.IsLetter(c) || c == '_' || c == '@')
 				{
@@ -217,7 +217,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				}
 
 				if (c == SelectorDefaults.ReservedPrefix)
-					throw LegacySyntax.ReservedPrefix(_text, _pos);
+					throw ReservedSyntax.ReservedPrefix(_text, _pos);
 
 				if (parenDepth > 0)
 				{

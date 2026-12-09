@@ -368,20 +368,6 @@ namespace Steverzag.PropertySelectors
 			return SelectorRegistry.WithSets(sets, () => SelectorCompletion.Next(this, root, prefix));
 		}
 
-		/// <summary>Obsolete: use <see cref="Complete{T}(string)"/>.</summary>
-		/// <typeparam name="T">The type the selector starts from.</typeparam>
-		/// <param name="prefix">The text typed so far.</param>
-		/// <returns>What can follow the prefix.</returns>
-		[Obsolete("Use Complete. See the upgrade notes in the CHANGELOG.")]
-		public SelectorContinuations Next<T>(string prefix) => Complete<T>(prefix);
-
-		/// <summary>Obsolete: use <see cref="Complete(Type, string)"/>.</summary>
-		/// <param name="root">The type the selector starts from.</param>
-		/// <param name="prefix">The text typed so far.</param>
-		/// <returns>What can follow the prefix.</returns>
-		[Obsolete("Use Complete. See the upgrade notes in the CHANGELOG.")]
-		public SelectorContinuations Next(Type root, string prefix) => Complete(root, prefix);
-
 		internal static bool IsActive => _active is not null;
 
 		internal static void PipeFrom(PropertySelector? previous)

@@ -8,6 +8,21 @@ Each release lists **Grammar** changes (what selector text means, the contract i
 changes (C# types and members). Every break is listed under **Breaking**, whatever the version. Releases are tagged
 `propertyselectors-v<version>`.
 
+## [Unreleased]
+
+### Breaking
+
+- The obsolete members are removed (decision 095). Upgrade notes:
+
+  | Removed | Use |
+  |---|---|
+  | `MemberFilter.Next<T>(prefix)`, `Next(Type, prefix)` | `Complete<T>(prefix)`, `Complete(Type, prefix)` (`[0.7.0-preview]`) |
+  | `FunctionDescriptor.Token` | `Name` (`[0.5.0-preview]`) |
+
+- Text in the grammar 0.3 form (`$FN_ELM_FIRST`) no longer gets a migration hint ("'$FN_ELM_FIRST' is the old syntax.
+  Write 'First()'."): it's the generic "'$' is reserved; write it inside a quoted string to use it as text.", with
+  `Token` `$` at the same position. Upgrade notes: rewrite such a selector by name, as the `[0.4.0-preview]` notes show.
+
 ## [0.11.0-preview] - 2026-12-09
 
 Targets `net9.0`. Grammar 0.8. A minor release under decision 032: the grammar grows (additive: every selector that
