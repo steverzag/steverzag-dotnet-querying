@@ -13,6 +13,14 @@ internal static class DateTimeLiteral
 		new() { Piped = PipedForm.Rejected, Category = FunctionCategory.Date });
 }
 
+internal static class DateTimeOffsetLiteral
+{
+	internal static readonly IReadOnlyList<FunctionSignature> Table = [DateLiterals.Signature(SelectorDefaults.DateTimeOffsetLiteral, DateLiterals.ParseDateTimeOffset)];
+
+	internal static readonly BuiltInFunction Function = new(SelectorDefaults.DateTimeOffsetLiteral, Table,
+		new() { Piped = PipedForm.Rejected, Category = FunctionCategory.Date });
+}
+
 internal static class DateOnlyLiteral
 {
 	internal static readonly IReadOnlyList<FunctionSignature> Table = [DateLiterals.Signature(SelectorDefaults.DateOnlyLiteral, DateLiterals.ParseDateOnly)];
@@ -32,6 +40,14 @@ internal static class TimeOnlyLiteral
 internal static class DateLiterals
 {
 	internal static DateTime ParseDateTime(string text) => DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+	internal static DateTimeOffset ParseDateTimeOffset(string text)
+	{
+		if (DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind).Kind == DateTimeKind.Unspecified)
+			throw new FormatException("It needs Z or an offset: 2026-11-27T14:30:00Z, 2026-11-27T14:30:00+02:00.");
+
+		return DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
+	}
+
 	internal static DateOnly ParseDateOnly(string text) => DateOnly.Parse(text, CultureInfo.InvariantCulture);
 	internal static TimeOnly ParseTimeOnly(string text) => TimeOnly.Parse(text, CultureInfo.InvariantCulture);
 

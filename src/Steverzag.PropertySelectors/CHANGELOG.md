@@ -10,6 +10,18 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+### Grammar
+
+- Grammar 0.8, additive: the `DateTimeOffset("…")` literal, such as `DateTimeOffset("2024-03-15T10:30:00+02:00")`. The
+  text needs `Z` or an offset (without one the value would depend on the server's time zone) and the offset is kept.
+  The rest of the date family already took a `DateTimeOffset`; it's now tested in both forms: parts through member
+  access, the `Add…` functions (offset kept), `Min` / `Max`, `Coalesce`, `If` and comparisons, which compare instants.
+  A built-in named `DateTimeOffset` collides with a custom function of that name registered by an application.
+
+### API
+
+- `SelectorLiteral.Format(DateTimeOffset)`, and `Format(object)` takes a `DateTimeOffset`; `SelectorDefaults.DateTimeOffsetLiteral`.
+
 ### Fixed
 
 - In the non-generic form, an unknown property found when the expression is built now reports its position in the

@@ -52,6 +52,7 @@ namespace Steverzag.PropertySelectors.Registration
 			DateSelectors.DateNowOffset.Function,
 			DateSelectors.DateOnlyLiteral.Function,
 			DateSelectors.DateTimeLiteral.Function,
+			DateSelectors.DateTimeOffsetLiteral.Function,
 			DateSelectors.DateToday.Function,
 			DateSelectors.DateUtcNow.Function,
 			DateSelectors.DateUtcNowOffset.Function,

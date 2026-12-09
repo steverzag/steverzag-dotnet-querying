@@ -30,9 +30,9 @@ Expression body = avgId.PropertyAccess(parameter);
 
 ## Grammar
 
-This section is the specification of the selector language, **grammar 0.7**, shipped with PropertySelectors
-`0.10.0-preview`. 0.7 adds the [casts](#casts-toint-totext-and-the-like) (`ToInt()`, `ToText()` and the like,
-decision 093), additive; grammar 0.6, shipped with `0.7.0-preview` and unchanged in `0.8.0-preview` (whose function
+This section is the specification of the selector language, **grammar 0.8**, not yet released. 0.8 adds the
+`DateTimeOffset("…")` literal, additive; grammar 0.7, shipped with PropertySelectors `0.10.0-preview`, added the
+[casts](#casts-toint-totext-and-the-like) (`ToInt()`, `ToText()` and the like, decision 093), additive; grammar 0.6, shipped with `0.7.0-preview` and unchanged in `0.8.0-preview` (whose function
 sets are API only) and `0.9.0-preview` (whose [caller-supplied members](#caller-supplied-members) are written like
 properties), added [caller-supplied names](#caller-supplied-names-name) (`:total`, decision 083), additive;
 grammar 0.5 added [conditions](#conditions) (`==`, `<`, `&&`, `||`, `!`, `null`; decision 079) and
@@ -184,7 +184,7 @@ A path is checked when the selector is parsed, in both forms, before any propert
 | Number literal | Read with the invariant culture on every machine (decision 017). An integer is `int`, or `long` if it doesn't fit. A `.` or an exponent makes it `double`. The suffix `L` gives `long` and `m` gives `decimal`. A minus sign in front of a number is part of it. A number that doesn't fit its type is rejected. | `55`, `-3`, `1.5`, `1e-3`, `5L`, `9.99m` |
 | Boolean literal | `true` / `false`, in any case. A property with one of these names is written with the `@` escape (`@True`). | `true` |
 | String literal | `"quoted string"`. Everything between the quotes is text, including `\| + - * / ( ) , $ :`. Write a `"` inside as `""`. | `"Hi"`, `"n/a"`, `"say ""hi"""` |
-| Date/time literal | A constructor function taking one quoted string, read with the invariant culture and checked when the selector is parsed. A date-time keeps its kind (a trailing `Z` stays UTC). | `DateTime("2025-01-31T08:30:00")`, `DateOnly("2025-01-31")`, `TimeOnly("08:30")` |
+| Date/time literal | A constructor function taking one quoted string, read with the invariant culture and checked when the selector is parsed. A date-time keeps its kind (a trailing `Z` stays UTC). A `DateTimeOffset` needs `Z` or an offset, and keeps the offset. | `DateTime("2025-01-31T08:30:00")`, `DateTimeOffset("2025-01-31T08:30:00+02:00")`, `DateOnly("2025-01-31")`, `TimeOnly("08:30")` |
 | Arithmetic | `+ - * /`, unary `-`, parentheses. Operands are paths, literals, functions or chains, and `\|` binds tighter than every operator (`A + B\|Round()` is `A + (B\|Round())`), unary `-` included (`-4\|Sqrt()` is `-(sqrt(4))`). Any operand can be piped, a literal too (`Age + 2\|Pow(3)`, `Age + "ab"\|Length`), and whitespace is allowed around `\|`. A parenthesized group can start a chain (decision 026), and a selector wrapped entirely in parentheses is arithmetic too. A function's `(` is never a group: `Round(Price) * 2` multiplies the function's result. Operands must be numeric; dates and durations go through the date functions (decision 027). Both operands are widened to their common type, which is the result type (`Quantity + 1` → `int`, `Price * 3` → `decimal`, nullable if either operand is). | `Amount - 3 - 2`, `(Age + 1)\|Round()` |
 
 **Reserved characters.** `$` and `:` are reserved outside quoted strings. An unquoted one anywhere, in either form,
@@ -221,7 +221,7 @@ followed by a property name."; an unknown escaped name is reported without the `
 found", positioned at the name).
 
 `SelectorLiteral.Format(value)` writes any of these literals from a .NET value (`int`, `long`, `double`, `float`,
-`decimal`, `bool`, `string`, `DateTime`, `DateOnly`, `TimeOnly`). Use it instead of building literal text by hand.
+`decimal`, `bool`, `string`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`). Use it instead of building literal text by hand.
 Values typed by end users should travel as filter values (QueryShaper's `ConditionNode.Value`), not inside selector text.
 
 All built-in function names are constants on `SelectorDefaults` (`SelectorDefaults.ElementFirst` is `"First"`).
@@ -261,7 +261,7 @@ Prefer those constants to string literals in your code.
 | Ordering | `OrderBy`, `OrderByDescending`, `ThenBy`, `ThenByDescending` |
 | Math | `Ceiling`, `Floor`, `Round`, `Truncate`, `Sign`, `Pow`, `Sqrt`, `Exp`, `Log`, `Log10`, `Sin`, `Cos`, `Tan`, `Asin`, `Acos`, `Atan`, `Atan2`, `Greatest`, `Least` |
 | String | `ToUpper`, `ToLower`, `Trim`, `TrimStart`, `TrimEnd`, `Substring`, `IndexOf`, `Replace`, `Contains`, `StartsWith`, `EndsWith`, `Concat`, `Join`, `Compare`, `IsNullOrEmpty`, `IsNullOrWhiteSpace`. A string's length is its `Length` property. |
-| Date | `DateTime`, `DateOnly`, `TimeOnly` (literals), `AddYears`, `AddMonths`, `AddDays`, `AddHours`, `AddMinutes`, `AddSeconds`, `AddMilliseconds`, `DiffYears`, `DiffMonths`, `DiffWeeks`, `DiffDays`, `DiffHours`, `DiffMinutes`, `DiffSeconds`, `Now`, `UtcNow`, `NowOffset`, `UtcNowOffset`, `Today`. The family is meant to grow (decision 017.9; roadmap). |
+| Date | `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly` (literals), `AddYears`, `AddMonths`, `AddDays`, `AddHours`, `AddMinutes`, `AddSeconds`, `AddMilliseconds`, `DiffYears`, `DiffMonths`, `DiffWeeks`, `DiffDays`, `DiffHours`, `DiffMinutes`, `DiffSeconds`, `Now`, `UtcNow`, `NowOffset`, `UtcNowOffset`, `Today`. The family is meant to grow (decision 017.9; roadmap). |
 | Null handling | `Coalesce` |
 | Conditional | `If`, `Switch` (SQL's `CASE`; see [Conditional values](#conditional-values-if-and-switch)) |
 | Conversion | `ToInt`, `ToLong`, `ToDouble`, `ToDecimal`, `ToText` (casts; see [Casts](#casts-toint-totext-and-the-like)) |
@@ -272,7 +272,10 @@ name table.
 
 Each `Add…` function accepts only the date types that have that method: `AddYears`, `AddMonths` and `AddDays` take
 `DateTime`, `DateTimeOffset` and `DateOnly`; `AddHours` and `AddMinutes` take `DateTime`, `DateTimeOffset` and
-`TimeOnly`; `AddSeconds` and `AddMilliseconds` take `DateTime` and `DateTimeOffset`. `ThenBy` and `ThenByDescending`
+`TimeOnly`; `AddSeconds` and `AddMilliseconds` take `DateTime` and `DateTimeOffset`. On a `DateTimeOffset`, SQL
+Server and PostgreSQL translate the `Add…` functions, comparisons and `Min` / `Max`; SQLite stores the value as text and
+translates none of them (only `==`, which compares the text), so there they work only in a final projection, which EF
+reads in memory. `ThenBy` and `ThenByDescending`
 need an ordered collection, so they follow `OrderBy()` or `OrderByDescending()`. Both are checked when the selector is parsed (decision 035).
 
 **Date differences** (decision 065). `DiffDays`, `DiffHours`, `DiffMinutes` and `DiffSeconds` give the

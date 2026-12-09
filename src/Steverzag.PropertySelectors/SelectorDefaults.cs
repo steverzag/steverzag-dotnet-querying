@@ -178,6 +178,11 @@ namespace Steverzag.PropertySelectors
 		public const string DateToday = "Today";
 		/// <summary><c>DateTime()</c>: a <see cref="DateTime"/> literal from a quoted string, read in the invariant culture, such as <c>"2024-01-31T08:30:00Z"</c>.</summary>
 		public const string DateTimeLiteral = "DateTime";
+		/// <summary>
+		/// <c>DateTimeOffset()</c>: a <see cref="DateTimeOffset"/> literal from a quoted string with <c>Z</c> or an offset, read
+		/// in the invariant culture, such as <c>"2024-01-31T08:30:00+02:00"</c>. The offset is kept.
+		/// </summary>
+		public const string DateTimeOffsetLiteral = "DateTimeOffset";
 		/// <summary><c>DateOnly()</c>: a <see cref="DateOnly"/> literal from a quoted string, read in the invariant culture, such as <c>"2024-01-31"</c>.</summary>
 		public const string DateOnlyLiteral = "DateOnly";
 		/// <summary><c>TimeOnly()</c>: a <see cref="TimeOnly"/> literal from a quoted string, read in the invariant culture, such as <c>"08:30"</c>.</summary>
