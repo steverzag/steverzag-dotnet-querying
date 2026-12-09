@@ -771,6 +771,20 @@ limit error has no `Position`, and its `Selector` is the whole text.
 a 2,001-character selector               → The selector is 2001 characters long; the limit is 2000 (SelectorLimits.MaxLength).
 ```
 
+### What's left to you
+
+PropertySelectors parses text into expressions; what runs them, and who may send them, is the app's:
+
+- **Register your functions at startup.** Call `SelectorRegistry.RegisterAssembly` (or a set's `RegisterAssembly`)
+  once, before the first parse; see [Extending: custom functions](#extending-custom-functions).
+- **Turn function sets on where they apply.** A set's functions parse only where it's passed (`Parse` and
+  `CompleteWith` with the set).
+- **Custom functions run on client input.** A function in the main registry can be used by any selector, so register
+  only functions that are safe on untrusted text, and keep costly ones in a set.
+- **Hide members a client shouldn't reach** with a `MemberFilter`; the default allows every public property.
+- **Running the expression** is the caller's: a database may not translate what .NET can express (QueryShaper's
+  provider guards cover that).
+
 ## Casts: `ToInt`, `ToText` and the like
 
 The casts convert the piped value to another type, translated by the provider (decision 093.7, after a probe on
