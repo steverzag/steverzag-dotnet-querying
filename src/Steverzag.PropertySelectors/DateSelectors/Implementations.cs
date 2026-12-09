@@ -8,16 +8,6 @@ namespace Steverzag.PropertySelectors.DateSelectors
 	{
 		private static readonly Type[] SupportedDateTypes = [typeof(DateTime), typeof(DateTimeOffset), typeof(DateOnly), typeof(TimeOnly)];
 
-		public static Expression CreateDateComponentAccess(this Expression? target, string componentName, PropertySelector parameter)
-		{
-			var instanceExpr = target.CreateDateInstanceExpression(parameter, componentName);
-
-			var property = instanceExpr.Type.GetProperty(componentName)
-				?? throw new InvalidOperationException($"{TypeDisplay.Name(instanceExpr.Type)} does not expose the {componentName} component.");
-
-			return Expression.Property(instanceExpr, property);
-		}
-
 		public static Expression CreateDateAddFunction(this Expression? target, string methodName, PropertySelector instanceParameter, PropertySelector amountParameter)
 			=> NullPropagation.GuardAll(
 				[SelectorExpressions.ResolveArgument(target, instanceParameter), SelectorExpressions.ResolveArgument(target, amountParameter)],
@@ -172,9 +162,6 @@ namespace Steverzag.PropertySelectors.DateSelectors
 
 			return monthsPerUnit == 1 ? complete : Expression.Divide(complete, Expression.Constant(monthsPerUnit));
 		}
-
-		private static Expression CreateDateInstanceExpression(this Expression? target, PropertySelector parameter, string functionName)
-			=> CheckDateInstance(SelectorExpressions.ResolveArgument(target, parameter), functionName);
 
 		private static Expression CheckDateInstance(Expression instanceExpr, string functionName)
 		{

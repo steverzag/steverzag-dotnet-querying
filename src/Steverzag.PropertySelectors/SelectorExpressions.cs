@@ -1,7 +1,6 @@
 using Steverzag.PropertySelectors.SelectorImplementations;
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
-using System.Reflection;
 
 namespace Steverzag.PropertySelectors
 {

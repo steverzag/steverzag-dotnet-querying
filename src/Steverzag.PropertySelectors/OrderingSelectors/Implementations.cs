@@ -1,5 +1,4 @@
 ﻿using Steverzag.PropertySelectors.SelectorImplementations;
-using System.IO;
 using System.Linq.Expressions;
 
 namespace Steverzag.PropertySelectors.OrderingSelectors

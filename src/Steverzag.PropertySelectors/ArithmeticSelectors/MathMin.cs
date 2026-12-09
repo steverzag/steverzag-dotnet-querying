@@ -1,5 +1,4 @@
 using Steverzag.PropertySelectors.Registration;
-using Steverzag.PropertySelectors.SelectorImplementations;
 
 namespace Steverzag.PropertySelectors.ArithmeticSelectors;
 

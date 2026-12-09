@@ -1,5 +1,3 @@
-using Steverzag.PropertySelectors.Registration;
-
 namespace Steverzag.PropertySelectors
 {
 	internal interface IPipeableFunctionSelector

@@ -1,4 +1,3 @@
-using Steverzag.PropertySelectors.ArithmeticSelectors;
 using System.Runtime.CompilerServices;
 
 namespace Steverzag.PropertySelectors
