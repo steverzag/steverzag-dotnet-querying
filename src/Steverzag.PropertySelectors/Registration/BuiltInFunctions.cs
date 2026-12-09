@@ -67,6 +67,7 @@ namespace Steverzag.PropertySelectors.Registration
 			ConversionSelectors.Casts.ToDouble,
 			ConversionSelectors.Casts.ToDecimal,
 			ConversionSelectors.Casts.ToText,
+			ConversionSelectors.Casts.ToDateOnly,
 
 			NullSelectors.Coalesce.Function,
 

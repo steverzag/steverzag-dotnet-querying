@@ -107,6 +107,16 @@ public class CastTests
         Assert.ThrowsAny<Exception>(() => Evaluate(text, generic: false));
     }
 
+    [Theory]
+    [InlineData("MaybeQuantity|ToLong() == null", true)]
+    [InlineData("MaybePrice|ToInt() != null", false)]
+    [InlineData("Quantity|ToDouble() > 6.5", true)]
+    public void ACastOfANullableValue_ComparesWithNull_InBothForms(string text, bool expected)
+    {
+        Assert.Equal(expected, Evaluate(text, generic: true));
+        Assert.Equal(expected, Evaluate(text, generic: false));
+    }
+
     [Fact]
     public void TheCasts_AreInTheCatalog_AsConversions()
     {

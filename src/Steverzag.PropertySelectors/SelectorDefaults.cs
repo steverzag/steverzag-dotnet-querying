@@ -208,6 +208,11 @@ namespace Steverzag.PropertySelectors
 		/// significant digits.
 		/// </summary>
 		public const string ToText = "ToText";
+		/// <summary>
+		/// <c>ToDateOnly()</c>: a <see cref="DateTime"/>'s date, as a <see cref="DateOnly"/> (<see cref="DateOnly.FromDateTime"/>).
+		/// Translated on SQLite, SQL Server and PostgreSQL.
+		/// </summary>
+		public const string ToDateOnly = "ToDateOnly";
 
 		/// <summary><c>Coalesce()</c>: the piped value, or else the first of its arguments that isn't null, like C#'s <c>??</c>.</summary>
 		public const string Coalesce = "Coalesce";

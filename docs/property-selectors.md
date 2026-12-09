@@ -31,7 +31,7 @@ Expression body = avgId.PropertyAccess(parameter);
 ## Grammar
 
 This section is the specification of the selector language, **grammar 0.8**, not yet released. 0.8 adds the
-`DateTimeOffset("…")` literal, additive; grammar 0.7, shipped with PropertySelectors `0.10.0-preview`, added the
+`DateTimeOffset("…")` literal and the `ToDateOnly()` conversion, both additive; grammar 0.7, shipped with PropertySelectors `0.10.0-preview`, added the
 [casts](#casts-toint-totext-and-the-like) (`ToInt()`, `ToText()` and the like, decision 093), additive; grammar 0.6, shipped with `0.7.0-preview` and unchanged in `0.8.0-preview` (whose function
 sets are API only) and `0.9.0-preview` (whose [caller-supplied members](#caller-supplied-members) are written like
 properties), added [caller-supplied names](#caller-supplied-names-name) (`:total`, decision 083), additive;
@@ -264,7 +264,7 @@ Prefer those constants to string literals in your code.
 | Date | `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly` (literals), `AddYears`, `AddMonths`, `AddDays`, `AddHours`, `AddMinutes`, `AddSeconds`, `AddMilliseconds`, `DiffYears`, `DiffMonths`, `DiffWeeks`, `DiffDays`, `DiffHours`, `DiffMinutes`, `DiffSeconds`, `Now`, `UtcNow`, `NowOffset`, `UtcNowOffset`, `Today`. The family is meant to grow (decision 017.9; roadmap). |
 | Null handling | `Coalesce` |
 | Conditional | `If`, `Switch` (SQL's `CASE`; see [Conditional values](#conditional-values-if-and-switch)) |
-| Conversion | `ToInt`, `ToLong`, `ToDouble`, `ToDecimal`, `ToText` (casts; see [Casts](#casts-toint-totext-and-the-like)) |
+| Conversion | `ToInt`, `ToLong`, `ToDouble`, `ToDecimal`, `ToText`, `ToDateOnly` (casts; see [Casts](#casts-toint-totext-and-the-like)) |
 
 `Min` and `Max` are aggregates over a collection; the scalar pair is `Greatest` and `Least` (SQL's `GREATEST` /
 `LEAST`): `Price|Greatest(1)` ≡ `Greatest(Price, 1)`. The token each function had in grammar 0.3 is in decision 077's
@@ -783,6 +783,7 @@ SQLite, SQL Server and PostgreSQL). They are piped only: `Quantity|ToDecimal()`,
 | `ToDouble()` | any number | `double` |
 | `ToDecimal()` | an integer | `decimal` |
 | `ToText()` | an integer, a `decimal` or a `bool` | `string` |
+| `ToDateOnly()` | a `DateTime` | `DateOnly`, its date (`DateOnly.FromDateTime`) |
 
 - **Truncated everywhere.** PostgreSQL's own cast rounds, so `ToInt()` and `ToLong()` truncate first. On SQLite,
   truncating a `decimal` needs the EF Core add-on's `UseDecimalMathAsDouble()`, as `Truncate()` does.
@@ -791,7 +792,10 @@ SQLite, SQL Server and PostgreSQL). They are piped only: `Quantity|ToDecimal()`,
 - **Not offered:** text to a number (no provider agrees: SQLite doesn't translate it, SQL Server reads `""` as 0,
   PostgreSQL reads `"0x1F"` as 31, and one bad row fails the whole query; parse text in memory instead, as QueryShaper's
   row sets do); a `double` to `decimal` (SQL Server keeps two decimals, SQLite gives text); a `double` to text (SQL
-  Server keeps six significant digits); and dates, `Guid`, `char` and enums, which no probe covered yet.
+  Server keeps six significant digits); a `DateTime` to a `TimeOnly` (SQLite doesn't translate it) and a
+  `DateTimeOffset` to a `DateOnly` or `TimeOnly` (only PostgreSQL translates it, and the local and UTC dates differ),
+  both left until functions can be guarded per provider; and other date conversions, `Guid`, `char` and enums, which no
+  probe covered yet.
 - `ToText()` on a `decimal` keeps the scale the database stores: `"10.50"` from a SQL Server `decimal(18, 2)` column,
   `"10.5"` from SQLite. A `bool` gives `"True"` or `"False"` everywhere.
 - A null piped value gives null, as for any function.

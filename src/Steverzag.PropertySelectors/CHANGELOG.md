@@ -17,12 +17,21 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   The rest of the date family already took a `DateTimeOffset`; it's now tested in both forms: parts through member
   access, the `Add…` functions (offset kept), `Min` / `Max`, `Coalesce`, `If` and comparisons, which compare instants.
   A built-in named `DateTimeOffset` collides with a custom function of that name registered by an application.
+- `ToDateOnly()`, piped only as the other casts: a `DateTime`'s date (`At|ToDateOnly()`, `DateOnly.FromDateTime`),
+  `DateOnly?` from a `DateTime?`. Translated on SQLite, SQL Server and PostgreSQL (filters, order, group keys). A
+  `DateTimeOffset` isn't accepted: only PostgreSQL translates it, and its local and UTC dates differ. No `ToTimeOnly()`
+  yet: SQLite doesn't translate it. Same collision note as above, for a custom function named `ToDateOnly`.
 
 ### API
 
 - `SelectorLiteral.Format(DateTimeOffset)`, and `Format(object)` takes a `DateTimeOffset`; `SelectorDefaults.DateTimeOffsetLiteral`.
+- `SelectorDefaults.ToDateOnly`.
 
 ### Fixed
+
+- In the non-generic form, a cast of a nullable value can be compared with `null`: `MaybeQuantity|ToLong() == null`
+  was rejected when parsed ("is long, which is never null"), because without a root type the cast declared its
+  non-nullable result. It now declares no type until the expression is built, as the date functions do.
 
 - In the non-generic form, an unknown property found when the expression is built now reports its position in the
   whole selector, as the generic form does: `Selector` is the whole text and `Position` points at the name, also

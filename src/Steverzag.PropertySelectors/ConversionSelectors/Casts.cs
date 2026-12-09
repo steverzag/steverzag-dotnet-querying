@@ -22,9 +22,19 @@ internal static class Casts
 		new([], (_, _) => typeof(string), _ => target => Text(Piped(target, SelectorDefaults.ToText))) { Target = IntegerOrDecimalOrBool },
 	], new() { Category = FunctionCategory.Conversion });
 
+	private static readonly ArgumentConstraint DateTimeOnly = ArgumentConstraint.Family("a DateTime", type => type == typeof(DateTime));
+
+	private static readonly MethodInfo DateOnlyFromDateTime = typeof(DateOnly).GetMethod(nameof(DateOnly.FromDateTime), [typeof(DateTime)])!;
+
+	internal static readonly BuiltInFunction ToDateOnly = new(SelectorDefaults.ToDateOnly,
+	[
+		new([], (piped, _) => piped is null ? null : NullPropagation.LiftIfAnyNullable(typeof(DateOnly), [piped]),
+			_ => value => Expression.Call(DateOnlyFromDateTime, Piped(value, SelectorDefaults.ToDateOnly))) { Target = DateTimeOnly },
+	], new() { Category = FunctionCategory.Conversion });
+
 	private static BuiltInFunction Number(string name, Type result, ArgumentConstraint target, Func<Expression, Type, Expression> build) => new(name,
 	[
-		new([], (piped, _) => NullPropagation.LiftIfAnyNullable(result, [piped]), _ => value => build(Piped(value, name), result)) { Target = target },
+		new([], (piped, _) => piped is null ? null : NullPropagation.LiftIfAnyNullable(result, [piped]), _ => value => build(Piped(value, name), result)) { Target = target },
 	], new() { Category = FunctionCategory.Conversion });
 
 	private static Expression Piped(Expression? target, string name)
