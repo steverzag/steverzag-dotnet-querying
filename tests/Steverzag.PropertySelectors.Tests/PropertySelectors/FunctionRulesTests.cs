@@ -103,7 +103,7 @@ public class FunctionRulesTests
     {
         var policy = SelectorPolicy.All.OnlyFunctions(f => f.Name is "Round" or "*");
 
-        policy.Parse<Item>("Price * 2|Round(1)");
+        policy.Parse<Item>("Price * 2m|Round(1)");
         Assert.Equal("'Floor' isn't available for a decimal value.", Rejected(policy, "Price|Floor()").Detail);
         Assert.Equal("'+' isn't available for a decimal value.", Rejected(policy, "Price + 1").Detail);
     }

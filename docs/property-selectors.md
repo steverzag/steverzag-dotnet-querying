@@ -746,6 +746,10 @@ Anything wrong with the selector text is a `SelectorParseException`, which deriv
   is the function as written with its piped value when that value is an argument (`Name|Sqrt()`, position 5),
   or the function alone when it's the target (`true|Trim()` → `'Trim()'`, position 0).
 
+- **The style** of every message (decision 121.4): one or two sentences, what's wrong and then what to do, names and
+  values in single quotes, C# type names (`decimal`, `List<int>`), never a .NET type's full name. A client can show
+  `Detail` as it is.
+
 ## Limits
 
 Selectors usually arrive from clients, so parsing has two limits (decision 030). Both are checked when the selector

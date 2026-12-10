@@ -55,7 +55,7 @@ namespace Steverzag.PropertySelectors.NullSelectors
 			Type unified;
 			if (underlyingTypes.All(t => !t.IsEnum && ArithmeticUtils.IsNumericType(t)))
 			{
-				unified = ArithmeticUtils.GetWiderNumericType([.. underlyingTypes]);
+				unified = ArithmeticUtils.CommonNumericType(underlyingTypes, (a, b) => ArithmeticUtils.PairDetail(SelectorDefaults.Coalesce, DescribeOperand(a), underlyingTypes[a], DescribeOperand(b), underlyingTypes[b]));
 			}
 			else
 			{

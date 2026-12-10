@@ -16,6 +16,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		private readonly string _text;
 		private readonly List<ArithmeticOperationToken> _tokens;
 		private readonly HashSet<PropertySelector> _groups = new(ReferenceEqualityComparer.Instance);
+		private readonly Dictionary<PropertySelector, ArithmeticOperationToken> _operands = new(ReferenceEqualityComparer.Instance);
 		private int _pos;
 		private bool _isCondition;
 		private NodeFactory _create = null!;
@@ -204,9 +205,11 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				{
 					var selector = ParseOperand(operand.Value);
 					SelectorLimits.ShiftPaths(mark, _text, operand.Position);
-					return _isCondition && selector is ILiteralSelector literal && selector.ChildSelector is null
+					var result = _isCondition && selector is ILiteralSelector literal && selector.ChildSelector is null
 						? _create.Parameter(literal.Value)
 						: selector;
+					_operands[result] = operand;
+					return result;
 				}
 				catch (Exception e) when (SelectorParseException.IsSelectorError(e))
 				{
@@ -254,6 +257,25 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 			CheckPolicy(op, left);
 
+			if (right is not null)
+			{
+				var adapted = ArithmeticUtils.AdaptLiterals([left, right], [LeafType(left), LeafType(right)], [0, 1], [], (literal, target) => throw new SelectorParseException(
+					ArithmeticUtils.DoesntFitDetail(TokenOf(literal)?.Value ?? literal.ToString(), target), _text, TokenOf(literal)?.Position ?? op.Position, TokenOf(literal)?.Value ?? literal.ToString()));
+				(left, right) = (adapted[0], adapted[1]);
+				if (LeafType(left) is { } leftType && LeafType(right) is { } rightType && ArithmeticUtils.IsNumericType(leftType) && ArithmeticUtils.IsNumericType(rightType)
+					&& ArithmeticUtils.Promote(NullPropagation.Unwrap(leftType), NullPropagation.Unwrap(rightType)) is null)
+				{
+					throw new SelectorParseException(
+						ArithmeticUtils.RefusedDetail($"'{ArithmeticOperationFormatter.Symbol(@operator)}'", left.ToString(), leftType, right.ToString(), rightType),
+						_text, op.Position, op.Value);
+				}
+			}
+			else if (LeafType(left) is { } operandType && ArithmeticUtils.IsNumericType(operandType) && ArithmeticUtils.NegationType(operandType) is null)
+			{
+				throw new SelectorParseException($"'-' can't negate a ulong: '{left}' is {Metadata.TypeDisplay.Name(operandType)}. Cast it: '{left}|{SelectorDefaults.ToLong}()'.",
+					_text, op.Position, op.Value);
+			}
+
 			try
 			{
 				return _create.Arithmetic(left, right, @operator);
@@ -280,6 +302,9 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				throw SelectorParseException.From(e, _text, op.Position, op.Value);
 			}
 		}
+
+		private ArithmeticOperationToken? TokenOf(PropertySelector operand) => _operands.TryGetValue(operand, out var token) ? token : null;
+
 
 		private void CheckPolicy(ArithmeticOperationToken op, PropertySelector left)
 		{

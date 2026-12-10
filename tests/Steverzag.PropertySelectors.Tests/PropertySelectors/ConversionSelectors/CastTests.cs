@@ -55,7 +55,7 @@ public class CastTests
         { "Active|ToText()", "True", typeof(string) },
         { "Tiny|ToText()", "200", typeof(string) },
         { "(Quantity / 2)|ToDouble()", 3d, typeof(double) },
-        { "Quantity / 2|ToDouble()", 3.5d, typeof(double) },
+        { "Quantity / 2|ToDouble()", 3.5d, typeof(double?) },
         { "MaybeQuantity|ToLong()", null, typeof(long?) },
         { "MaybePrice|ToInt()", null, typeof(int?) },
         { "MaybeQuantity|ToText()", null, typeof(string) },

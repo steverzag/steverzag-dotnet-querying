@@ -9,7 +9,7 @@ internal static class Switch
 	internal static readonly IReadOnlyList<FunctionSignature> Table =
 	[
 		new([SingleValue, ArgumentConstraint.Any, ArgumentConstraint.Any], (_, a) => Implementations.SwitchResultType(a), Implementations.BindSwitch)
-		{ Rest = ArgumentConstraint.Any },
+		{ Rest = ArgumentConstraint.Any, AdaptLiterals = ArithmeticSelectors.ArithmeticUtils.LiteralsTakeTheValuesType(SelectorDefaults.Switch, Implementations.SwitchValueIndexes) },
 	];
 
 	internal static readonly BuiltInFunction Function = new(SelectorDefaults.Switch, Table,

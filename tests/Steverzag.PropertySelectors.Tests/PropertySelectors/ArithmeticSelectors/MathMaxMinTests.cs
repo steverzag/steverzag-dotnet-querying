@@ -38,14 +38,14 @@ public class MathMaxMinTests
     [InlineData("Greatest(Small, Large)", typeof(int))]
     [InlineData("Greatest(Small, Views)", typeof(long))]
     [InlineData("Greatest(Price, Small)", typeof(decimal))]
-    [InlineData("Greatest(Price, Ratio)", typeof(decimal))]
+    [InlineData("Greatest(Price|ToDouble(), Ratio)", typeof(double))]
     [InlineData("Greatest(Ratio, 1)", typeof(double))]
     [InlineData("Greatest(MaybeSmall, Large)", typeof(int))]
     [InlineData("Greatest(Large, MaybeSmall)", typeof(int))]
     [InlineData("Greatest(MaybeSmall, MaybeLarge)", typeof(int?))]
     [InlineData("Greatest(MaybePrice, Price)", typeof(decimal))]
     [InlineData("Least(MaybeSmall, MaybeLarge)", typeof(int?))]
-    [InlineData("Least(Price, Ratio)", typeof(decimal))]
+    [InlineData("Least(Price|ToDouble(), Ratio)", typeof(double))]
     [InlineData("Price|Greatest(Cost)", typeof(decimal))]
     public void DeclaresTheTypeItBuilds(string text, Type expected)
     {

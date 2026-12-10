@@ -10,6 +10,12 @@ namespace Steverzag.PropertySelectors
 			var argumentTypes = arguments.Select(a => a.Type).ToList();
 			var signature = SignatureResolver.Resolve(token, signatures, arguments, targetType, argumentTypes);
 
+			if (signature?.AdaptLiterals is { } adapt)
+			{
+				arguments = adapt(arguments, targetType, argumentTypes);
+				argumentTypes = arguments.Select(a => a.Type).ToList();
+			}
+
 			if (signature is not null && SignatureResolver.IsFullyKnown(signature, arguments, targetType, argumentTypes))
 				return new(signature, signature.ResultType(targetType, argumentTypes), signature.Bind(arguments));
 
@@ -17,19 +23,27 @@ namespace Steverzag.PropertySelectors
 
 			return new(signature, signature?.ResultType(targetType, argumentTypes), target =>
 			{
-				var builtTypes = arguments.Select(a => BuiltType(target, a, scope)).ToList();
+				var built = arguments;
+				var builtTypes = built.Select(a => BuiltType(target, a, scope)).ToList();
 				FunctionSignature resolved;
 				try
 				{
-					resolved = SignatureResolver.Resolve(token, signatures, arguments, target?.Type, builtTypes)
+					resolved = SignatureResolver.Resolve(token, signatures, built, target?.Type, builtTypes)
 						?? throw new InvalidOperationException($"{token} could not be resolved from the built argument types.");
+					if (resolved.AdaptLiterals is { } late)
+					{
+						var lateArguments = late(built, target?.Type, builtTypes);
+						if (!lateArguments.Select((a, i) => ReferenceEquals(a, arguments[i])).All(same => same))
+							built = lateArguments;
+						builtTypes = built.Select(a => BuiltType(target, a, scope)).ToList();
+					}
 					resolved.ResultType(target?.Type, builtTypes);
 				}
 				catch (Exception e) when (e is InvalidOperationException or ArgumentException && e is not SelectorParseException)
 				{
 					throw SignatureResolver.BuildError(token, arguments, e);
 				}
-				var binding = parsedBinding is not null && ReferenceEquals(resolved, signature) ? parsedBinding : resolved.Bind(arguments);
+				var binding = parsedBinding is not null && ReferenceEquals(resolved, signature) && ReferenceEquals(built, arguments) ? parsedBinding : resolved.Bind(built);
 				return binding(target);
 			});
 		}

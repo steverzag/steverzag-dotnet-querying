@@ -93,6 +93,12 @@ namespace Steverzag.PropertySelectors.ConditionalSelectors
 			}
 		}
 
+		internal static IEnumerable<int> IfValueIndexes(int count)
+			=> Enumerable.Range(0, count / 2).Select(i => 2 * i + 1).Concat(HasIfElse(count) ? [count - 1] : []);
+
+		internal static IEnumerable<int> SwitchValueIndexes(int count)
+			=> Enumerable.Range(0, (count - 1) / 2).Select(i => 2 * i + 2).Concat(HasSwitchElse(count) ? [count - 1] : []);
+
 		private static bool HasIfElse(int count) => count % 2 == 1;
 
 		private static bool HasSwitchElse(int count) => (count - 1) % 2 == 1;
@@ -161,7 +167,7 @@ namespace Steverzag.PropertySelectors.ConditionalSelectors
 			Type unified;
 			if (underlying.All(t => !t.IsEnum && ArithmeticUtils.IsNumericType(t)))
 			{
-				unified = ArithmeticUtils.GetWiderNumericType([.. underlying]);
+				unified = ArithmeticUtils.CommonNumericType(underlying, (a, b) => ArithmeticUtils.PairDetail(function, Describe(values[a]), underlying[a], Describe(values[b]), underlying[b]));
 			}
 			else
 			{

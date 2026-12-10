@@ -38,7 +38,7 @@ public class SelectorNamesTests
         { ":total", 200m, typeof(decimal) },
         { ":ten", 10, typeof(int) },
         { ":twice", 80, typeof(int) },
-        { "Quantity / :total * 100", 20m, typeof(decimal) },
+        { "Quantity / :total * 100", 20m, typeof(decimal?) },
         { "-:ten", -10, typeof(int) },
         { "(:ten + 2) * 3", 36, typeof(int) },
         { "Price > :budget", true, typeof(bool) },

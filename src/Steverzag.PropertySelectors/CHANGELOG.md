@@ -36,6 +36,16 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   apart), and `Find(name)` returns the app's when there is one.
 - Grammar: `Round` rounds a half away from zero (decision 101): `Round(2.5)` is `3` and `Round(-2.5)` is `-3`, where
   it was `2` and `-2` (banker's rounding, .NET's default). With digits too: `Round(1.25, 1)` is `1.3`.
+- Grammar: numbers combine by C#'s promotion (decision 103), in arithmetic, `Coalesce`, `If`, `Switch`, `Greatest`
+  and `Least`. A `decimal` with a `double` or `float` is a parse error with a cast hint (`Price|ToDouble() * Ratio`),
+  where it gave `decimal`; a `ulong` with a signed type is one too (`Huge|ToLong()`), and so is `-` on a `ulong`.
+  `byte` and `short` operands give `int` (`Tiny + Tiny` failed when built), and `uint` with a signed type gives `long`
+  whichever comes first. A numeric literal takes the other values' type: `Price * 1.1` is `decimal`, `Unsigned + 1` is
+  `uint`; one that doesn't fit (`Price * 1e30`) is an error at the literal. Values of one type keep it in `Coalesce`,
+  `If`, `Switch`, `Greatest` and `Least`. Comparisons are unchanged.
+- Grammar: a division by zero gives `null` (decision 120), in memory and in SQL, where it threw
+  `DivideByZeroException` (or the database's error). A division's type is nullable (`Price / Quantity` is `decimal?`)
+  unless it divides by a literal other than zero (`Quantity / 2` stays `int`). Integer division is unchanged.
 - `SelectorPolicy.Portable` is removed (decision 098.4). What a database can run is its preset's: reference the EF
   Core provider package and set `QueryShaperOptions.QueryPreset`. Outside QueryShaper, start from `SelectorPolicy.All`.
 

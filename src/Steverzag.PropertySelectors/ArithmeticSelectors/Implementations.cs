@@ -9,72 +9,63 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 	{
 
 		public static Expression CreateArithmeticOperationExpression<T>(this Expression? target, ArithmeticOperationSelector<T> selector)
-		{
-			if (selector.Operator == ArithmeticOperator.Negation)
-			{
-				var operand = SelectorExpressions.CreateMemberAccess(target, selector.LeftExpression);
-				ArithmeticUtils.RequireNumericOperands(selector, operand, null);
-				return Expression.Negate(operand);
-			}
-
-			var left = SelectorExpressions.CreateMemberAccess(target, selector.LeftExpression);
-			var right = SelectorExpressions.CreateMemberAccess(target, selector.RightExpression!);
-			ArithmeticUtils.RequireNumericOperands(selector, left, right);
-
-			var widerType = ArithmeticUtils.GetWiderNumericType(left.Type, right.Type);
-
-			if (left.Type != widerType)
-			{
-				left = Expression.Convert(left, widerType);
-			}
-			if (right.Type != widerType)
-			{
-				right = Expression.Convert(right, widerType);
-			}
-
-			return selector.Operator switch
-			{
-				ArithmeticOperator.Addition => Expression.Add(left, right),
-				ArithmeticOperator.Subtraction => Expression.Subtract(left, right),
-				ArithmeticOperator.Multiplication => Expression.Multiply(left, right),
-				ArithmeticOperator.Division => Expression.Divide(left, right),
-				_ => throw new NotSupportedException($"Operator {selector.Operator}")
-			};
-		}
+			=> CreateArithmetic(target, selector);
 
 		public static Expression CreateArithmeticOperationExpression(this Expression? target, ArithmeticOperationSelector selector)
+			=> CreateArithmetic(target, selector);
+
+		private static Expression CreateArithmetic(Expression? target, IArithmeticOperationSelector selector)
 		{
 			if (selector.Operator == ArithmeticOperator.Negation)
 			{
 				var operand = SelectorExpressions.CreateMemberAccess(target, selector.LeftExpression);
 				ArithmeticUtils.RequireNumericOperands(selector, operand, null);
-				return Expression.Negate(operand);
+				var negated = ArithmeticUtils.NegationType(operand.Type) ?? throw BuildError(selector,
+					$"'-' can't negate a ulong: '{selector.LeftExpression}' is {Metadata.TypeDisplay.Name(operand.Type)}. Cast it: '{selector.LeftExpression}|{SelectorDefaults.ToLong}()'.");
+				return Expression.Negate(operand.Type == negated ? operand : Expression.Convert(operand, negated));
 			}
 
 			var left = SelectorExpressions.CreateMemberAccess(target, selector.LeftExpression);
 			var right = SelectorExpressions.CreateMemberAccess(target, selector.RightExpression!);
 			ArithmeticUtils.RequireNumericOperands(selector, left, right);
 
-			var widerType = ArithmeticUtils.GetWiderNumericType(left.Type, right.Type);
+			left = AdaptLiteral(target, selector.LeftExpression, left, right.Type);
+			right = AdaptLiteral(target, selector.RightExpression!, right, left.Type);
 
-			if (left.Type != widerType)
-			{
-				left = Expression.Convert(left, widerType);
-			}
-			if (right.Type != widerType)
-			{
-				right = Expression.Convert(right, widerType);
-			}
+			var common = ArithmeticUtils.CommonNumericType([left.Type, right.Type], promoteAlike: true, refused: (_, _) => throw BuildError(selector,
+				ArithmeticUtils.RefusedDetail($"'{ArithmeticOperationFormatter.Symbol(selector.Operator)}'", selector.LeftExpression.ToString(), left.Type, selector.RightExpression!.ToString(), right.Type)));
+			left = left.Type == common ? left : Expression.Convert(left, common);
+			right = right.Type == common ? right : Expression.Convert(right, common);
 
 			return selector.Operator switch
 			{
 				ArithmeticOperator.Addition => Expression.Add(left, right),
 				ArithmeticOperator.Subtraction => Expression.Subtract(left, right),
 				ArithmeticOperator.Multiplication => Expression.Multiply(left, right),
-				ArithmeticOperator.Division => Expression.Divide(left, right),
+				ArithmeticOperator.Division => ArithmeticUtils.GuardsDivision(selector.RightExpression!) ? DivideOrNull(left, right) : Expression.Divide(left, right),
 				_ => throw new NotSupportedException($"Operator {selector.Operator}")
 			};
 		}
+
+		private static Expression DivideOrNull(Expression left, Expression right)
+		{
+			var result = SelectorExpressions.LiftToNullable(left.Type);
+			var zero = Expression.Constant(Convert.ChangeType(0, NullPropagation.Unwrap(right.Type), System.Globalization.CultureInfo.InvariantCulture), right.Type);
+			return Expression.Condition(Expression.Equal(right, zero), Expression.Constant(null, result), Expression.Convert(Expression.Divide(left, right), result));
+		}
+
+		private static Expression AdaptLiteral(Expression? target, PropertySelector operand, Expression built, Type otherType)
+		{
+			if (ArithmeticUtils.NumericLiteral(operand) is not { } literal || !ArithmeticUtils.IsNumericType(otherType)
+				|| ArithmeticUtils.TargetForLiteral(literal.Value.GetType(), otherType) is not { } type
+				|| ArithmeticUtils.Fit(literal.Value, type) is not { } value)
+				return built;
+			return SelectorExpressions.CreateMemberAccess(target, literal.WithValue(value));
+		}
+
+		private static SelectorParseException BuildError(IArithmeticOperationSelector selector, string detail)
+			=> new(detail, ArithmeticOperationFormatter.Format(selector), ArithmeticOperationFormatter.OperatorPosition(selector),
+				selector.Operator == ArithmeticOperator.Negation ? "-" : ArithmeticOperationFormatter.Symbol(selector.Operator).ToString());
 
 		private static readonly ConcurrentDictionary<(MethodInfo DoubleOverload, Type OperandType), MethodInfo> TypedMathMethods = new();
 
@@ -115,19 +106,22 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				: NullPropagation.LiftIfAnyNullable(doubleOverload.ForOperandType(ArithmeticUtils.GetWiderNumericType(types)).ReturnType, types);
 		}
 
-		public static Type? MaxMinResultType(IEnumerable<Type?> operandTypes)
+		public static Type? MaxMinResultType(string function, IEnumerable<Type?> operandTypes)
 		{
 			var types = operandTypes.ToList();
 			if (types.Count == 0 || types.Any(t => t is null))
 				return null;
 
-			var wider = ArithmeticUtils.GetWiderNumericType(types);
+			var wider = MaxMinCommon(function, types!);
 			var common = Nullable.GetUnderlyingType(wider) ?? wider;
 
 			return types.All(t => Nullable.GetUnderlyingType(t!) is not null)
 				? typeof(Nullable<>).MakeGenericType(common)
 				: common;
 		}
+
+		private static Type MaxMinCommon(string function, IReadOnlyList<Type?> types)
+			=> ArithmeticUtils.CommonNumericType([.. types.Select(t => t!)], (a, b) => ArithmeticUtils.PairDetail(function, a == 0 ? "the first value" : "the second value", types[a]!, b == 0 ? "the first value" : "the second value", types[b]!));
 
 		public static Expression CreateMaxOrMin(this Expression? target, PropertySelector param1, PropertySelector param2, bool max)
 		{
@@ -137,7 +131,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			if (!ArithmeticUtils.IsNumericType(a.Type) || !ArithmeticUtils.IsNumericType(b.Type))
 				throw new InvalidOperationException($"Both parameters must be of numeric types for {(max ? "Max" : "Min")} arithmetic function.");
 
-			var wider = ArithmeticUtils.GetWiderNumericType([a.Type, b.Type]);
+			var wider = MaxMinCommon(max ? SelectorDefaults.MathMax : SelectorDefaults.MathMin, [a.Type, b.Type]);
 			var common = Nullable.GetUnderlyingType(wider) ?? wider;
 			var nullableCommon = typeof(Nullable<>).MakeGenericType(common);
 

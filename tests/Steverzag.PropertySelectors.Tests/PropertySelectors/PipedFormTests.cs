@@ -67,7 +67,7 @@ public class PipedFormTests
         { "Ratio|Atan2(1)", "Atan2(Ratio, 1)" },
         { "Quantity|Greatest(10)", "Greatest(Quantity, 10)" },
         { "Quantity|Least(Digits)", "Least(Quantity, Digits)" },
-        { "Price|Greatest(Ratio)", "Greatest(Price, Ratio)" },
+        { "Price|ToDouble()|Greatest(Ratio)", "Greatest(Price|ToDouble(), Ratio)" },
         { "Price|Ceiling()", "Ceiling(Price)" },
         { "Price|Floor()", "Floor(Price)" },
         { "Price|Truncate()", "Truncate(Price)" },

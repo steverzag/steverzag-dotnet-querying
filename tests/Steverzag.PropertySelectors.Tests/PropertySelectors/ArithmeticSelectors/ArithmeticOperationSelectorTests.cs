@@ -188,11 +188,11 @@ public class ArithmeticOperationSelectorTests
     }
 
     [Fact]
-    public void Division_ByZero_ThrowsAtEvaluationTime()
+    public void Division_ByZero_GivesNull()
     {
         PropertySelector<TestItem> selector = "Amount / 0";
 
-        Assert.Throws<DivideByZeroException>(() => Evaluate<int>(selector, new TestItem { Amount = 7 }));
+        Assert.Null(Evaluate<int?>(selector, new TestItem { Amount = 7 }));
     }
 
     [Fact]

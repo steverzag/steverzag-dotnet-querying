@@ -71,7 +71,7 @@ public class BuiltInRewriteTests
         Expression? seen = null;
         var policy = SelectorPolicy.All.RewriteBuiltIn("Round", _ => true, built => seen = built);
 
-        Evaluate(policy.Parse<Item>("Price * 2|Round() + 1"));
+        Evaluate(policy.Parse<Item>("Price * 2m|Round() + 1"));
 
         Assert.IsAssignableFrom<MethodCallExpression>(seen);
     }
