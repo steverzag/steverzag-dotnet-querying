@@ -45,6 +45,9 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   selector uses the built-in named `name` on a piped type `appliesTo` accepts, the expression the built-in built goes
   through `rewrite`, which must return the same type. It never applies to an app's function that shadows the
   built-in. Several rewrites of a name run in the order they were added.
+- `SelectorPolicy.MayBeNull((type, property) => …)` (decision 102): members the predicate matches count as possibly
+  `null` whatever their type and annotation say, so null propagates through them (`Shipment.ShippedAt` reads as
+  `DateTime?`). For code without nullable annotations. It hides nothing; `And` keeps the hints of both.
 - `SelectorPolicy.And(other)`: both policies at once. Members and functions pass only where both allow them; the
   rewrites of both apply, this policy's first.
 

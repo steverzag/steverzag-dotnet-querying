@@ -71,14 +71,17 @@ namespace Steverzag.PropertySelectors
 
 		private readonly ImmutableArray<BuiltInRewrite> _rewrites;
 
+		private readonly Func<Type, PropertyInfo, bool>? _mayBeNull;
+
 		private sealed record BuiltInRewrite(string Name, Func<Type?, bool> AppliesTo, Func<Expression, Expression> Rewrite);
 
 		private SelectorPolicy(Func<MemberContext, bool> allows, bool isAll = false, SelectorMembers? members = null, Func<FunctionContext, bool>? allowsFunction = null,
-			ImmutableArray<BuiltInRewrite> rewrites = default)
+			ImmutableArray<BuiltInRewrite> rewrites = default, Func<Type, PropertyInfo, bool>? mayBeNull = null)
 		{
 			_rewrites = rewrites.IsDefault ? [] : rewrites;
 			_allows = allows;
-			IsAll = isAll && members is null && allowsFunction is null && _rewrites.IsEmpty;
+			IsAll = isAll && members is null && allowsFunction is null && _rewrites.IsEmpty && mayBeNull is null;
+			_mayBeNull = mayBeNull;
 			_members = members;
 			_allowsFunction = allowsFunction;
 		}
@@ -132,7 +135,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(hide);
 			var allows = _allows;
-			return new(context => allows(context) && !hide(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites);
+			return new(context => allows(context) && !hide(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull);
 		}
 
 		/// <summary>Returns a policy that allows only the members the predicate matches, among those this one allows.</summary>
@@ -154,7 +157,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(allow);
 			var allows = _allows;
-			return new(context => allows(context) && allow(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites);
+			return new(context => allows(context) && allow(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull);
 		}
 
 		/// <summary>Whether the policy allows a function or an operator.</summary>
@@ -182,7 +185,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(hide);
 			var allows = _allowsFunction;
-			return new(_allows, members: _members, allowsFunction: allows is null ? context => !hide(context) : context => allows(context) && !hide(context), rewrites: _rewrites);
+			return new(_allows, members: _members, allowsFunction: allows is null ? context => !hide(context) : context => allows(context) && !hide(context), rewrites: _rewrites, mayBeNull: _mayBeNull);
 		}
 
 		/// <summary>
@@ -195,7 +198,29 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(allow);
 			var allows = _allowsFunction;
-			return new(_allows, members: _members, allowsFunction: allows is null ? allow : context => allows(context) && allow(context), rewrites: _rewrites);
+			return new(_allows, members: _members, allowsFunction: allows is null ? allow : context => allows(context) && allow(context), rewrites: _rewrites, mayBeNull: _mayBeNull);
+		}
+
+		/// <summary>
+		/// Returns a policy that also counts the members the predicate matches as possibly <see langword="null"/>, whatever
+		/// their type and nullable annotation say. A value read through such a member propagates <see langword="null"/>, as
+		/// through <c>?.</c>: a value type behind it reads as nullable (<c>Shipment.ShippedAt</c> as <c>DateTime?</c>).
+		/// </summary>
+		/// <remarks>
+		/// For code without nullable annotations, where a reference reads as never <see langword="null"/>, such as an optional
+		/// navigation of an EF Core model. It hides nothing. Combined with <see cref="And"/>, a member is possibly
+		/// <see langword="null"/> when either policy says so.
+		/// </remarks>
+		/// <param name="mayBeNull">Receives the type the member is read on and the member, and returns <see langword="true"/>
+		/// when its value can be <see langword="null"/>.</param>
+		/// <returns>A new policy; this one is unchanged. It isn't <see cref="IsAll"/>.</returns>
+		/// <example><code>policy.MayBeNull((type, property) => type == typeof(Order) &amp;&amp; property.Name == nameof(Order.Shipment))</code></example>
+		public SelectorPolicy MayBeNull(Func<Type, PropertyInfo, bool> mayBeNull)
+		{
+			ArgumentNullException.ThrowIfNull(mayBeNull);
+			var previous = _mayBeNull;
+			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites,
+				mayBeNull: previous is null ? mayBeNull : (type, property) => previous(type, property) || mayBeNull(type, property));
 		}
 
 		/// <summary>
@@ -222,7 +247,7 @@ namespace Steverzag.PropertySelectors
 			ArgumentException.ThrowIfNullOrWhiteSpace(name);
 			ArgumentNullException.ThrowIfNull(appliesTo);
 			ArgumentNullException.ThrowIfNull(rewrite);
-			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites.Add(new(name, appliesTo, rewrite)));
+			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites.Add(new(name, appliesTo, rewrite)), mayBeNull: _mayBeNull);
 		}
 
 		/// <summary>
@@ -249,7 +274,10 @@ namespace Steverzag.PropertySelectors
 				allowsFunction: allowsFunction is null ? otherAllowsFunction
 					: otherAllowsFunction is null ? allowsFunction
 					: context => allowsFunction(context) && otherAllowsFunction(context),
-				rewrites: _rewrites.AddRange(other._rewrites));
+				rewrites: _rewrites.AddRange(other._rewrites),
+				mayBeNull: _mayBeNull is not { } mayBeNull ? other._mayBeNull
+					: other._mayBeNull is not { } otherMayBeNull ? mayBeNull
+					: (type, property) => mayBeNull(type, property) || otherMayBeNull(type, property));
 		}
 
 		/// <summary>
@@ -265,7 +293,7 @@ namespace Steverzag.PropertySelectors
 			ArgumentNullException.ThrowIfNull(members);
 			if (members.IsEmpty)
 				return this;
-			return new(_allows, IsAll, _members is null ? members : _members.Merge(members), _allowsFunction, _rewrites);
+			return new(_allows, IsAll, _members is null ? members : _members.Merge(members), _allowsFunction, _rewrites, _mayBeNull);
 		}
 
 		/// <summary>
@@ -398,7 +426,7 @@ namespace Steverzag.PropertySelectors
 			_pipedSource = null;
 			try
 			{
-				return SelectorMembers.Using(_members, () => SelectorNames.Using(names, () => (PropertySelector<T>)selector));
+				return NullPropagation.UsingHint(_mayBeNull, () => SelectorMembers.Using(_members, () => SelectorNames.Using(names, () => (PropertySelector<T>)selector)));
 			}
 			finally
 			{

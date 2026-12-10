@@ -86,7 +86,7 @@ internal static class TypesExtensions
 
 			if (nullReference && property.PropertyType.IsValueType && !SelectorExpressions.TryGetEnumerableElementType(property.PropertyType, out _))
 				lifted = true;
-			nullReference |= NullPropagation.IsAnnotatedNullable(property);
+			nullReference |= NullPropagation.IsAnnotatedNullable(property, owner);
 
 			currentType = property.PropertyType;
 		}

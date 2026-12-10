@@ -8,6 +8,25 @@ namespace Steverzag.PropertySelectors
 	{
 		private static readonly ConcurrentDictionary<PropertyInfo, bool> AnnotatedNullable = new();
 
+		[ThreadStatic]
+		private static Func<Type, PropertyInfo, bool>? _hint;
+
+		internal static Func<Type, PropertyInfo, bool>? Hint => _hint;
+
+		internal static T UsingHint<T>(Func<Type, PropertyInfo, bool>? hint, Func<T> action)
+		{
+			var previous = _hint;
+			_hint = hint;
+			try
+			{
+				return action();
+			}
+			finally
+			{
+				_hint = previous;
+			}
+		}
+
 		private static readonly HashSet<string> ElementMethods =
 		[
 			nameof(Enumerable.FirstOrDefault), nameof(Enumerable.LastOrDefault), nameof(Enumerable.ElementAtOrDefault),
@@ -19,6 +38,10 @@ namespace Steverzag.PropertySelectors
 
 		internal static bool IsCollection(Type type)
 			=> type != typeof(string) && SelectorExpressions.TryGetEnumerableElementType(type, out var element) && element is not null;
+
+		internal static bool IsAnnotatedNullable(PropertyInfo property, Type? owner)
+			=> IsAnnotatedNullable(property)
+				|| (owner is not null && _hint is { } hint && !property.PropertyType.IsValueType && !IsCollection(property.PropertyType) && hint(owner, property));
 
 		internal static bool IsAnnotatedNullable(PropertyInfo property)
 			=> property is SelectorMemberProperty member ? member.MayBeNull
@@ -37,7 +60,7 @@ namespace Steverzag.PropertySelectors
 			{
 				ConstantExpression constant => constant.Value is null,
 				ConditionalExpression conditional => IsNullConstant(conditional.IfTrue) || IsNullConstant(conditional.IfFalse),
-				MemberExpression { Member: PropertyInfo property } => IsAnnotatedNullable(property),
+				MemberExpression { Member: PropertyInfo property } member => IsAnnotatedNullable(property, member.Expression?.Type),
 				MethodCallExpression call => ElementMethods.Contains(call.Method.Name),
 				_ => false,
 			};

@@ -1,3 +1,4 @@
+using System.Reflection;
 using Steverzag.PropertySelectors.Registration;
 using Steverzag.PropertySelectors.ValueSelectors;
 using System.Linq.Expressions;
@@ -44,6 +45,7 @@ namespace Steverzag.PropertySelectors
 			var type = typeof(T).GetPropertyType(this, out var mayBeNull);
 			MayBeNull = mayBeNull;
 			Members = SelectorMembers.Active;
+			NullHint = NullPropagation.Hint;
 			return type;
 		}
 
@@ -179,6 +181,8 @@ namespace Steverzag.PropertySelectors
 		internal Type? NullLiftedType { get; set; }
 
 		internal bool MayBeNull { get; set; }
+
+		internal Func<Type, PropertyInfo, bool>? NullHint { get; set; }
 
 		/// <summary>
 		/// The type of the whole chain from this part on, which is the type its last part declares, or

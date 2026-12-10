@@ -106,6 +106,13 @@ namespace Steverzag.PropertySelectors
 		{
 			if (selector is null || string.IsNullOrEmpty(selector.PlainValue)) return target!;
 
+			return selector.NullHint is { } hint && hint != NullPropagation.Hint
+				? NullPropagation.UsingHint(hint, () => BuildMemberAccess(target, selector))
+				: BuildMemberAccess(target, selector);
+		}
+
+		private static Expression BuildMemberAccess(Expression? target, PropertySelector selector)
+		{
 			var previousRoot = _scopeRoot;
 			_scopeRoot = target;
 			try
