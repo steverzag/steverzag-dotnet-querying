@@ -5,7 +5,7 @@ using System.Reflection;
 namespace Steverzag.PropertySelectors
 {
 	/// <summary>
-	/// A set of member rules that <see cref="MemberFilter.Apply"/> and <see cref="MemberFilter.ApplyFromAssembly"/> add to a
+	/// A set of member rules that <see cref="SelectorPolicy.WithRules"/> and <see cref="SelectorPolicy.WithRulesFromAssembly"/> add to a
 	/// filter. Derive from <see cref="MemberRules{T}"/>.
 	/// </summary>
 	public abstract class MemberRules
@@ -14,7 +14,7 @@ namespace Steverzag.PropertySelectors
 		{
 		}
 
-		internal abstract MemberFilter ApplyTo(MemberFilter filter);
+		internal abstract SelectorPolicy ApplyTo(SelectorPolicy policy);
 	}
 
 	/// <summary>The member rules for one type, kept in a class of their own, such as one next to each entity.</summary>
@@ -35,11 +35,11 @@ namespace Steverzag.PropertySelectors
 		/// <param name="rules">The builder to add the rules to.</param>
 		public abstract void Configure(MemberRulesBuilder<T> rules);
 
-		internal sealed override MemberFilter ApplyTo(MemberFilter filter) => filter.For<T>(Configure);
+		internal sealed override SelectorPolicy ApplyTo(SelectorPolicy policy) => policy.For<T>(Configure);
 	}
 
 	/// <summary>
-	/// Collects the rules for one type, for <see cref="MemberFilter.For{T}"/> and <see cref="MemberRules{T}.Configure"/>.
+	/// Collects the rules for one type, for <see cref="SelectorPolicy.For{T}"/> and <see cref="MemberRules{T}.Configure"/>.
 	/// Rules add up and the strictest wins: <c>Hide</c>s add up, and two <c>Only</c> lists intersect.
 	/// </summary>
 	/// <typeparam name="T">The type the rules apply to, along with types derived from it.</typeparam>

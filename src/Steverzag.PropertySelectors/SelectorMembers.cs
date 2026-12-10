@@ -9,7 +9,7 @@ namespace Steverzag.PropertySelectors
 	/// <summary>
 	/// Members a type doesn't declare, each built from the row by an expression the caller supplies, such as a contact's
 	/// visits from another table. A selector writes one like a property (<c>Visits|Count()</c>, <c>Contact.Email</c>), on any
-	/// type, at any depth. Attach them to a filter with <see cref="MemberFilter.WithMembers(SelectorMembers)"/>.
+	/// type, at any depth. Attach them to a filter with <see cref="SelectorPolicy.WithMembers(SelectorMembers)"/>.
 	/// </summary>
 	/// <remarks>
 	/// A member applies to its row type and to types derived from it; a property the type declares wins over a member of
@@ -22,7 +22,7 @@ namespace Steverzag.PropertySelectors
 	/// <code>
 	/// var members = SelectorMembers.Empty
 	///     .Add&lt;Contact, IQueryable&lt;WebVisit&gt;&gt;("Visits", c => db.WebVisits.Where(v => v.ContactId == c.Id));
-	/// var count = MemberFilter.All.WithMembers(members).Parse&lt;Contact&gt;("Visits|Count()");
+	/// var count = SelectorPolicy.All.WithMembers(members).Parse&lt;Contact&gt;("Visits|Count()");
 	/// </code>
 	/// </example>
 	public sealed class SelectorMembers

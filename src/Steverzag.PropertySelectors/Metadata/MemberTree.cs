@@ -1,9 +1,9 @@
 ﻿namespace Steverzag.PropertySelectors.Metadata
 {
-	/// <summary>A node of the tree <see cref="PropertiesExplorer{T}"/> builds: one property path and what it declares.</summary>
-	public sealed class SelectorsMetaDataTree
+	/// <summary>A node of the tree <see cref="MemberExplorer{T}"/> builds: one property path and what it declares.</summary>
+	public sealed class MemberTree
 	{
-		internal SelectorsMetaDataTree(Type type, string name)
+		internal MemberTree(Type type, string name)
 		{
 			Type = type;
 			Name = name;
@@ -36,7 +36,7 @@
 		/// <summary>A C#-style name for <see cref="ElementType"/>, or <see langword="null"/> when it isn't a collection.</summary>
 		public string? ElementTypeName => ElementType is null ? null : TypeDisplay.Name(ElementType);
 
-		/// <summary>The properties reachable below this node.</summary>
-		public List<SelectorsMetaDataTree> Selectors { get; } = [];
+		/// <summary>The members reachable below this node.</summary>
+		public List<MemberTree> Members { get; } = [];
 	}
 }

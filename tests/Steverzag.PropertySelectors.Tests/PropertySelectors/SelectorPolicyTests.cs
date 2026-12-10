@@ -3,7 +3,7 @@ using Steverzag.PropertySelectors.Metadata;
 
 namespace Steverzag.PropertySelectors.Tests;
 
-public class MemberFilterTests
+public class SelectorPolicyTests
 {
     public class Line
     {
@@ -24,7 +24,7 @@ public class MemberFilterTests
         public List<Line> Lines { get; set; } = [];
     }
 
-    private static readonly MemberFilter NoSecrets = MemberFilter.All.Except((_, p) => p.Name == "Secret");
+    private static readonly SelectorPolicy NoSecrets = SelectorPolicy.All.Except((_, p) => p.Name == "Secret");
 
     [Theory]
     [InlineData("Created.Ticks")]
@@ -42,7 +42,7 @@ public class MemberFilterTests
     [InlineData("Duration.Hours")]
     public void Portable_RejectsAHiddenMember_WhereverItIsWritten(string selector)
     {
-        var ex = Assert.Throws<SelectorParseException>(() => MemberFilter.Portable.Parse<Item>(selector));
+        var ex = Assert.Throws<SelectorParseException>(() => SelectorPolicy.Portable.Parse<Item>(selector));
 
         var member = selector.Contains("Ticks") ? "Ticks" : selector.Contains("TimeOfDay") ? "TimeOfDay" : "Hours";
         Assert.Equal(selector, ex.Selector);
@@ -56,7 +56,7 @@ public class MemberFilterTests
     [InlineData("Duration.Hours", "Hours", "TimeSpan", "Property 'Hours' on 'TimeSpan' is not allowed.")]
     public void Portable_ReportsAHiddenMemberAsNotFound_AndKeepsTheReasonInside(string selector, string member, string type, string reason)
     {
-        var ex = Assert.Throws<SelectorParseException>(() => MemberFilter.Portable.Parse<Item>(selector));
+        var ex = Assert.Throws<SelectorParseException>(() => SelectorPolicy.Portable.Parse<Item>(selector));
 
         Assert.Equal($"Property '{member}' was not found on type '{type}'.", ex.Detail);
         Assert.Equal(reason, Assert.IsType<SelectorParseException>(ex.InnerException).Detail);
@@ -81,7 +81,7 @@ public class MemberFilterTests
     [InlineData("Created.Year + Age")]
     public void Portable_AcceptsAllowedMembers_AndLeavesTheCallersOwnTypesAlone(string selector)
     {
-        var filtered = MemberFilter.Portable.Parse<Item>(selector);
+        var filtered = SelectorPolicy.Portable.Parse<Item>(selector);
         PropertySelector<Item> plain = selector;
 
         Assert.Equal(plain.ToString(), filtered.ToString());
@@ -94,10 +94,10 @@ public class MemberFilterTests
     [InlineData("Secret")]
     public void All_AcceptsEverything_AsAPlainParseDoes(string selector)
     {
-        var filtered = MemberFilter.All.Parse<Item>(selector);
+        var filtered = SelectorPolicy.All.Parse<Item>(selector);
         PropertySelector<Item> plain = selector;
 
-        Assert.True(MemberFilter.All.IsAll);
+        Assert.True(SelectorPolicy.All.IsAll);
         Assert.Equal(plain.ToString(), filtered.ToString());
         Assert.Equal(plain.Type, filtered.Type);
     }
@@ -120,7 +120,7 @@ public class MemberFilterTests
     [Fact]
     public void Except_AndOnly_ComposeWithoutChangingTheOriginal()
     {
-        var filter = MemberFilter.Portable.Except((_, p) => p.Name == "Secret").Only((t, _) => t != typeof(Line));
+        var filter = SelectorPolicy.Portable.Except((_, p) => p.Name == "Secret").Only((t, _) => t != typeof(Line));
 
         Assert.Throws<SelectorParseException>(() => filter.Parse<Item>("Secret"));
         Assert.Throws<SelectorParseException>(() => filter.Parse<Item>("Created.Ticks"));
@@ -128,17 +128,17 @@ public class MemberFilterTests
         filter.Parse<Item>("Main");
         filter.Parse<Item>("Created.Year");
 
-        MemberFilter.Portable.Parse<Item>("Secret");
-        MemberFilter.Portable.Parse<Item>("Main.Weight");
+        SelectorPolicy.Portable.Parse<Item>("Secret");
+        SelectorPolicy.Portable.Parse<Item>("Main.Weight");
         Assert.False(filter.IsAll);
-        Assert.False(MemberFilter.All.Except((_, _) => false).IsAll);
+        Assert.False(SelectorPolicy.All.Except((_, _) => false).IsAll);
     }
 
     [Fact]
     public void TheFilter_SeesTheTypeTheMemberIsReadFrom()
     {
         var seen = new List<(Type, string)>();
-        var recording = MemberFilter.All.Only((t, p) => { seen.Add((t, p.Name)); return true; });
+        var recording = SelectorPolicy.All.Only((t, p) => { seen.Add((t, p.Name)); return true; });
 
         recording.Parse<Item>("Deleted.Year");
         recording.Parse<Item>("Lines.When.Day");
@@ -151,12 +151,12 @@ public class MemberFilterTests
     [Fact]
     public void TheFilter_AppliesOnlyInsideParse()
     {
-        Assert.Throws<SelectorParseException>(() => MemberFilter.Portable.Parse<Item>("Created.Ticks"));
+        Assert.Throws<SelectorParseException>(() => SelectorPolicy.Portable.Parse<Item>("Created.Ticks"));
 
         PropertySelector<Item> afterAFailure = "Created.Ticks";
         Assert.Equal(typeof(long), afterAFailure.Type);
 
-        MemberFilter.Portable.Parse<Item>("Created.Year");
+        SelectorPolicy.Portable.Parse<Item>("Created.Year");
         PropertySelector<Item> afterASuccess = "Created.Ticks";
         Assert.Equal(typeof(long), afterASuccess.Type);
     }
@@ -164,7 +164,7 @@ public class MemberFilterTests
     [Fact]
     public void TheFilter_StillReportsOtherErrorsFirst()
     {
-        var ex = Assert.Throws<SelectorParseException>(() => MemberFilter.Portable.Parse<Item>("Created.Nope"));
+        var ex = Assert.Throws<SelectorParseException>(() => SelectorPolicy.Portable.Parse<Item>("Created.Nope"));
 
         Assert.StartsWith("Property 'Nope' was not found", ex.Detail);
     }
@@ -174,20 +174,20 @@ public class MemberFilterTests
     {
         var property = typeof(Item).GetProperty(nameof(Item.Age))!;
 
-        Assert.Throws<ArgumentNullException>(() => MemberFilter.All.Allows(null!, property));
-        Assert.Throws<ArgumentNullException>(() => MemberFilter.All.Allows(typeof(Item), null!));
-        Assert.Throws<ArgumentNullException>(() => MemberFilter.All.Allows((MemberContext)null!));
-        Assert.Throws<ArgumentNullException>(() => MemberFilter.All.Except((Func<Type, PropertyInfo, bool>)null!));
-        Assert.Throws<ArgumentNullException>(() => MemberFilter.All.Only((Func<Type, PropertyInfo, bool>)null!));
-        Assert.Throws<ArgumentNullException>(() => MemberFilter.All.Except((Func<MemberContext, bool>)null!));
-        Assert.Throws<ArgumentNullException>(() => MemberFilter.All.Only((Func<MemberContext, bool>)null!));
+        Assert.Throws<ArgumentNullException>(() => SelectorPolicy.All.Allows(null!, property));
+        Assert.Throws<ArgumentNullException>(() => SelectorPolicy.All.Allows(typeof(Item), null!));
+        Assert.Throws<ArgumentNullException>(() => SelectorPolicy.All.Allows((MemberContext)null!));
+        Assert.Throws<ArgumentNullException>(() => SelectorPolicy.All.Except((Func<Type, PropertyInfo, bool>)null!));
+        Assert.Throws<ArgumentNullException>(() => SelectorPolicy.All.Only((Func<Type, PropertyInfo, bool>)null!));
+        Assert.Throws<ArgumentNullException>(() => SelectorPolicy.All.Except((Func<MemberContext, bool>)null!));
+        Assert.Throws<ArgumentNullException>(() => SelectorPolicy.All.Only((Func<MemberContext, bool>)null!));
     }
 
     [Fact]
     public void Portable_AllowsExactlyTheProbedMembers()
     {
         string[] Allowed(Type type) => [.. type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => MemberFilter.Portable.Allows(type, p)).Select(p => p.Name).Order()];
+            .Where(p => SelectorPolicy.Portable.Allows(type, p)).Select(p => p.Name).Order()];
 
         Assert.Equal(["Date", "Day", "DayOfYear", "Hour", "Minute", "Month", "Year"], Allowed(typeof(DateTime)));
         Assert.Equal(["Day", "DayOfYear", "Month", "Year"], Allowed(typeof(DateOnly)));
@@ -222,7 +222,7 @@ public class MemberFilterTests
     [InlineData("Created.Date.Year + 1", "Year", "Date")]
     public void Portable_RejectsADateMemberReadFromAnotherDateMember(string selector, string member, string source)
     {
-        var ex = Assert.Throws<SelectorParseException>(() => MemberFilter.Portable.Parse<Item>(selector));
+        var ex = Assert.Throws<SelectorParseException>(() => SelectorPolicy.Portable.Parse<Item>(selector));
 
         Assert.Equal($"Property '{member}' was not found on type 'DateTime'.", ex.Detail);
         Assert.Equal($"Property '{member}' on 'DateTime' is not allowed after '{source}'.", Assert.IsType<SelectorParseException>(ex.InnerException).Detail);
@@ -239,14 +239,14 @@ public class MemberFilterTests
     [InlineData("Created|AddDays(1)|Year")]
     public void Portable_AcceptsOneDateMemberAfterAValue_ThatNoDateMemberProduced(string selector)
     {
-        MemberFilter.Portable.Parse<Item>(selector);
+        SelectorPolicy.Portable.Parse<Item>(selector);
     }
 
     [Fact]
     public void AContextPredicate_SeesTheMemberTheValueWasReadFrom()
     {
         var seen = new List<MemberContext>();
-        var recording = MemberFilter.All.Only(context => { seen.Add(context); return true; });
+        var recording = SelectorPolicy.All.Only(context => { seen.Add(context); return true; });
 
         recording.Parse<Item>("Main.When|Day");
         recording.Parse<Item>("Deleted.Year");
@@ -268,7 +268,7 @@ public class MemberFilterTests
     [Fact]
     public void AContextRule_HidesAMemberOnlyAfterItsSource()
     {
-        var filter = MemberFilter.All.Except(context => context.Source?.Name == nameof(Item.Main) && context.Property.Name == nameof(Line.Secret));
+        var filter = SelectorPolicy.All.Except(context => context.Source?.Name == nameof(Item.Main) && context.Property.Name == nameof(Line.Secret));
 
         Assert.Throws<SelectorParseException>(() => filter.Parse<Item>("Main.Secret"));
         Assert.Throws<SelectorParseException>(() => filter.Parse<Item>("Main|Secret"));
@@ -281,7 +281,7 @@ public class MemberFilterTests
     public void TheSourceDoesNotCrossAFunction_OrLeakIntoTheNextParse()
     {
         var sources = new List<string?>();
-        var recording = MemberFilter.All.Only(context => { if (context.Type == typeof(DateTime)) sources.Add(context.Source?.Name); return true; });
+        var recording = SelectorPolicy.All.Only(context => { if (context.Type == typeof(DateTime)) sources.Add(context.Source?.Name); return true; });
 
         recording.Parse<Item>("Created|AddDays(1)|Year");
         recording.Parse<Item>("Lines|First()|When.Day");
@@ -295,26 +295,26 @@ public class MemberFilterTests
         [Fact]
         public void AContextRule_HidesTheMembersBehindItsSource()
         {
-            var filter = MemberFilter.All.Except(context => context.Source?.Name == nameof(Item.Main));
-            var paths = Nodes(new PropertiesExplorer<Item>().ExplorePropertiesTree(4, filter)).Select(n => n.Path).ToList();
+            var filter = SelectorPolicy.All.Except(context => context.Source?.Name == nameof(Item.Main));
+            var paths = Nodes(new MemberExplorer<Item>().Explore(4, filter)).Select(n => n.Path).ToList();
 
             Assert.Contains("Main", paths);
             Assert.DoesNotContain(paths, p => p.StartsWith("Main."));
             Assert.Contains("Lines.Weight", paths);
         }
 
-        private static IEnumerable<SelectorsMetaDataTree> Nodes(SelectorsMetaDataTree node) =>
-            node.Selectors.SelectMany(child => Nodes(child).Prepend(child));
+        private static IEnumerable<MemberTree> Nodes(MemberTree node) =>
+            node.Members.SelectMany(child => Nodes(child).Prepend(child));
 
-        private static List<string> Paths(MemberFilter? filter)
-            => [.. Nodes(new PropertiesExplorer<Item>().ExplorePropertiesTree(4, filter)).Select(n => n.Path)];
+        private static List<string> Paths(SelectorPolicy? filter)
+            => [.. Nodes(new MemberExplorer<Item>().Explore(4, filter)).Select(n => n.Path)];
 
         [Fact]
         public void WithoutAFilter_TheTreeListsEverything()
         {
             var paths = Paths(null);
 
-            Assert.Equal(paths, Paths(MemberFilter.All));
+            Assert.Equal(paths, Paths(SelectorPolicy.All));
             Assert.Contains("Created.Ticks", paths);
             Assert.Contains("Created.TimeOfDay.Hours", paths);
             Assert.Contains("Secret", paths);
@@ -323,7 +323,7 @@ public class MemberFilterTests
         [Fact]
         public void Portable_HidesMembersAndTheirSubtrees()
         {
-            var paths = Paths(MemberFilter.Portable);
+            var paths = Paths(SelectorPolicy.Portable);
 
             Assert.DoesNotContain(paths, p => p.EndsWith(".Ticks"));
             Assert.DoesNotContain(paths, p => p.Contains("TimeOfDay"));
@@ -339,7 +339,7 @@ public class MemberFilterTests
         [Fact]
         public void EveryPathInAFilteredTree_ParsesThroughTheSameFilter()
         {
-            var filter = MemberFilter.Portable.Except((_, p) => p.Name == "Secret");
+            var filter = SelectorPolicy.Portable.Except((_, p) => p.Name == "Secret");
             var paths = Paths(filter);
 
             Assert.DoesNotContain(paths, p => p.EndsWith("Secret"));

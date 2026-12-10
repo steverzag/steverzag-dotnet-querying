@@ -86,12 +86,12 @@ namespace Steverzag.PropertySelectors
 			}));
 		}
 
-		/// <summary>Parses selector text against <typeparamref name="T"/> with these names and no member filter.</summary>
+		/// <summary>Parses selector text against <typeparamref name="T"/> with these names and no selector policy.</summary>
 		/// <typeparam name="T">The type the selector starts from.</typeparam>
 		/// <param name="selector">The selector text, such as <c>Quantity / :total * 100</c>.</param>
 		/// <returns>The parsed selector.</returns>
 		/// <exception cref="SelectorParseException">The text isn't a valid selector, or it uses a name the set doesn't have.</exception>
-		public PropertySelector<T> Parse<T>(string selector) => MemberFilter.All.Parse<T>(selector, this);
+		public PropertySelector<T> Parse<T>(string selector) => SelectorPolicy.All.Parse<T>(selector, this);
 
 		private SelectorNames With(string name, SelectorName entry)
 		{

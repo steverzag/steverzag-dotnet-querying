@@ -51,7 +51,7 @@ namespace Steverzag.PropertySelectors
 		/// <param name="selector">The selector text, such as <c>"Address.City"</c> or <c>"Salary|Round(2)"</c>.</param>
 		/// <exception cref="SelectorParseException">
 		/// The text isn't a valid selector for <typeparamref name="T"/>: a syntax error, an unknown property or function, a
-		/// wrong argument, a member hidden by the active <see cref="MemberFilter"/>, or a selector over the
+		/// wrong argument, a member hidden by the active <see cref="SelectorPolicy"/>, or a selector over the
 		/// <see cref="SelectorLimits"/>.
 		/// </exception>
 		public static implicit operator PropertySelector<T>(string selector)
@@ -111,8 +111,8 @@ namespace Steverzag.PropertySelectors
 						return result is null ? valueSelector : throw PropertySelectorUtils.LiteralAfterPipe(selectorPart);
 
 					PropertySelectorUtils.ValidatePropertyPath(selectorPart);
-					if (MemberFilter.IsActive)
-						MemberFilter.PipeFrom(LastSegment(result));
+					if (SelectorPolicy.IsActive)
+						SelectorPolicy.PipeFrom(LastSegment(result));
 					return PropertySelectorUtils.CreatePropertySegment(selectorPart, currentIterationType);
 				});
 

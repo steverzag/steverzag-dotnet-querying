@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace Steverzag.PropertySelectors.Tests.MetaData;
 
-public class PropertiesExplorerTests
+public class MemberExplorerTests
 {
     public class Line
     {
@@ -38,14 +38,14 @@ public class PropertiesExplorerTests
         public int Field;
     }
 
-    private static readonly SelectorsMetaDataTree Tree = new PropertiesExplorer<Person>().ExplorePropertiesTree(4);
+    private static readonly MemberTree Tree = new MemberExplorer<Person>().Explore(4);
 
-    private static IEnumerable<SelectorsMetaDataTree> Nodes(SelectorsMetaDataTree node) =>
-        node.Selectors.SelectMany(child => Nodes(child).Prepend(child));
+    private static IEnumerable<MemberTree> Nodes(MemberTree node) =>
+        node.Members.SelectMany(child => Nodes(child).Prepend(child));
 
-    private static SelectorsMetaDataTree Node(string path) => Nodes(Tree).Single(n => n.Path == path);
+    private static MemberTree Node(string path) => Nodes(Tree).Single(n => n.Path == path);
 
-    private static List<string> Children(string path) => Node(path).Selectors.Select(n => n.Name).ToList();
+    private static List<string> Children(string path) => Node(path).Members.Select(n => n.Name).ToList();
 
     [Fact]
     public void TheRoot_IsTheExploredType_WithAnEmptyPath()
@@ -59,7 +59,7 @@ public class PropertiesExplorerTests
     [Fact]
     public void TheRoot_ListsPublicProperties_WithoutIndexersOrFields()
     {
-        Assert.Equal(["Id", "Name", "Deleted", "Phones", "Scores", "Orders", "Friends", "Boss", "Main"], Tree.Selectors.Select(n => n.Name));
+        Assert.Equal(["Id", "Name", "Deleted", "Phones", "Scores", "Orders", "Friends", "Boss", "Main"], Tree.Members.Select(n => n.Name));
     }
 
     [Fact]
@@ -138,10 +138,10 @@ public class PropertiesExplorerTests
     [Fact]
     public void MaxDepth_LimitsTheLevels()
     {
-        var tree = new PropertiesExplorer<Person>().ExplorePropertiesTree(1);
+        var tree = new MemberExplorer<Person>().Explore(1);
 
-        Assert.NotEmpty(tree.Selectors);
-        Assert.All(tree.Selectors, n => Assert.Empty(n.Selectors));
+        Assert.NotEmpty(tree.Members);
+        Assert.All(tree.Members, n => Assert.Empty(n.Members));
     }
 
     [Theory]
@@ -185,15 +185,15 @@ public class PropertiesExplorerTests
     [Fact]
     public void ExploringTwice_ReturnsTwoIndependentTrees()
     {
-        var explorer = new PropertiesExplorer<Person>();
+        var explorer = new MemberExplorer<Person>();
 
-        var first = explorer.ExplorePropertiesTree(2);
-        var second = explorer.ExplorePropertiesTree(2, MemberFilter.All.Hide<Person>(p => p.Name));
+        var first = explorer.Explore(2);
+        var second = explorer.Explore(2, SelectorPolicy.All.Hide<Person>(p => p.Name));
 
         Assert.NotSame(first, second);
-        Assert.Equal(first.Selectors.Count, first.Selectors.Select(n => n.Path).Distinct().Count());
-        Assert.Contains(first.Selectors, n => n.Path == "Name");
-        Assert.DoesNotContain(second.Selectors, n => n.Path == "Name");
-        Assert.Equal(first.Selectors.Count - 1, second.Selectors.Count);
+        Assert.Equal(first.Members.Count, first.Members.Select(n => n.Path).Distinct().Count());
+        Assert.Contains(first.Members, n => n.Path == "Name");
+        Assert.DoesNotContain(second.Members, n => n.Path == "Name");
+        Assert.Equal(first.Members.Count - 1, second.Members.Count);
     }
 }

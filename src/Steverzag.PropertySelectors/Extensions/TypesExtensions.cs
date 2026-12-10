@@ -12,7 +12,7 @@ internal static class TypesExtensions
 	internal static SelectorParseException PropertyNotFound(string propertyName, Type type, string propertyPath, int offset, Exception? innerException = null, (PropertyInfo Property, Type Type)? source = null)
 	{
 		var differentlyCased = PublicProperties(type).Concat(SelectorMembers.Active?.Of(type) ?? [])
-			.Where(property => !MemberFilter.Hides(type, property, source))
+			.Where(property => !SelectorPolicy.Hides(type, property, source))
 			.Select(property => property.Name)
 			.FirstOrDefault(name => name != propertyName && string.Equals(name, propertyName, StringComparison.OrdinalIgnoreCase));
 		var hint = differentlyCased is not null ? $" Property names are case-sensitive: '{differentlyCased}'."
@@ -32,7 +32,7 @@ internal static class TypesExtensions
 		ArgumentNullException.ThrowIfNull(propertySelector, nameof(propertySelector));
 
 		var propertyPath = propertySelector?.PlainValue;
-		var source = MemberFilter.TakePipedSource();
+		var source = SelectorPolicy.TakePipedSource();
 		var members = SelectorMembers.Active;
 
 		if (string.IsNullOrWhiteSpace(propertyPath))
@@ -75,7 +75,7 @@ internal static class TypesExtensions
 				throw PropertyNotFound(propertyName, Nullable.GetUnderlyingType(currentType) ?? currentType, propertyPath, offset, source: source);
 			}
 
-			MemberFilter.Check(owner, property, source, propertyPath, offset);
+			SelectorPolicy.Check(owner, property, source, propertyPath, offset);
 			if (property is SelectorMemberProperty member)
 			{
 				if (member.Unavailable is { } reason)
@@ -92,7 +92,7 @@ internal static class TypesExtensions
 		}
 
 		if (source is { } last)
-			MemberFilter.Remember(propertySelector!, last.Property, last.Type);
+			SelectorPolicy.Remember(propertySelector!, last.Property, last.Type);
 
 		if (lifted)
 			currentType = SelectorExpressions.LiftToNullable(currentType);

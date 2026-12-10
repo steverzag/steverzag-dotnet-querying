@@ -6,9 +6,9 @@ namespace Steverzag.PropertySelectors.Registration
 	/// <summary>
 	/// Functions kept apart from the main registry, for a library that gives them a meaning of its own. They parse only
 	/// where a caller turns the set on, by passing it to
-	/// <see cref="MemberFilter.Parse{T}(string, SelectorNames, FunctionSet[])"/> or
-	/// <see cref="MemberFilter.CompleteWith{T}(string, FunctionSet[])"/>; <see cref="Metadata.FunctionCatalog"/>,
-	/// <see cref="MemberFilter.Complete{T}(string)"/> and the default parse never see them.
+	/// <see cref="SelectorPolicy.Parse{T}(string, SelectorNames, FunctionSet[])"/> or
+	/// <see cref="SelectorPolicy.CompleteWith{T}(string, FunctionSet[])"/>; <see cref="Metadata.FunctionCatalog"/>,
+	/// <see cref="SelectorPolicy.Complete{T}(string)"/> and the default parse never see them.
 	/// </summary>
 	/// <remarks>
 	/// Get a set with <see cref="SelectorRegistry.Set{TKey}"/>. A name in a set can't also be in the main registry. Two

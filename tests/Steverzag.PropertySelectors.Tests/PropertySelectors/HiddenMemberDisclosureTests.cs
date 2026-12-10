@@ -27,9 +27,9 @@ public class HiddenMemberDisclosureTests
         public string Name { get; set; } = "";
     }
 
-    private static readonly MemberFilter NoHash = MemberFilter.All.Hide<Account>(a => a.PasswordHash);
+    private static readonly SelectorPolicy NoHash = SelectorPolicy.All.Hide<Account>(a => a.PasswordHash);
 
-    private static SelectorParseException Fails<T>(MemberFilter filter, string selector)
+    private static SelectorParseException Fails<T>(SelectorPolicy filter, string selector)
         => Assert.Throws<SelectorParseException>(() => filter.Parse<T>(selector));
 
     [Theory]
@@ -52,7 +52,7 @@ public class HiddenMemberDisclosureTests
     public void AHiddenMember_AndAMissingOne_HaveTheSameMessage()
     {
         var hidden = Fails<Account>(NoHash, "PasswordHash");
-        var missing = Fails<Bare>(MemberFilter.All, "PasswordHash");
+        var missing = Fails<Bare>(SelectorPolicy.All, "PasswordHash");
 
         Assert.Equal(missing.Message.Replace("'Bare'", "'Account'"), hidden.Message);
     }
@@ -93,7 +93,7 @@ public class HiddenMemberDisclosureTests
     [Fact]
     public void ARuleThatDependsOnTheSource_HidesTheHintToo()
     {
-        var filter = MemberFilter.All.Except(c => c.Source?.Name == nameof(Account.Work));
+        var filter = SelectorPolicy.All.Except(c => c.Source?.Name == nameof(Account.Work));
 
         Assert.Equal("Property 'Street' was not found on type 'Address'.", Fails<Account>(filter, "Work.Street").Detail);
         Assert.Equal("Property 'street' was not found on type 'Address'.", Fails<Account>(filter, "Work.street").Detail);
@@ -113,7 +113,7 @@ public class HiddenMemberDisclosureTests
     [Fact]
     public void ADateMemberAfterAnother_IsReportedAsNotFound_WithTheReasonInside()
     {
-        var ex = Assert.Throws<SelectorParseException>(() => MemberFilter.Portable.Parse<Account>("CreatedAt.Date.Year"));
+        var ex = Assert.Throws<SelectorParseException>(() => SelectorPolicy.Portable.Parse<Account>("CreatedAt.Date.Year"));
 
         Assert.Equal("Property 'Year' was not found on type 'DateTime'.", ex.Detail);
         Assert.Equal("Property 'Year' on 'DateTime' is not allowed after 'Date'.", Assert.IsType<SelectorParseException>(ex.InnerException).Detail);

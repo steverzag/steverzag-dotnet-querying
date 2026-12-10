@@ -46,7 +46,7 @@ public class SelectorMembersTests
         .Add<Contact, IQueryable<Visit>>("Visits", c => Visits.AsQueryable().Where(v => v.ContactId == c.Id))
         .Add<Visit, Contact>("Contact", v => Contacts.AsQueryable().Where(c => (int?)c.Id == v.ContactId).FirstOrDefault()!);
 
-    private static readonly MemberFilter Filter = MemberFilter.All.WithMembers(Members);
+    private static readonly SelectorPolicy Filter = SelectorPolicy.All.WithMembers(Members);
 
     private static object? Evaluate<T>(PropertySelector<T> selector, T row)
     {
@@ -131,7 +131,7 @@ public class SelectorMembersTests
     [Fact]
     public void ADeclaredProperty_WinsOverAMemberOfABaseType()
     {
-        var filter = MemberFilter.All.WithMembers(SelectorMembers.Empty.Add<Contact, string>("Tier", c => "member"));
+        var filter = SelectorPolicy.All.WithMembers(SelectorMembers.Empty.Add<Contact, string>("Tier", c => "member"));
 
         Assert.Equal("gold", Evaluate(filter.Parse<VipContact>("Tier"), new VipContact()));
         Assert.Equal("member", Evaluate(filter.Parse<Contact>("Tier"), new Contact()));
@@ -140,7 +140,7 @@ public class SelectorMembersTests
     [Fact]
     public void AMemberOfADerivedType_WinsOverOneOfItsBase()
     {
-        var filter = MemberFilter.All.WithMembers(SelectorMembers.Empty
+        var filter = SelectorPolicy.All.WithMembers(SelectorMembers.Empty
             .Add<Contact, string>("Label", c => "contact")
             .Add<VipContact, string>("Label", c => "vip"));
 
@@ -153,7 +153,7 @@ public class SelectorMembersTests
     [InlineData(false)]
     public void WithoutMembers_AMemberIsNotFound(bool plain)
     {
-        var exception = Assert.Throws<SelectorParseException>(() => plain ? (PropertySelector<Contact>)"Visits|Count()" : MemberFilter.All.Parse<Contact>("Visits|Count()"));
+        var exception = Assert.Throws<SelectorParseException>(() => plain ? (PropertySelector<Contact>)"Visits|Count()" : SelectorPolicy.All.Parse<Contact>("Visits|Count()"));
 
         Assert.Equal("Property 'Visits' was not found on type 'Contact'.", exception.Detail);
     }
@@ -188,7 +188,7 @@ public class SelectorMembersTests
     [Fact]
     public void AnUnavailableMember_IsOffered_AndReadingItGivesTheReason_AtItsPosition()
     {
-        var filter = MemberFilter.All.WithMembers(SelectorMembers.Empty
+        var filter = SelectorPolicy.All.WithMembers(SelectorMembers.Empty
             .Add<Contact, IQueryable<Visit>>("Visits", c => Visits.AsQueryable().Where(v => v.ContactId == c.Id))
             .AddUnavailable<Visit, Contact>("Contact", "Contacts live elsewhere; blend them."));
 
@@ -249,13 +249,13 @@ public class SelectorMembersTests
     [Fact]
     public void WithMembers_Adds_AndTheFilterIsNoLongerAll()
     {
-        var filter = MemberFilter.All
+        var filter = SelectorPolicy.All
             .WithMembers(SelectorMembers.Empty.Add<Contact, IQueryable<Visit>>("Visits", c => Visits.AsQueryable().Where(v => v.ContactId == c.Id)))
             .WithMembers(SelectorMembers.Empty.Add<Visit, int>("Twice", v => v.Seconds * 2));
 
         Assert.Equal(240, Evaluate(filter.Parse<Contact>("Visits|Sum(Twice)"), Contacts[0]));
         Assert.False(filter.IsAll);
-        Assert.True(MemberFilter.All.WithMembers(SelectorMembers.Empty).IsAll);
+        Assert.True(SelectorPolicy.All.WithMembers(SelectorMembers.Empty).IsAll);
     }
 
     [Fact]
@@ -286,7 +286,7 @@ public class SelectorMembersTests
     {
         var members = Members.Add<Visit, int>("Visits", v => 1);
 
-        Assert.Equal(1, Evaluate(MemberFilter.All.WithMembers(members).Parse<Visit>("Visits"), Visits[0]));
+        Assert.Equal(1, Evaluate(SelectorPolicy.All.WithMembers(members).Parse<Visit>("Visits"), Visits[0]));
     }
 
     [Fact]
@@ -295,19 +295,19 @@ public class SelectorMembersTests
         Assert.Contains(Filter.Complete<Contact>("").Members, m => m.Name == "Visits" && m.ChainType == typeof(IQueryable<Visit>));
         Assert.Contains(Filter.Complete<Visit>("Contact.").Members, m => m.Name == "Email" && m.ChainType == typeof(string));
         Assert.Contains(Filter.Complete<Contact>("Visits|First()|").Members, m => m.Name == "Contact");
-        Assert.DoesNotContain(MemberFilter.All.Complete<Contact>("").Members, m => m.Name == "Visits");
+        Assert.DoesNotContain(SelectorPolicy.All.Complete<Contact>("").Members, m => m.Name == "Visits");
         Assert.DoesNotContain(Filter.Except(c => c.Property.Name == "Visits").Complete<Contact>("").Members, m => m.Name == "Visits");
     }
 
     [Fact]
     public void TheExplorer_ListsMembers_AndWhatIsBehindThem()
     {
-        var tree = new PropertiesExplorer<Visit>().ExplorePropertiesTree(2, Filter);
+        var tree = new MemberExplorer<Visit>().Explore(2, Filter);
 
-        var contact = Assert.Single(tree.Selectors, s => s.Path == "Contact");
+        var contact = Assert.Single(tree.Members, s => s.Path == "Contact");
         Assert.Equal(typeof(Contact), contact.Type);
-        Assert.Contains(contact.Selectors, s => s.Path == "Contact.Email");
-        Assert.DoesNotContain(new PropertiesExplorer<Visit>().ExplorePropertiesTree(2).Selectors, s => s.Path == "Contact");
+        Assert.Contains(contact.Members, s => s.Path == "Contact.Email");
+        Assert.DoesNotContain(new MemberExplorer<Visit>().Explore(2).Members, s => s.Path == "Contact");
     }
 
     [Theory]
@@ -317,7 +317,7 @@ public class SelectorMembersTests
     [InlineData("Visits|First()|Contact", 1, 15, 2)]
     public void AMemberPastTheCap_IsRejected_AtItsPosition(string text, int cap, int position, int depth)
     {
-        var filter = MemberFilter.All.WithMembers(Members.WithMaxDepth(cap));
+        var filter = SelectorPolicy.All.WithMembers(Members.WithMaxDepth(cap));
 
         var exception = Assert.Throws<SelectorParseException>(() => filter.Parse<Contact>(text));
 
@@ -328,7 +328,7 @@ public class SelectorMembersTests
     [Fact]
     public void AMemberPastTheCap_IsRejected_AfterADot()
     {
-        var filter = MemberFilter.All.WithMembers(Members.WithMaxDepth(1));
+        var filter = SelectorPolicy.All.WithMembers(Members.WithMaxDepth(1));
 
         var exception = Assert.Throws<SelectorParseException>(() => filter.Parse<Visit>("Contact.Visits"));
 
@@ -343,7 +343,7 @@ public class SelectorMembersTests
     [InlineData("If(Visits|Count() > 0, Visits|First()|Contact|Visits|Count(), Visits|Count())")]
     public void SiblingMembers_DontAddUp(string text)
     {
-        var filter = MemberFilter.All.WithMembers(Members.WithMaxDepth(3));
+        var filter = SelectorPolicy.All.WithMembers(Members.WithMaxDepth(3));
 
         filter.Parse<Contact>(text);
     }
@@ -351,7 +351,7 @@ public class SelectorMembersTests
     [Fact]
     public void TheCap_IsCounted_PerParse()
     {
-        var filter = MemberFilter.All.WithMembers(Members.WithMaxDepth(2));
+        var filter = SelectorPolicy.All.WithMembers(Members.WithMaxDepth(2));
 
         for (var i = 0; i < 3; i++)
             filter.Parse<Contact>("Visits|First()|Contact");
@@ -360,14 +360,14 @@ public class SelectorMembersTests
     [Fact]
     public void TheCap_LimitsWhatCompletionAndTheExplorerOffer()
     {
-        var filter = MemberFilter.All.WithMembers(Members.WithMaxDepth(1));
+        var filter = SelectorPolicy.All.WithMembers(Members.WithMaxDepth(1));
 
         Assert.DoesNotContain(filter.Complete<Visit>("Contact.").Members, m => m.Name == "Visits");
         Assert.Contains(filter.Complete<Visit>("Contact.").Members, m => m.Name == "Email");
 
-        var contact = Assert.Single(new PropertiesExplorer<Visit>().ExplorePropertiesTree(3, filter).Selectors, s => s.Path == "Contact");
-        Assert.DoesNotContain(contact.Selectors, s => s.Path == "Contact.Visits");
-        Assert.Contains(contact.Selectors, s => s.Path == "Contact.Email");
+        var contact = Assert.Single(new MemberExplorer<Visit>().Explore(3, filter).Members, s => s.Path == "Contact");
+        Assert.DoesNotContain(contact.Members, s => s.Path == "Contact.Visits");
+        Assert.Contains(contact.Members, s => s.Path == "Contact.Email");
     }
 
     [Fact]
@@ -376,7 +376,7 @@ public class SelectorMembersTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Members.WithMaxDepth(0));
         Assert.Null(Members.MaxDepth);
 
-        var filter = MemberFilter.All.WithMembers(Members.WithMaxDepth(3)).WithMembers(SelectorMembers.Empty.Add<Visit, int>("Twice", v => v.Seconds * 2).WithMaxDepth(1));
+        var filter = SelectorPolicy.All.WithMembers(Members.WithMaxDepth(3)).WithMembers(SelectorMembers.Empty.Add<Visit, int>("Twice", v => v.Seconds * 2).WithMaxDepth(1));
 
         Assert.Throws<SelectorParseException>(() => filter.Parse<Contact>("Visits|First()|Contact"));
     }

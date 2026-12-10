@@ -17,7 +17,7 @@ namespace Steverzag.PropertySelectors.Metadata
 		Dot,
 	}
 
-	/// <summary>What can be written next in a selector, as <see cref="MemberFilter.Complete{T}(string)"/> returns it.</summary>
+	/// <summary>What can be written next in a selector, as <see cref="SelectorPolicy.Complete{T}(string)"/> returns it.</summary>
 	/// <remarks>
 	/// The text being completed is the selector at the end of the typed text: the whole text, or the current function
 	/// argument or arithmetic operand. <see cref="Argument"/> says which function argument it is, if any.
@@ -33,7 +33,7 @@ namespace Steverzag.PropertySelectors.Metadata
 	/// <param name="ChainType">
 	/// The type <paramref name="Prefix"/> builds, or <see langword="null"/> at the start and wherever nothing can be offered.
 	/// </param>
-	/// <param name="Members">The members that can follow, each of which parses after the prefix under the filter.</param>
+	/// <param name="Members">The members that can follow, each of which parses after the prefix under the policy.</param>
 	/// <param name="Functions">The functions that can follow after a <c>|</c>; empty after a <c>.</c> and at the start.</param>
 	public sealed record SelectorContinuations(
 		string Prefix,
@@ -108,7 +108,7 @@ namespace Steverzag.PropertySelectors.Metadata
 		private static readonly MethodInfo ParseAsMethod =
 			typeof(SelectorCompletion).GetMethod(nameof(ParseAs), BindingFlags.NonPublic | BindingFlags.Static)!;
 
-		private static readonly ConcurrentDictionary<Type, Func<MemberFilter, string, PropertySelector>> Parsers = new();
+		private static readonly ConcurrentDictionary<Type, Func<SelectorPolicy, string, PropertySelector>> Parsers = new();
 
 		private sealed class Level
 		{
@@ -120,22 +120,22 @@ namespace Steverzag.PropertySelectors.Metadata
 			internal int Index;
 		}
 
-		internal static SelectorContinuations Next(MemberFilter filter, Type root, string prefix)
+		internal static SelectorContinuations Next(SelectorPolicy policy, Type root, string prefix)
 		{
 			ArgumentNullException.ThrowIfNull(root);
 			ArgumentNullException.ThrowIfNull(prefix);
 
-			return Complete(filter, root, prefix);
+			return Complete(policy, root, prefix);
 		}
 
-		internal static SelectorContinuations NextOf<T>(MemberFilter filter, string prefix)
+		internal static SelectorContinuations NextOf<T>(SelectorPolicy policy, string prefix)
 		{
 			ArgumentNullException.ThrowIfNull(prefix);
 
-			return Complete(filter, typeof(T), prefix);
+			return Complete(policy, typeof(T), prefix);
 		}
 
-		private static SelectorContinuations Complete(MemberFilter filter, Type root, string text)
+		private static SelectorContinuations Complete(SelectorPolicy policy, Type root, string text)
 		{
 			var levels = new List<Level> { new() };
 			int? openQuote = null;
@@ -196,7 +196,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			SelectorArgument? argument = null;
 			foreach (var level in levels.Skip(1).Where(level => level.Token is not null))
 			{
-				argument = ArgumentOf(filter, scope, text, level);
+				argument = ArgumentOf(policy, scope, text, level);
 				scope = argument.ScopeType;
 			}
 
@@ -210,32 +210,32 @@ namespace Steverzag.PropertySelectors.Metadata
 				return new(head, separator, partial, null, [], []) { Argument = argument };
 			}
 
-			return Chain(filter, scope, segment) with { Argument = argument, Operators = OperatorsAfter(filter, scope, text, levels[^1]) };
+			return Chain(policy, scope, segment) with { Argument = argument, Operators = OperatorsAfter(policy, scope, text, levels[^1]) };
 		}
 
-		private static SelectorContinuations Chain(MemberFilter filter, Type root, string text)
+		private static SelectorContinuations Chain(SelectorPolicy policy, Type root, string text)
 		{
 			var (head, separator, partial) = Split(text);
 
 			if (separator == SelectorSeparator.None)
-				return new(string.Empty, separator, partial, null, Members(filter, root, root, string.Empty, null), []);
+				return new(string.Empty, separator, partial, null, Members(policy, root, root, string.Empty, null), []);
 
-			var chainType = TypeOf(root, Parse(filter, root, head));
+			var chainType = TypeOf(root, Parse(policy, root, head));
 			var functions = separator == SelectorSeparator.Pipe
 				? FunctionCatalog.AfterWithActiveSets(chainType).Where(match => match.Function.HasGenericForm).ToList()
 				: [];
 
 			var separatorText = separator == SelectorSeparator.Pipe ? SelectorDefaults.PropertyDelimiter : ".";
-			return new(head, separator, partial, chainType, Members(filter, root, chainType, head, separatorText), functions);
+			return new(head, separator, partial, chainType, Members(policy, root, chainType, head, separatorText), functions);
 		}
 
-		private static List<OperatorMatch> OperatorsAfter(MemberFilter filter, Type scope, string text, Level level)
+		private static List<OperatorMatch> OperatorsAfter(SelectorPolicy policy, Type scope, string text, Level level)
 		{
 			var operand = text[level.Start..].Trim();
 			List<OperatorMatch> operators;
 			if (operand == ConditionSelectors.ConditionUtils.NullKeyword && level.Start > level.ExpressionStart)
 				operators = [];
-			else if (TryTypeOf(filter, scope, operand) is { } operandType)
+			else if (TryTypeOf(policy, scope, operand) is { } operandType)
 				operators = [.. OperatorCatalog.After(operandType)];
 			else
 				return [];
@@ -244,20 +244,20 @@ namespace Steverzag.PropertySelectors.Metadata
 				operators.RemoveAll(o => o.Kind == OperatorKind.Comparison);
 
 			if (!operators.Any(o => o.Kind == OperatorKind.Logical)
-				&& TryTypeOf(filter, scope, text[level.ExpressionStart..].Trim()) == typeof(bool))
+				&& TryTypeOf(policy, scope, text[level.ExpressionStart..].Trim()) == typeof(bool))
 				operators.AddRange(OperatorCatalog.Logical);
 
 			return operators;
 		}
 
-		private static Type? TryTypeOf(MemberFilter filter, Type scope, string text)
+		private static Type? TryTypeOf(SelectorPolicy policy, Type scope, string text)
 		{
 			if (text.Length == 0)
 				return null;
 
 			try
 			{
-				return TypeOf(scope, Parse(filter, scope, text));
+				return TypeOf(scope, Parse(policy, scope, text));
 			}
 			catch (Exception e) when (e is SelectorParseException or ArgumentException or InvalidOperationException)
 			{
@@ -296,7 +296,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			return open;
 		}
 
-		private static SelectorArgument ArgumentOf(MemberFilter filter, Type? scope, string text, Level level)
+		private static SelectorArgument ArgumentOf(SelectorPolicy policy, Type? scope, string text, Level level)
 		{
 			var token = level.Token!;
 			var function = FunctionCatalog.FindWithActiveSets(token) ?? throw PropertySelectorUtils.UnknownFunction(token);
@@ -305,9 +305,9 @@ namespace Steverzag.PropertySelectors.Metadata
 			var piped = before.EndsWith(SelectorDefaults.PropertyDelimiter, StringComparison.Ordinal);
 			var target = scope;
 			if (piped && scope is not null)
-				target = TypeOf(scope, Parse(filter, scope, before[..^SelectorDefaults.PropertyDelimiter.Length]));
+				target = TypeOf(scope, Parse(policy, scope, before[..^SelectorDefaults.PropertyDelimiter.Length]));
 			else if (before.Trim().Length > 0 && scope is not null)
-				Parse(filter, scope, before + token);
+				Parse(policy, scope, before + token);
 
 			var argumentScope = !function.HasGenericForm ? null : function.Arguments switch
 			{
@@ -325,7 +325,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			return new SelectorArgument(function, level.Index, argumentScope, constraints);
 		}
 
-		private static List<MemberContinuation> Members(MemberFilter filter, Type root, Type chainType, string head, string? separator)
+		private static List<MemberContinuation> Members(SelectorPolicy policy, Type root, Type chainType, string head, string? separator)
 		{
 			var membersType = chainType;
 			if (MemberContinuation.ElementOf(membersType) is { } element)
@@ -333,7 +333,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			membersType = Nullable.GetUnderlyingType(membersType) ?? membersType;
 
 			var members = new List<MemberContinuation>();
-			foreach (var property in membersType.GetProperties(BindingFlags.Public | BindingFlags.Instance).Concat(filter.Members?.Of(membersType) ?? []))
+			foreach (var property in membersType.GetProperties(BindingFlags.Public | BindingFlags.Instance).Concat(policy.Members?.Of(membersType) ?? []))
 			{
 				if (property.GetIndexParameters().Length > 0)
 					continue;
@@ -342,7 +342,7 @@ namespace Steverzag.PropertySelectors.Metadata
 				PropertySelector selector;
 				try
 				{
-					selector = Parse(filter, root, head + separator + text);
+					selector = Parse(policy, root, head + separator + text);
 				}
 				catch (SelectorParseException ex)
 				{
@@ -357,11 +357,11 @@ namespace Steverzag.PropertySelectors.Metadata
 			return members;
 		}
 
-		private static PropertySelector Parse(MemberFilter filter, Type root, string text) =>
+		private static PropertySelector Parse(SelectorPolicy policy, Type root, string text) =>
 			Parsers.GetOrAdd(root, static type =>
-				ParseAsMethod.MakeGenericMethod(type).CreateDelegate<Func<MemberFilter, string, PropertySelector>>())(filter, text);
+				ParseAsMethod.MakeGenericMethod(type).CreateDelegate<Func<SelectorPolicy, string, PropertySelector>>())(policy, text);
 
-		private static PropertySelector ParseAs<T>(MemberFilter filter, string text) => filter.ParseWithActiveSets<T>(text, SelectorNames.Empty);
+		private static PropertySelector ParseAs<T>(SelectorPolicy policy, string text) => policy.ParseWithActiveSets<T>(text, SelectorNames.Empty);
 
 		private static Type TypeOf(Type root, PropertySelector selector) =>
 			selector.Type ?? SelectorExpressions.CreateMemberAccess(Expression.Parameter(root, "x"), selector).Type;

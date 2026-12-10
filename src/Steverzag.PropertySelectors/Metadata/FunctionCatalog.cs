@@ -57,7 +57,7 @@ namespace Steverzag.PropertySelectors.Metadata
 
 		/// <summary>
 		/// The <see cref="FunctionSet"/> the function comes from, or <see langword="null"/> for the main registry. Only
-		/// <see cref="MemberFilter.CompleteWith{T}(string, FunctionSet[])"/> lists functions from a set.
+		/// <see cref="SelectorPolicy.CompleteWith{T}(string, FunctionSet[])"/> lists functions from a set.
 		/// </summary>
 		public FunctionSet? Set { get; init; }
 	}
@@ -66,9 +66,9 @@ namespace Steverzag.PropertySelectors.Metadata
 	/// Lists the registered functions, including those registered from other assemblies, so a UI can offer them.
 	/// </summary>
 	/// <remarks>
-	/// Combine it with <see cref="PropertiesExplorer{T}"/>: pick a property from the tree, ask <see cref="After"/> what can
+	/// Combine it with <see cref="MemberExplorer{T}"/>: pick a property from the tree, ask <see cref="After"/> what can
 	/// follow its type, and repeat with the result type. To complete text as it is typed, including members after a function, use
-	/// <see cref="MemberFilter.Complete{T}(string)"/>.
+	/// <see cref="SelectorPolicy.Complete{T}(string)"/>.
 	/// </remarks>
 	public static class FunctionCatalog
 	{

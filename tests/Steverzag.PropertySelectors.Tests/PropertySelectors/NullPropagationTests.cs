@@ -184,8 +184,8 @@ public class NullPropagationTests
     [Fact]
     public void Completion_AndTheCatalog_ReportTheLiftedType()
     {
-        Assert.Equal(typeof(int?), MemberFilter.All.Complete<Item>("Optional.").Members.Single(m => m.Name == "Id").ChainType);
-        Assert.Equal(typeof(int), MemberFilter.All.Complete<Item>("Required.").Members.Single(m => m.Name == "Id").ChainType);
+        Assert.Equal(typeof(int?), SelectorPolicy.All.Complete<Item>("Optional.").Members.Single(m => m.Name == "Id").ChainType);
+        Assert.Equal(typeof(int), SelectorPolicy.All.Complete<Item>("Required.").Members.Single(m => m.Name == "Id").ChainType);
 
         var round = FunctionCatalog.After(typeof(double?)).First(m => m.Function.Name == SelectorDefaults.MathRound && m.Parameters.Count == 0);
         Assert.Equal(typeof(double?), round.ResultType);

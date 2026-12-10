@@ -125,7 +125,7 @@ namespace Steverzag.PropertySelectors
 
 		private static bool IsPropertyOf(Type? scope, string name)
 		{
-			if (scope is null || MemberFilter.IsActive)
+			if (scope is null || SelectorPolicy.IsActive)
 				return false;
 
 			var type = Nullable.GetUnderlyingType(scope) ?? scope;

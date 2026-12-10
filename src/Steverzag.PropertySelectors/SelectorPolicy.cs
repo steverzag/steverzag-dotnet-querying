@@ -6,7 +6,7 @@ using Steverzag.PropertySelectors.Registration;
 
 namespace Steverzag.PropertySelectors
 {
-	/// <summary>A member a selector reads, and where its value came from, as a <see cref="MemberFilter"/> predicate sees it.</summary>
+	/// <summary>A member a selector reads, and where its value came from, as a <see cref="SelectorPolicy"/> predicate sees it.</summary>
 	/// <param name="Type">
 	/// The type the member is read on: the underlying type for a nullable value, and the element type for a collection
 	/// projection.
@@ -20,27 +20,27 @@ namespace Steverzag.PropertySelectors
 	public sealed record MemberContext(Type Type, PropertyInfo Property, PropertyInfo? Source = null, Type? SourceType = null);
 
 	/// <summary>
-	/// Decides which members a selector may reach. The same filter hides members from <see cref="PropertiesExplorer{T}"/>
+	/// Decides which members a selector may reach. The same policy hides members from <see cref="MemberExplorer{T}"/>
 	/// and rejects them when <see cref="Parse{T}(string)"/> parses a selector.
 	/// </summary>
 	/// <remarks>
-	/// A filter is immutable: every method returns a new one, and rules compose so the strictest wins. A hidden member is
+	/// A policy is immutable: every method returns a new one, and rules compose so the strictest wins. A hidden member is
 	/// reported exactly like a missing one, so a client can't tell that it exists; the real reason is the error's
-	/// <see cref="Exception.InnerException"/>. See "Member filters" in <c>docs/property-selectors.md</c>.
+	/// <see cref="Exception.InnerException"/>. See "Selector policies" in <c>docs/property-selectors.md</c>.
 	/// </remarks>
 	/// <example>
 	/// <code>
-	/// var filter = MemberFilter.Portable.Hide&lt;Person&gt;(p => p.PasswordHash);
-	/// new PropertiesExplorer&lt;Person&gt;().ExplorePropertiesTree(4, filter); // PasswordHash is left out
-	/// filter.Parse&lt;Person&gt;("PasswordHash");                              // SelectorParseException: not found
+	/// var policy = SelectorPolicy.Portable.Hide&lt;Person&gt;(p => p.PasswordHash);
+	/// new MemberExplorer&lt;Person&gt;().Explore(4, policy);  // PasswordHash is left out
+	/// policy.Parse&lt;Person&gt;("PasswordHash");              // SelectorParseException: not found
 	/// </code>
 	/// </example>
-	public sealed class MemberFilter
+	public sealed class SelectorPolicy
 	{
 		private readonly Func<MemberContext, bool> _allows;
 
 		[ThreadStatic]
-		private static MemberFilter? _active;
+		private static SelectorPolicy? _active;
 
 		[ThreadStatic]
 		private static (PropertyInfo Property, Type Type)? _pipedSource;
@@ -49,7 +49,7 @@ namespace Steverzag.PropertySelectors
 
 		private readonly SelectorMembers? _members;
 
-		private MemberFilter(Func<MemberContext, bool> allows, bool isAll = false, SelectorMembers? members = null)
+		private SelectorPolicy(Func<MemberContext, bool> allows, bool isAll = false, SelectorMembers? members = null)
 		{
 			_allows = allows;
 			IsAll = isAll && members is null;
@@ -58,11 +58,11 @@ namespace Steverzag.PropertySelectors
 
 		internal SelectorMembers? Members => _members;
 
-		/// <summary>A filter that allows every member. It is the default wherever a filter is optional.</summary>
-		public static MemberFilter All { get; } = new(_ => true, isAll: true);
+		/// <summary>A policy that allows every member. It is the default wherever a policy is optional.</summary>
+		public static SelectorPolicy All { get; } = new(_ => true, isAll: true);
 
 		/// <summary>
-		/// A filter that restricts only the framework date and time types, <see cref="Guid"/> and <see cref="decimal"/>, to the
+		/// A policy that restricts only the framework date and time types, <see cref="Guid"/> and <see cref="decimal"/>, to the
 		/// members that filter correctly on SQLite, SQL Server and PostgreSQL. Your own types are left alone.
 		/// </summary>
 		/// <remarks>
@@ -73,12 +73,12 @@ namespace Steverzag.PropertySelectors
 		/// can't be read from a value another one produced, so <c>CreatedAt.Date</c> is allowed but
 		/// <c>CreatedAt.Date.Hour</c> isn't.
 		/// </remarks>
-		public static MemberFilter Portable { get; } = new(context => PortableMembers.Allows(context.Type, context.Property) && !PortableMembers.IsChained(context));
+		public static SelectorPolicy Portable { get; } = new(context => PortableMembers.Allows(context.Type, context.Property) && !PortableMembers.IsChained(context));
 
-		/// <summary>Whether this filter is <see cref="All"/>, which allows every member.</summary>
+		/// <summary>Whether this policy is <see cref="All"/>, which allows every member.</summary>
 		public bool IsAll { get; }
 
-		/// <summary>Whether the filter allows a member read on the root, with no source.</summary>
+		/// <summary>Whether the policy allows a member read on the root, with no source.</summary>
 		/// <param name="type">The type the member is read on.</param>
 		/// <param name="property">The member.</param>
 		/// <returns><see langword="true"/> if the member is allowed.</returns>
@@ -89,7 +89,7 @@ namespace Steverzag.PropertySelectors
 			return _allows(new MemberContext(type, property));
 		}
 
-		/// <summary>Whether the filter allows a member, given where its value came from.</summary>
+		/// <summary>Whether the policy allows a member, given where its value came from.</summary>
 		/// <param name="context">The member and its source.</param>
 		/// <returns><see langword="true"/> if the member is allowed.</returns>
 		public bool Allows(MemberContext context)
@@ -98,46 +98,46 @@ namespace Steverzag.PropertySelectors
 			return _allows(context);
 		}
 
-		/// <summary>Returns a filter that also hides every member the predicate matches.</summary>
+		/// <summary>Returns a policy that also hides every member the predicate matches.</summary>
 		/// <param name="hide">
 		/// Receives the type the member is read on and the member, and returns <see langword="true"/> to hide it. A predicate
 		/// that checks only the name applies to every type with a member of that name.
 		/// </param>
-		/// <returns>A new filter; this one is unchanged.</returns>
-		/// <example><code>MemberFilter.All.Except((_, p) => p.IsDefined(typeof(SensitiveAttribute)))</code></example>
-		public MemberFilter Except(Func<Type, PropertyInfo, bool> hide)
+		/// <returns>A new policy; this one is unchanged.</returns>
+		/// <example><code>SelectorPolicy.All.Except((_, p) => p.IsDefined(typeof(SensitiveAttribute)))</code></example>
+		public SelectorPolicy Except(Func<Type, PropertyInfo, bool> hide)
 		{
 			ArgumentNullException.ThrowIfNull(hide);
 			return Except(context => hide(context.Type, context.Property));
 		}
 
-		/// <summary>Returns a filter that also hides every member the predicate matches, which can look at the member's source.</summary>
+		/// <summary>Returns a policy that also hides every member the predicate matches, which can look at the member's source.</summary>
 		/// <param name="hide">Receives the member and where its value came from, and returns <see langword="true"/> to hide it.</param>
-		/// <returns>A new filter; this one is unchanged.</returns>
-		/// <example><code>MemberFilter.All.Except(c => c.Source?.Name == "Address") // everything behind any Address property</code></example>
-		public MemberFilter Except(Func<MemberContext, bool> hide)
+		/// <returns>A new policy; this one is unchanged.</returns>
+		/// <example><code>SelectorPolicy.All.Except(c => c.Source?.Name == "Address") // everything behind any Address property</code></example>
+		public SelectorPolicy Except(Func<MemberContext, bool> hide)
 		{
 			ArgumentNullException.ThrowIfNull(hide);
 			var allows = _allows;
 			return new(context => allows(context) && !hide(context), members: _members);
 		}
 
-		/// <summary>Returns a filter that allows only the members the predicate matches, among those this one allows.</summary>
+		/// <summary>Returns a policy that allows only the members the predicate matches, among those this one allows.</summary>
 		/// <param name="allow">Receives the type the member is read on and the member, and returns <see langword="true"/> to allow it.</param>
-		/// <returns>A new filter; this one is unchanged.</returns>
-		public MemberFilter Only(Func<Type, PropertyInfo, bool> allow)
+		/// <returns>A new policy; this one is unchanged.</returns>
+		public SelectorPolicy Only(Func<Type, PropertyInfo, bool> allow)
 		{
 			ArgumentNullException.ThrowIfNull(allow);
 			return Only(context => allow(context.Type, context.Property));
 		}
 
 		/// <summary>
-		/// Returns a filter that allows only the members the predicate matches, among those this one allows. The predicate
+		/// Returns a policy that allows only the members the predicate matches, among those this one allows. The predicate
 		/// can look at the member's source.
 		/// </summary>
 		/// <param name="allow">Receives the member and where its value came from, and returns <see langword="true"/> to allow it.</param>
-		/// <returns>A new filter; this one is unchanged.</returns>
-		public MemberFilter Only(Func<MemberContext, bool> allow)
+		/// <returns>A new policy; this one is unchanged.</returns>
+		public SelectorPolicy Only(Func<MemberContext, bool> allow)
 		{
 			ArgumentNullException.ThrowIfNull(allow);
 			var allows = _allows;
@@ -145,14 +145,14 @@ namespace Steverzag.PropertySelectors
 		}
 
 		/// <summary>
-		/// Returns a filter with the same rules that also resolves <paramref name="members"/>: members the types don't declare,
+		/// Returns a policy with the same rules that also resolves <paramref name="members"/>: members the types don't declare,
 		/// written like properties. Rules see each one as a read-only property declared on its row type.
 		/// </summary>
-		/// <param name="members">The members. They are added to those this filter already has.</param>
-		/// <returns>A new filter; this one is unchanged. It isn't <see cref="IsAll"/>.</returns>
-		/// <exception cref="ArgumentException">A member's name is already used by a member of the same type in this filter.</exception>
-		/// <example><code>MemberFilter.All.WithMembers(SelectorMembers.Empty.Add&lt;Contact, IQueryable&lt;WebVisit&gt;&gt;("Visits", c => visits.Where(v => v.ContactId == c.Id)))</code></example>
-		public MemberFilter WithMembers(SelectorMembers members)
+		/// <param name="members">The members. They are added to those this policy already has.</param>
+		/// <returns>A new policy; this one is unchanged. It isn't <see cref="IsAll"/>.</returns>
+		/// <exception cref="ArgumentException">A member's name is already used by a member of the same type in this policy.</exception>
+		/// <example><code>SelectorPolicy.All.WithMembers(SelectorMembers.Empty.Add&lt;Contact, IQueryable&lt;WebVisit&gt;&gt;("Visits", c => visits.Where(v => v.ContactId == c.Id)))</code></example>
+		public SelectorPolicy WithMembers(SelectorMembers members)
 		{
 			ArgumentNullException.ThrowIfNull(members);
 			if (members.IsEmpty)
@@ -161,14 +161,14 @@ namespace Steverzag.PropertySelectors
 		}
 
 		/// <summary>
-		/// Returns a filter with several rules for one type, named with lambdas. The rules cover <typeparamref name="T"/> and
+		/// Returns a policy with several rules for one type, named with lambdas. The rules cover <typeparamref name="T"/> and
 		/// types derived from it; other types are left alone.
 		/// </summary>
 		/// <typeparam name="T">The type the rules apply to.</typeparam>
 		/// <param name="configure">Adds the rules, such as <c>r => r.Hide(x => x.A).Only(x => x.B, x => x.C)</c>.</param>
-		/// <returns>A new filter; this one is unchanged.</returns>
+		/// <returns>A new policy; this one is unchanged.</returns>
 		/// <exception cref="ArgumentException">A lambda doesn't read one property of its parameter directly.</exception>
-		public MemberFilter For<T>(Action<MemberRulesBuilder<T>> configure)
+		public SelectorPolicy For<T>(Action<MemberRulesBuilder<T>> configure)
 		{
 			ArgumentNullException.ThrowIfNull(configure);
 			var builder = new MemberRulesBuilder<T>();
@@ -177,61 +177,61 @@ namespace Steverzag.PropertySelectors
 		}
 
 		/// <summary>
-		/// Returns a filter that also hides the named members of <typeparamref name="T"/>. Hiding a navigation also hides
+		/// Returns a policy that also hides the named members of <typeparamref name="T"/>. Hiding a navigation also hides
 		/// everything behind it.
 		/// </summary>
 		/// <typeparam name="T">The type whose members are hidden, along with types derived from it.</typeparam>
 		/// <param name="members">The members, each a lambda that reads one property of its parameter, such as <c>x => x.PasswordHash</c>.</param>
-		/// <returns>A new filter; this one is unchanged.</returns>
+		/// <returns>A new policy; this one is unchanged.</returns>
 		/// <exception cref="ArgumentException">No member is named, or a lambda doesn't read one property of its parameter directly.</exception>
-		public MemberFilter Hide<T>(params Expression<Func<T, object?>>[] members) => For<T>(rules => rules.Hide(members));
+		public SelectorPolicy Hide<T>(params Expression<Func<T, object?>>[] members) => For<T>(rules => rules.Hide(members));
 
 		/// <summary>
-		/// Returns a filter in which the named members are the only ones reachable on <typeparamref name="T"/>. Other types
+		/// Returns a policy in which the named members are the only ones reachable on <typeparamref name="T"/>. Other types
 		/// are left alone.
 		/// </summary>
 		/// <typeparam name="T">The type whose members are restricted, along with types derived from it.</typeparam>
 		/// <param name="members">The members, each a lambda that reads one property of its parameter, such as <c>x => x.Name</c>.</param>
-		/// <returns>A new filter; this one is unchanged.</returns>
+		/// <returns>A new policy; this one is unchanged.</returns>
 		/// <exception cref="ArgumentException">No member is named, or a lambda doesn't read one property of its parameter directly.</exception>
-		public MemberFilter Only<T>(params Expression<Func<T, object?>>[] members) => For<T>(rules => rules.Only(members));
+		public SelectorPolicy Only<T>(params Expression<Func<T, object?>>[] members) => For<T>(rules => rules.Only(members));
 
-		/// <summary>Returns a filter with the rules of each <see cref="MemberRules"/> class added.</summary>
+		/// <summary>Returns a policy with the rules of each <see cref="MemberRules"/> class added.</summary>
 		/// <param name="rules">The rules, such as one class per entity.</param>
-		/// <returns>A new filter; this one is unchanged.</returns>
-		public MemberFilter Apply(params MemberRules[] rules)
+		/// <returns>A new policy; this one is unchanged.</returns>
+		public SelectorPolicy WithRules(params MemberRules[] rules)
 		{
 			ArgumentNullException.ThrowIfNull(rules);
-			var filter = this;
+			var policy = this;
 			foreach (var rule in rules)
 			{
 				ArgumentNullException.ThrowIfNull(rule, nameof(rules));
-				filter = rule.ApplyTo(filter);
+				policy = rule.ApplyTo(policy);
 			}
-			return filter;
+			return policy;
 		}
 
 		/// <summary>
-		/// Returns a filter with the rules of every concrete <see cref="MemberRules{T}"/> class in an assembly that has a
+		/// Returns a policy with the rules of every concrete <see cref="MemberRules{T}"/> class in an assembly that has a
 		/// public parameterless constructor.
 		/// </summary>
 		/// <param name="assembly">The assembly to scan, such as <c>typeof(Program).Assembly</c>.</param>
-		/// <returns>A new filter; this one is unchanged.</returns>
-		public MemberFilter ApplyFromAssembly(Assembly assembly)
+		/// <returns>A new policy; this one is unchanged.</returns>
+		public SelectorPolicy WithRulesFromAssembly(Assembly assembly)
 		{
 			ArgumentNullException.ThrowIfNull(assembly);
 			var rules = assembly.GetTypes()
 				.Where(type => !type.IsAbstract && !type.ContainsGenericParameters && type.IsAssignableTo(typeof(MemberRules)) && type.GetConstructor(Type.EmptyTypes) is not null)
 				.OrderBy(type => type.FullName, StringComparer.Ordinal)
 				.Select(type => (MemberRules)Activator.CreateInstance(type)!);
-			return Apply([.. rules]);
+			return WithRules([.. rules]);
 		}
 
 		/// <summary>
-		/// Parses a selector in the generic form and checks every property it reads against this filter: in the head, after
+		/// Parses a selector in the generic form and checks every property it reads against this policy: in the head, after
 		/// a pipe, in function arguments and in arithmetic.
 		/// </summary>
-		/// <remarks>The filter applies only here. A plain parse and the non-generic form don't check members.</remarks>
+		/// <remarks>The policy applies only here. A plain parse and the non-generic form don't check members.</remarks>
 		/// <typeparam name="T">The type the selector starts from.</typeparam>
 		/// <param name="selector">The selector text.</param>
 		/// <returns>The parsed selector.</returns>
@@ -241,10 +241,10 @@ namespace Steverzag.PropertySelectors
 		public PropertySelector<T> Parse<T>(string selector) => Parse<T>(selector, SelectorNames.Empty);
 
 		/// <summary>
-		/// Parses selector text against <typeparamref name="T"/> under this filter, resolving each <c>:name</c> it uses from
+		/// Parses selector text against <typeparamref name="T"/> under this policy, resolving each <c>:name</c> it uses from
 		/// <paramref name="names"/>.
 		/// </summary>
-		/// <remarks>What a name stands for isn't checked against the filter: the caller supplied it.</remarks>
+		/// <remarks>What a name stands for isn't checked against the policy: the caller supplied it.</remarks>
 		/// <typeparam name="T">The type the selector starts from.</typeparam>
 		/// <param name="selector">The selector text, such as <c>Quantity / :total * 100</c>.</param>
 		/// <param name="names">The names the selector may use.</param>
@@ -260,7 +260,7 @@ namespace Steverzag.PropertySelectors
 		}
 
 		/// <summary>
-		/// Parses selector text against <typeparamref name="T"/> under this filter, resolving each <c>:name</c> from
+		/// Parses selector text against <typeparamref name="T"/> under this policy, resolving each <c>:name</c> from
 		/// <paramref name="names"/>, with the functions of <paramref name="sets"/> turned on.
 		/// </summary>
 		/// <remarks>
@@ -301,7 +301,7 @@ namespace Steverzag.PropertySelectors
 
 		/// <summary>
 		/// Answers "what can be written next?" for selector text being typed: the members, and after a <c>|</c> the
-		/// functions, that can follow it, under this filter.
+		/// functions, that can follow it, under this policy.
 		/// </summary>
 		/// <remarks>
 		/// The selector being completed is the one the text ends in: the whole text, or the current function argument or
@@ -309,19 +309,19 @@ namespace Steverzag.PropertySelectors
 		/// (<see cref="SelectorContinuations.Argument"/>). It is split at its last <c>|</c> or <c>.</c> outside
 		/// parentheses. The part before it is parsed as <see cref="Parse{T}(string)"/> would, and its built type decides
 		/// what follows; the part after it is returned as <see cref="SelectorContinuations.Partial"/> without narrowing the
-		/// lists. A member is listed only when the prefix with that member parses under this filter. Inside a string
+		/// lists. A member is listed only when the prefix with that member parses under this policy. Inside a string
 		/// literal nothing is offered. Use <see cref="All"/> for the unfiltered answer.
 		/// </remarks>
 		/// <typeparam name="T">The type the selector starts from.</typeparam>
 		/// <param name="prefix">The text typed so far, such as <c>Reviews|First()|</c> or <c>Reviews|OrderByDescending(Cre</c>.</param>
 		/// <returns>What can follow the prefix.</returns>
 		/// <exception cref="SelectorParseException">
-		/// The part before the last separator isn't a valid selector under this filter, or a function the text is inside of,
+		/// The part before the last separator isn't a valid selector under this policy, or a function the text is inside of,
 		/// or its piped value, isn't valid.
 		/// </exception>
 		/// <example>
 		/// <code>
-		/// var next = filter.Complete&lt;Product&gt;("Reviews|First()|");
+		/// var next = policy.Complete&lt;Product&gt;("Reviews|First()|");
 		/// // next.ChainType is ProductReview; next.Members has Stars, Customer, …; next.Functions has Coalesce().
 		/// </code>
 		/// </example>
@@ -331,7 +331,7 @@ namespace Steverzag.PropertySelectors
 		/// <param name="root">The type the selector starts from.</param>
 		/// <param name="prefix">The text typed so far.</param>
 		/// <returns>What can follow the prefix.</returns>
-		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this filter.</exception>
+		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this policy.</exception>
 		public SelectorContinuations Complete(Type root, string prefix) => SelectorRegistry.WithSets(null, () => SelectorCompletion.Next(this, root, prefix));
 
 		/// <summary>
@@ -348,7 +348,7 @@ namespace Steverzag.PropertySelectors
 		/// <param name="sets">The function sets to turn on.</param>
 		/// <returns>What can follow the prefix.</returns>
 		/// <exception cref="ArgumentException">Two of the sets have a function with the same name.</exception>
-		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this filter.</exception>
+		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this policy.</exception>
 		public SelectorContinuations CompleteWith<T>(string prefix, params FunctionSet[] sets)
 		{
 			ArgumentNullException.ThrowIfNull(sets);
@@ -361,7 +361,7 @@ namespace Steverzag.PropertySelectors
 		/// <param name="sets">The function sets to turn on.</param>
 		/// <returns>What can follow the prefix.</returns>
 		/// <exception cref="ArgumentException">Two of the sets have a function with the same name.</exception>
-		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this filter.</exception>
+		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this policy.</exception>
 		public SelectorContinuations CompleteWith(Type root, string prefix, params FunctionSet[] sets)
 		{
 			ArgumentNullException.ThrowIfNull(sets);
@@ -393,9 +393,9 @@ namespace Steverzag.PropertySelectors
 
 		internal static void Check(Type type, PropertyInfo property, (PropertyInfo Property, Type Type)? source, string propertyPath, int offset)
 		{
-			if (_active is { } filter && !filter._allows(new MemberContext(type, property, source?.Property, source?.Type)))
+			if (_active is { } policy && !policy._allows(new MemberContext(type, property, source?.Property, source?.Type)))
 			{
-				var reason = source is { } from && filter._allows(new MemberContext(type, property))
+				var reason = source is { } from && policy._allows(new MemberContext(type, property))
 					? $"Property '{property.Name}' on '{TypeDisplay.Name(type)}' is not allowed after '{from.Property.Name}'."
 					: $"Property '{property.Name}' on '{TypeDisplay.Name(type)}' is not allowed.";
 				throw TypesExtensions.PropertyNotFound(property.Name, type, propertyPath, offset,
@@ -404,7 +404,7 @@ namespace Steverzag.PropertySelectors
 		}
 
 		internal static bool Hides(Type type, PropertyInfo property, (PropertyInfo Property, Type Type)? source)
-			=> _active is { } filter && !filter._allows(new MemberContext(type, property, source?.Property, source?.Type));
+			=> _active is { } policy && !policy._allows(new MemberContext(type, property, source?.Property, source?.Type));
 	}
 
 	internal static class PortableMembers

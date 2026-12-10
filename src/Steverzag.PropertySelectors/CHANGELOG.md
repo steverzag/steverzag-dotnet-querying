@@ -12,6 +12,10 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ### Breaking
 
+- `MemberFilter` is renamed `SelectorPolicy` (decision 109.1), and its `Apply` / `ApplyFromAssembly` are
+  `WithRules` / `WithRulesFromAssembly` (109.9). The explorer is renamed (109.11): `PropertiesExplorer<T>` →
+  `MemberExplorer<T>`, `ExplorePropertiesTree(maxDepth, filter)` → `Explore(maxDepth, policy)`,
+  `SelectorsMetaDataTree` → `MemberTree`, its `Selectors` → `Members`. Upgrade notes: `docs/upgrading-to-1.0.md`.
 - The obsolete members are removed (decision 095). Upgrade notes:
 
   | Removed | Use |

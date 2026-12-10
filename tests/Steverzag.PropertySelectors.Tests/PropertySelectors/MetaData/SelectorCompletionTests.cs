@@ -38,7 +38,7 @@ public class SelectorCompletionTests
     [Fact]
     public void AfterAFunctionThatReturnsAnEntity_ItsMembersFollow()
     {
-        var next = MemberFilter.All.Complete<Product>("Reviews|First()|");
+        var next = SelectorPolicy.All.Complete<Product>("Reviews|First()|");
 
         Assert.Equal("Reviews|First()", next.Prefix);
         Assert.Equal(SelectorSeparator.Pipe, next.Separator);
@@ -56,7 +56,7 @@ public class SelectorCompletionTests
     [Fact]
     public void AfterADotOnACollection_TheElementsMembersFollow_AsProjections_AndNoFunctions()
     {
-        var next = MemberFilter.All.Complete<Product>("Reviews.");
+        var next = SelectorPolicy.All.Complete<Product>("Reviews.");
 
         Assert.Equal(SelectorSeparator.Dot, next.Separator);
         Assert.True(next.IsCollection);
@@ -73,7 +73,7 @@ public class SelectorCompletionTests
     [Fact]
     public void AfterAPipeOnACollection_AggregatesFollow()
     {
-        var next = MemberFilter.All.Complete<Product>("Reviews.Stars|");
+        var next = SelectorPolicy.All.Complete<Product>("Reviews.Stars|");
 
         Assert.Equal(typeof(IEnumerable<int>), next.ChainType);
         Assert.Contains(next.Functions, f => f.Function.Name == SelectorDefaults.AvgAggregateFunction);
@@ -89,7 +89,7 @@ public class SelectorCompletionTests
     [InlineData("Price != ")]
     public void AfterAConditionOperator_TheRootsMembersFollow(string text)
     {
-        var next = MemberFilter.All.Complete<Product>(text);
+        var next = SelectorPolicy.All.Complete<Product>(text);
 
         Assert.Equal(SelectorSeparator.None, next.Separator);
         Assert.Contains("Price", Names(next));
@@ -98,7 +98,7 @@ public class SelectorCompletionTests
     [Fact]
     public void InACondition_TheOperandAfterTheOperatorIsCompleted()
     {
-        var next = MemberFilter.All.Complete<Product>("Price > 1 && Reviews|");
+        var next = SelectorPolicy.All.Complete<Product>("Price > 1 && Reviews|");
 
         Assert.Equal(typeof(List<Review>), next.ChainType);
         Assert.Contains(next.Functions, f => f.Function.Name == SelectorDefaults.CountAggregateFunction);
@@ -107,7 +107,7 @@ public class SelectorCompletionTests
     [Fact]
     public void AtTheStart_TheRootsMembersFollow_WithoutIndexers()
     {
-        var next = MemberFilter.All.Complete<Product>("");
+        var next = SelectorPolicy.All.Complete<Product>("");
 
         Assert.Equal(SelectorSeparator.None, next.Separator);
         Assert.Null(next.ChainType);
@@ -130,8 +130,8 @@ public class SelectorCompletionTests
     [InlineData("Name|Replace(\"a|b.c\", \"x\")|Le", "Name|Replace(\"a|b.c\", \"x\")", SelectorSeparator.Pipe, "Le")]
     public void TheTextIsSplitAtItsLastTopLevelSeparator_AndThePartialDoesNotNarrow(string prefix, string head, SelectorSeparator separator, string partial)
     {
-        var next = MemberFilter.All.Complete<Product>(prefix);
-        var unnarrowed = MemberFilter.All.Complete<Product>(prefix[..^partial.Length]);
+        var next = SelectorPolicy.All.Complete<Product>(prefix);
+        var unnarrowed = SelectorPolicy.All.Complete<Product>(prefix[..^partial.Length]);
 
         Assert.Equal(head, next.Prefix);
         Assert.Equal(separator, next.Separator);
@@ -147,7 +147,7 @@ public class SelectorCompletionTests
         var match = FunctionCatalog.After(typeof(DateTime?)).First(f => f.Function.Name == SelectorDefaults.Coalesce);
         Assert.Null(match.ResultType);
 
-        var next = MemberFilter.All.Complete<Product>("Deleted|Coalesce(Created)|");
+        var next = SelectorPolicy.All.Complete<Product>("Deleted|Coalesce(Created)|");
 
         Assert.Equal(typeof(DateTime), next.ChainType);
         Assert.Equal(typeof(int), Member(next, "Year").ChainType);
@@ -156,7 +156,7 @@ public class SelectorCompletionTests
     [Fact]
     public void UnderANullableValue_TheUnderlyingTypesMembersFollow()
     {
-        var next = MemberFilter.All.Complete<Product>("Deleted.");
+        var next = SelectorPolicy.All.Complete<Product>("Deleted.");
 
         Assert.Equal(typeof(int?), Member(next, "Year").ChainType);
         Assert.DoesNotContain("HasValue", Names(next));
@@ -165,7 +165,7 @@ public class SelectorCompletionTests
     [Fact]
     public void ANameThatReadsAsALiteral_IsEscaped()
     {
-        var member = Member(MemberFilter.All.Complete<Product>("Reviews|First()|"), "True");
+        var member = Member(SelectorPolicy.All.Complete<Product>("Reviews|First()|"), "True");
 
         Assert.Equal("@True", member.Text);
         Assert.Equal(typeof(bool?), member.ChainType);
@@ -174,16 +174,16 @@ public class SelectorCompletionTests
     [Fact]
     public void AHiddenMember_IsNotListed()
     {
-        var filter = MemberFilter.All.Hide<Customer>(c => c.PasswordHash);
+        var filter = SelectorPolicy.All.Hide<Customer>(c => c.PasswordHash);
 
         Assert.Equal(["Name"], Names(filter.Complete<Product>("Reviews|First()|Customer.")));
-        Assert.Contains("PasswordHash", Names(MemberFilter.All.Complete<Product>("Reviews|First()|Customer.")));
+        Assert.Contains("PasswordHash", Names(SelectorPolicy.All.Complete<Product>("Reviews|First()|Customer.")));
     }
 
     [Fact]
     public void AMemberHiddenOnlyAfterASource_IsListedExactlyWhereItParses()
     {
-        var filter = MemberFilter.All.Except(c => c.Source?.Name == nameof(Product.Replacement) && c.Property.Name == nameof(Product.Price));
+        var filter = SelectorPolicy.All.Except(c => c.Source?.Name == nameof(Product.Replacement) && c.Property.Name == nameof(Product.Price));
 
         Assert.Contains("Price", Names(filter.Complete<Product>("")));
         Assert.DoesNotContain("Price", Names(filter.Complete<Product>("Replacement.")));
@@ -193,10 +193,10 @@ public class SelectorCompletionTests
     [Fact]
     public void AHiddenMemberInThePrefix_IsReportedLikeAMissingOne()
     {
-        var filter = MemberFilter.All.Hide<Product>(p => p.Reviews);
+        var filter = SelectorPolicy.All.Hide<Product>(p => p.Reviews);
 
         var hidden = Assert.Throws<SelectorParseException>(() => filter.Complete<Product>("Reviews|"));
-        var missing = Assert.Throws<SelectorParseException>(() => MemberFilter.All.Complete<Product>("Nope|"));
+        var missing = Assert.Throws<SelectorParseException>(() => SelectorPolicy.All.Complete<Product>("Nope|"));
 
         Assert.Contains("not found", hidden.Message);
         Assert.Contains("not found", missing.Message);
@@ -205,7 +205,7 @@ public class SelectorCompletionTests
     [Fact]
     public void AfterADotOnAFunction_NothingFollows()
     {
-        var next = MemberFilter.All.Complete<Product>("Reviews|First().");
+        var next = SelectorPolicy.All.Complete<Product>("Reviews|First().");
 
         Assert.Empty(next.Members);
         Assert.Empty(next.Functions);
@@ -214,7 +214,7 @@ public class SelectorCompletionTests
     [Fact]
     public void TheNonGenericForm_GivesTheSameAnswer()
     {
-        var filter = MemberFilter.All.Hide<Customer>(c => c.PasswordHash);
+        var filter = SelectorPolicy.All.Hide<Customer>(c => c.PasswordHash);
         var generic = filter.Complete<Product>("Reviews|First()|Customer.");
         var nonGeneric = filter.Complete(typeof(Product), "Reviews|First()|Customer.");
 
@@ -226,7 +226,7 @@ public class SelectorCompletionTests
     [Fact]
     public void EveryContinuation_Parses_AndHiddenMembersNeverAppear()
     {
-        var filter = MemberFilter.All.Hide<Customer>(c => c.PasswordHash);
+        var filter = SelectorPolicy.All.Hide<Customer>(c => c.PasswordHash);
         var checkedTexts = 0;
 
         void Walk(string text, int depth)
@@ -277,15 +277,15 @@ public class SelectorCompletionTests
     [Fact]
     public void AFunctionsText_IsWhatToWrite_WithParenthesesClosedWhenNothingIsLeft()
     {
-        var next = MemberFilter.All.Complete<Product>("Price|");
+        var next = SelectorPolicy.All.Complete<Product>("Price|");
         var texts = next.Functions.Select(f => (f.Function.Name, f.Parameters.Count, f.Text)).ToList();
 
         Assert.Contains(("Round", 0, "Round()"), texts);
         Assert.Contains(("Round", 1, "Round("), texts);
         Assert.Contains(("Greatest", 1, "Greatest("), texts);
-        Assert.Contains(MemberFilter.All.Complete<Product>("Deleted|").Functions, f => f.Function.Name == "Coalesce" && f.Text == "Coalesce(");
+        Assert.Contains(SelectorPolicy.All.Complete<Product>("Deleted|").Functions, f => f.Function.Name == "Coalesce" && f.Text == "Coalesce(");
 
         foreach (var function in next.Functions.Where(f => f.Text.EndsWith("()")))
-            Assert.NotNull(MemberFilter.All.Parse<Product>("Price|" + function.Text));
+            Assert.NotNull(SelectorPolicy.All.Parse<Product>("Price|" + function.Text));
     }
 }

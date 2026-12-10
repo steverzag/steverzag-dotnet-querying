@@ -76,7 +76,7 @@ public class OperatorCatalogTests
     [InlineData("(Price > 1)", new[] { "==", "!=", "&&", "||" })]
     [InlineData("!IsActive", new[] { "==", "!=", "&&", "||" })]
     public void Completions_OfferTheOperatorsAfterAWholeOperand(string text, string[] expected)
-        => Assert.Equal(expected, Texts(MemberFilter.All.Complete<Product>(text).Operators));
+        => Assert.Equal(expected, Texts(SelectorPolicy.All.Complete<Product>(text).Operators));
 
     [Theory]
     [InlineData("Price > 1", new[] { "+", "-", "*", "/", "&&", "||" })]
@@ -87,7 +87,7 @@ public class OperatorCatalogTests
     [InlineData("Price > 1 && IsActive", new[] { "==", "!=", "&&", "||" })]
     [InlineData("Stock == null", new[] { "&&", "||" })]
     public void InACondition_ComparisonsDontChain_AndLogicFollowsABool(string text, string[] expected)
-        => Assert.Equal(expected, Texts(MemberFilter.All.Complete<Product>(text).Operators));
+        => Assert.Equal(expected, Texts(SelectorPolicy.All.Complete<Product>(text).Operators));
 
     [Theory]
     [InlineData("")]
@@ -98,12 +98,12 @@ public class OperatorCatalogTests
     [InlineData("Name == \"a")]
     [InlineData("Missing")]
     public void NothingIsOffered_WithoutAWholeOperand(string text)
-        => Assert.Empty(MemberFilter.All.Complete<Product>(text).Operators);
+        => Assert.Empty(SelectorPolicy.All.Complete<Product>(text).Operators);
 
     [Fact]
     public void InsideAnArgument_TheArgumentIsTheExpression()
     {
-        var next = MemberFilter.All.Complete<Product>("IsGift|Coalesce(Price > 1");
+        var next = SelectorPolicy.All.Complete<Product>("IsGift|Coalesce(Price > 1");
 
         Assert.Equal(["+", "-", "*", "/", "&&", "||"], Texts(next.Operators));
     }
@@ -113,10 +113,10 @@ public class OperatorCatalogTests
     {
         foreach (var (text, operand) in new[] { ("Price", "1"), ("IsActive", "true"), ("Name", "\"x\""), ("Level", "\"High\""), ("Created", "Created") })
         {
-            foreach (var op in MemberFilter.All.Complete<Product>(text).Operators)
+            foreach (var op in SelectorPolicy.All.Complete<Product>(text).Operators)
             {
                 var right = op.Kind == OperatorKind.Logical ? "true" : operand;
-                Assert.NotNull(MemberFilter.All.Parse<Product>($"{text} {op.Text} {right}"));
+                Assert.NotNull(SelectorPolicy.All.Parse<Product>($"{text} {op.Text} {right}"));
             }
         }
     }
@@ -124,7 +124,7 @@ public class OperatorCatalogTests
     [Fact]
     public void TheMemberFilter_AppliesToTheOperand()
     {
-        var filter = MemberFilter.All.Hide<Product>(p => p.Price);
+        var filter = SelectorPolicy.All.Hide<Product>(p => p.Price);
 
         Assert.Empty(filter.Complete<Product>("Price").Operators);
         Assert.NotEmpty(filter.Complete<Product>("Name").Operators);

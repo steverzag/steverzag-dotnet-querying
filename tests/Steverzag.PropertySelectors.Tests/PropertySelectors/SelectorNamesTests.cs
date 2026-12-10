@@ -132,7 +132,7 @@ public class SelectorNamesTests
     [InlineData(false)]
     public void WithoutNames_TheGenericFormRejectsAName(bool plain)
     {
-        var exception = Assert.Throws<SelectorParseException>(() => plain ? (PropertySelector<Line>)":total" : MemberFilter.All.Parse<Line>(":total"));
+        var exception = Assert.Throws<SelectorParseException>(() => plain ? (PropertySelector<Line>)":total" : SelectorPolicy.All.Parse<Line>(":total"));
 
         Assert.Equal("Unknown name ':total'.", exception.Detail);
     }
@@ -182,7 +182,7 @@ public class SelectorNamesTests
     [Fact]
     public void AMemberFilter_AppliesToTheSelector_NotToWhatANameStandsFor()
     {
-        var filter = MemberFilter.All.Hide<Line>(l => l.Quantity);
+        var filter = SelectorPolicy.All.Hide<Line>(l => l.Quantity);
 
         Assert.Equal(80, Evaluate(filter.Parse<Line>(":twice", Names)));
         Assert.Throws<SelectorParseException>(() => filter.Parse<Line>("Quantity + :ten", Names));

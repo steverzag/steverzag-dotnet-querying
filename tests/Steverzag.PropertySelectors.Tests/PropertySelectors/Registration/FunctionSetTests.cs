@@ -112,7 +112,7 @@ public class FunctionSetTests
     [Fact]
     public void WithTheSetOn_TheFunctionParsesAndBuilds()
     {
-        var selector = MemberFilter.All.Parse<TestItem>("A|TestSetTwice()|Round(0)", SelectorNames.Empty, Set);
+        var selector = SelectorPolicy.All.Parse<TestItem>("A|TestSetTwice()|Round(0)", SelectorNames.Empty, Set);
 
         Assert.Equal(42m, Evaluate<decimal>(selector, new TestItem()));
     }
@@ -120,7 +120,7 @@ public class FunctionSetTests
     [Fact]
     public void WithTheSetOn_TheFunctionWorksInsideArguments()
     {
-        var selector = MemberFilter.All.Parse<TestItem>("Greatest(A|TestSetTwice(), 50)", SelectorNames.Empty, Set);
+        var selector = SelectorPolicy.All.Parse<TestItem>("Greatest(A|TestSetTwice(), 50)", SelectorNames.Empty, Set);
 
         Assert.Equal(50, Evaluate<int>(selector, new TestItem()));
     }
@@ -133,9 +133,9 @@ public class FunctionSetTests
         var errors = new[]
         {
             Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)text),
-            Assert.Throws<SelectorParseException>(() => MemberFilter.All.Parse<TestItem>(text)),
-            Assert.Throws<SelectorParseException>(() => MemberFilter.All.Parse<TestItem>(text, SelectorNames.Empty)),
-            Assert.Throws<SelectorParseException>(() => MemberFilter.All.Parse<TestItem>(text, SelectorNames.Empty, OtherSet)),
+            Assert.Throws<SelectorParseException>(() => SelectorPolicy.All.Parse<TestItem>(text)),
+            Assert.Throws<SelectorParseException>(() => SelectorPolicy.All.Parse<TestItem>(text, SelectorNames.Empty)),
+            Assert.Throws<SelectorParseException>(() => SelectorPolicy.All.Parse<TestItem>(text, SelectorNames.Empty, OtherSet)),
         };
 
         foreach (var error in errors)
@@ -158,7 +158,7 @@ public class FunctionSetTests
         var errors = new[]
         {
             Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)text),
-            Assert.Throws<SelectorParseException>(() => MemberFilter.All.Parse<TestItem>(text, SelectorNames.Empty, OtherSet)),
+            Assert.Throws<SelectorParseException>(() => SelectorPolicy.All.Parse<TestItem>(text, SelectorNames.Empty, OtherSet)),
         };
 
         foreach (var error in errors)
@@ -176,7 +176,7 @@ public class FunctionSetTests
     [Fact]
     public void TheSetIsOnOnlyForTheCall()
     {
-        MemberFilter.All.Parse<TestItem>("A|TestSetTwice()", SelectorNames.Empty, Set);
+        SelectorPolicy.All.Parse<TestItem>("A|TestSetTwice()", SelectorNames.Empty, Set);
 
         Assert.Throws<SelectorParseException>(() => (PropertySelector<TestItem>)"A|TestSetTwice()");
     }
@@ -192,7 +192,7 @@ public class FunctionSetTests
     [Fact]
     public void Complete_NeverOffersASetsFunctions()
     {
-        var next = MemberFilter.All.Complete<TestItem>("A|");
+        var next = SelectorPolicy.All.Complete<TestItem>("A|");
 
         Assert.DoesNotContain(next.Functions, match => match.Function.Name == Twice);
         Assert.All(next.Functions, match => Assert.Null(match.Set));
@@ -201,19 +201,19 @@ public class FunctionSetTests
     [Fact]
     public void CompleteWith_OffersThePlainFunctionsAndTheSets_EachWithItsSet()
     {
-        var next = MemberFilter.All.CompleteWith<TestItem>("A|", Set);
+        var next = SelectorPolicy.All.CompleteWith<TestItem>("A|", Set);
 
         Assert.Same(Set, Assert.Single(next.Functions, match => match.Function.Name == Twice).Set);
         Assert.All(next.Functions.Where(match => match.Function.Name == "Round"), match => Assert.Null(match.Set));
         Assert.Equal(
-            MemberFilter.All.Complete<TestItem>("A|").Functions.Select(match => match.Function.Name).Distinct(),
+            SelectorPolicy.All.Complete<TestItem>("A|").Functions.Select(match => match.Function.Name).Distinct(),
             next.Functions.Where(match => match.Set is null).Select(match => match.Function.Name).Distinct());
     }
 
     [Fact]
     public void CompleteWith_ParsesAPrefixThatUsesTheSet()
     {
-        var next = MemberFilter.All.CompleteWith<TestItem>("A|TestSetTwice()|", Set);
+        var next = SelectorPolicy.All.CompleteWith<TestItem>("A|TestSetTwice()|", Set);
 
         Assert.Equal(typeof(int), next.ChainType);
         Assert.Contains(next.Functions, match => match.Function.Name == "Round");
@@ -223,7 +223,7 @@ public class FunctionSetTests
     [Fact]
     public void CompleteWith_DescribesTheArgumentsOfASetsFunction()
     {
-        var next = MemberFilter.All.CompleteWith(typeof(TestItem), "TestSetShared(", Set);
+        var next = SelectorPolicy.All.CompleteWith(typeof(TestItem), "TestSetShared(", Set);
 
         Assert.Equal(Shared, next.Argument?.Function.Name);
     }
@@ -231,25 +231,25 @@ public class FunctionSetTests
     [Fact]
     public void Complete_RejectsAPrefixThatUsesTheSet()
     {
-        Assert.Throws<SelectorParseException>(() => MemberFilter.All.Complete<TestItem>("A|TestSetTwice()|"));
+        Assert.Throws<SelectorParseException>(() => SelectorPolicy.All.Complete<TestItem>("A|TestSetTwice()|"));
     }
 
     [Fact]
     public void TwoSetsMayShareAName_ButNotBeOnTogether()
     {
-        Assert.Equal(7, Evaluate<int>(MemberFilter.All.Parse<TestItem>("TestSetShared()", SelectorNames.Empty, Set), new TestItem()));
-        Assert.Equal(7, Evaluate<int>(MemberFilter.All.Parse<TestItem>("TestSetShared()", SelectorNames.Empty, OtherSet), new TestItem()));
+        Assert.Equal(7, Evaluate<int>(SelectorPolicy.All.Parse<TestItem>("TestSetShared()", SelectorNames.Empty, Set), new TestItem()));
+        Assert.Equal(7, Evaluate<int>(SelectorPolicy.All.Parse<TestItem>("TestSetShared()", SelectorNames.Empty, OtherSet), new TestItem()));
 
-        var exception = Assert.Throws<ArgumentException>(() => MemberFilter.All.Parse<TestItem>("A", SelectorNames.Empty, Set, OtherSet));
+        var exception = Assert.Throws<ArgumentException>(() => SelectorPolicy.All.Parse<TestItem>("A", SelectorNames.Empty, Set, OtherSet));
         Assert.StartsWith("The function 'TestSetShared' is in two of the sets turned on.", exception.Message);
 
-        Assert.Throws<ArgumentException>(() => MemberFilter.All.CompleteWith<TestItem>("A|", Set, OtherSet));
+        Assert.Throws<ArgumentException>(() => SelectorPolicy.All.CompleteWith<TestItem>("A|", Set, OtherSet));
     }
 
     [Fact]
     public void TheSameSetTwice_IsTurnedOnOnce()
     {
-        MemberFilter.All.Parse<TestItem>("A|TestSetTwice()", SelectorNames.Empty, Set, Set);
+        SelectorPolicy.All.Parse<TestItem>("A|TestSetTwice()", SelectorNames.Empty, Set, Set);
     }
 
     [Fact]
@@ -293,8 +293,8 @@ public class FunctionSetTests
         var scanned = SelectorRegistry.Set<ITestScannedSetKey>();
         scanned.RegisterAssembly(typeof(FunctionSetTests).Assembly);
 
-        Assert.Equal(7, Evaluate<int>(MemberFilter.All.Parse<TestItem>("TestSetScanned()", SelectorNames.Empty, scanned), new TestItem()));
-        Assert.All(MemberFilter.All.CompleteWith<TestItem>("A|", scanned).Functions.Where(match => match.Set is not null),
+        Assert.Equal(7, Evaluate<int>(SelectorPolicy.All.Parse<TestItem>("TestSetScanned()", SelectorNames.Empty, scanned), new TestItem()));
+        Assert.All(SelectorPolicy.All.CompleteWith<TestItem>("A|", scanned).Functions.Where(match => match.Set is not null),
             match => Assert.Equal(TestScannedSelector<object>.Token, match.Function.Name));
         Assert.Null(FunctionCatalog.Find(TestScannedSelector<object>.Token));
     }
@@ -318,13 +318,13 @@ public class FunctionSetTests
         var late = SelectorRegistry.Set<ITestLateSetKey>();
 
         Assert.Null(FunctionCatalog.Find(TestLateSelector<object>.Token));
-        Assert.Equal(7, Evaluate<int>(MemberFilter.All.Parse<TestItem>("TestSetLate()", SelectorNames.Empty, late), new TestItem()));
+        Assert.Equal(7, Evaluate<int>(SelectorPolicy.All.Parse<TestItem>("TestSetLate()", SelectorNames.Empty, late), new TestItem()));
     }
 
     [Fact]
     public void ASetsFunctionThatDoesNotHandleNull_IsGuardedWhenBuiltOutsideTheCall()
     {
-        var selector = MemberFilter.All.Parse<TestItem>("Missing|TestSetTwice()", SelectorNames.Empty, Set);
+        var selector = SelectorPolicy.All.Parse<TestItem>("Missing|TestSetTwice()", SelectorNames.Empty, Set);
 
         Assert.Equal(typeof(int?), selector.Type);
         Assert.Null(Evaluate<int?>(selector, new TestItem()));
@@ -334,7 +334,7 @@ public class FunctionSetTests
     [Fact]
     public void ASetsFunctionThatHandlesNull_IsNotGuarded()
     {
-        var selector = MemberFilter.All.Parse<TestItem>("Missing|TestSetKeep()", SelectorNames.Empty, Set);
+        var selector = SelectorPolicy.All.Parse<TestItem>("Missing|TestSetKeep()", SelectorNames.Empty, Set);
         var parameter = Expression.Parameter(typeof(TestItem), "x");
 
         var body = SelectorExpressions.CreateMemberAccess(parameter, selector);
