@@ -55,7 +55,7 @@ namespace Steverzag.PropertySelectors
 		public const string MathCeiling = "Ceiling";
 		/// <summary><c>Floor()</c>: rounds a number down. Exact on a <see cref="decimal"/>.</summary>
 		public const string MathFloor = "Floor";
-		/// <summary><c>Round()</c>: rounds a number, optionally to a number of decimal places. Exact on a <see cref="decimal"/>.</summary>
+		/// <summary><c>Round()</c>: rounds a number, optionally to a number of decimal places, half away from zero (<c>2.5</c> → <c>3</c>). Exact on a <see cref="decimal"/>.</summary>
 		public const string MathRound = "Round";
 		/// <summary><c>Truncate()</c>: drops a number's fractional part. Exact on a <see cref="decimal"/>.</summary>
 		public const string MathTruncate = "Truncate";

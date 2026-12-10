@@ -154,7 +154,7 @@ public class PipedFormTests
         { "Price|Greatest(1)", 12.3456m },
         { "Quantity|Greatest(10)", 10 },
         { "Quantity|Least(Digits)", 1 },
-        { "Ratio|Round()", 0d },
+        { "Ratio|Round()", 1d },
         { "Quantity|Round()", 7d },
     };
 

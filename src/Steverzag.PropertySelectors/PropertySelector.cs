@@ -206,7 +206,7 @@ namespace Steverzag.PropertySelectors
 		/// Builds the expression for this part alone, given its target. To build the whole chain, use
 		/// <see cref="SelectorExpressions.CreateMemberAccess"/>, which also applies every <see cref="ChildSelector"/>.
 		/// </summary>
-		public Func<Expression?, Expression> PropertyAccess { get; internal init; } = null!; // assigned by every PropertySelector constructor
+		public Func<Expression?, Expression> PropertyAccess { get; internal set; } = null!; // assigned by every PropertySelector constructor
 		internal abstract Type? InitPartType();
 	}
 

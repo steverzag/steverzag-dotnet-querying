@@ -119,7 +119,7 @@ public class ConditionSelectorTests
     [InlineData("Numbers|Count() > 2", true)]
     [InlineData("Numbers|Count() > 2||Quantity > 100", true)]
     [InlineData("Name|Length == 4", true)]
-    [InlineData("Round(Price) > 10", false)]
+    [InlineData("Round(Price) > 10", true)]
     [InlineData("Greatest(Quantity, 5) == 5", true)]
     public void Conditions_GiveTheirValue_InBothForms(string text, bool expected)
         => AssertBoth(text, expected);

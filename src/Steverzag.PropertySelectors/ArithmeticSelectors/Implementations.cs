@@ -174,7 +174,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		public static Expression CreateUnaryMathFunction(this Expression? target, MethodInfo methodInfo, PropertySelector parameter, bool matchOperandType = false)
 			=> NullPropagation.GuardAll([SelectorExpressions.ResolveArgument(target, parameter)], operands => CreateUnaryMath(methodInfo, operands[0], matchOperandType));
 
-		private static Expression CreateUnaryMath(MethodInfo methodInfo, Expression parameterExpr, bool matchOperandType)
+		internal static Expression CreateUnaryMath(MethodInfo methodInfo, Expression parameterExpr, bool matchOperandType)
 		{
 
 			if (!ArithmeticUtils.IsNumericType(parameterExpr.Type))
@@ -207,7 +207,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				[SelectorExpressions.ResolveArgument(target, param1), SelectorExpressions.ResolveArgument(target, param2)],
 				operands => CreateBinaryMath(methodInfo, operands[0], operands[1], matchOperandType));
 
-		private static Expression CreateBinaryMath(MethodInfo methodInfo, Expression paramExpr1, Expression paramExpr2, bool matchOperandType)
+		internal static Expression CreateBinaryMath(MethodInfo methodInfo, Expression paramExpr1, Expression paramExpr2, bool matchOperandType)
 		{
 
 			if (!ArithmeticUtils.IsNumericType(paramExpr1.Type) || !ArithmeticUtils.IsNumericType(paramExpr2.Type))

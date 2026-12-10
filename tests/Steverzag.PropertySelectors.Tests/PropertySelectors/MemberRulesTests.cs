@@ -139,10 +139,10 @@ public class MemberRulesTests
     [Fact]
     public void For_GroupsRules_AndMatchesTheFlatForm()
     {
-        var grouped = SelectorPolicy.Portable
+        var grouped = DatePolicy.Instance
             .For<Account>(a => a.Hide(x => x.PasswordHash).Hide(x => x.CreditLimit))
             .For<Address>(a => a.Only(x => x.City));
-        var flat = SelectorPolicy.Portable
+        var flat = DatePolicy.Instance
             .Hide<Account>(x => x.PasswordHash)
             .Hide<Account>(x => x.CreditLimit)
             .Only<Address>(x => x.City);
@@ -175,11 +175,11 @@ public class MemberRulesTests
     [Fact]
     public void Rules_ReturnANewFilter_AndLeaveTheOriginalAlone()
     {
-        var filter = SelectorPolicy.Portable.Hide<Account>(a => a.PasswordHash);
+        var filter = DatePolicy.Instance.Hide<Account>(a => a.PasswordHash);
 
-        Assert.NotSame(SelectorPolicy.Portable, filter);
+        Assert.NotSame(DatePolicy.Instance, filter);
         Assert.False(filter.IsAll);
-        Assert.False(Rejects(SelectorPolicy.Portable, "PasswordHash"));
+        Assert.False(Rejects(DatePolicy.Instance, "PasswordHash"));
         Assert.True(SelectorPolicy.All.IsAll);
     }
 
@@ -244,7 +244,7 @@ public class MemberRulesTests
     [Fact]
     public void Apply_AddsEachRulesClass()
     {
-        var filter = SelectorPolicy.Portable.WithRules(new AccountRules(), new AddressRules());
+        var filter = DatePolicy.Instance.WithRules(new AccountRules(), new AddressRules());
 
         Assert.True(Rejects(filter, "PasswordHash"));
         Assert.True(Rejects(filter, "CreditLimit"));
@@ -257,8 +257,8 @@ public class MemberRulesTests
     [Fact]
     public void WithRulesFromAssembly_FindsTheConcreteRulesClasses_WithADefaultConstructor()
     {
-        var scanned = SelectorPolicy.Portable.WithRulesFromAssembly(typeof(MemberRulesTests).Assembly);
-        var applied = SelectorPolicy.Portable.WithRules(new AccountRules(), new AddressRules());
+        var scanned = DatePolicy.Instance.WithRulesFromAssembly(typeof(MemberRulesTests).Assembly);
+        var applied = DatePolicy.Instance.WithRules(new AccountRules(), new AddressRules());
 
         foreach (var selector in new[] { "PasswordHash", "CreditLimit", "Home.Street", "Home.City", "Notes.Name", "Notes.Id", "CreatedAt.Ticks" })
             Assert.Equal(Rejects(applied, selector), Rejects(scanned, selector));

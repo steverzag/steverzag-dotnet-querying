@@ -140,11 +140,11 @@ public class MathSelectorTests
 
     [Theory]
     [InlineData("1.5", 2d)]
-    [InlineData("2.5", 2d)]
+    [InlineData("2.5", 3d)]
+    [InlineData("-2.5", -3d)]
     [InlineData("2.4", 2d)]
-    public void MathRound_WithSingleParameter_UsesBankersRounding(string payload, double expected)
+    public void MathRound_WithSingleParameter_RoundsAHalfAwayFromZero(string payload, double expected)
     {
-        // Math.Round(double) rounds midpoints to the nearest even number.
         PropertySelector<TestItem> selector = $"{SelectorDefaults.MathRound}({payload})";
 
         Assert.Equal(expected, Evaluate<double>(selector, new TestItem()));

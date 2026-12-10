@@ -34,8 +34,19 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   type isn't known when parsed, the app's function is used.
 - `FunctionCatalog.All` lists a shadowed built-in beside the app's function of the same name (`IsBuiltIn` tells them
   apart), and `Find(name)` returns the app's when there is one.
+- Grammar: `Round` rounds a half away from zero (decision 101): `Round(2.5)` is `3` and `Round(-2.5)` is `-3`, where
+  it was `2` and `-2` (banker's rounding, .NET's default). With digits too: `Round(1.25, 1)` is `1.3`.
+- `SelectorPolicy.Portable` is removed (decision 098.4). What a database can run is its preset's: reference the EF
+  Core provider package and set `QueryShaperOptions.QueryPreset`. Outside QueryShaper, start from `SelectorPolicy.All`.
 
 ### API
+
+- `SelectorPolicy.RewriteBuiltIn(name, appliesTo, rewrite)` (decision 097): a provider's version of a built-in. When a
+  selector uses the built-in named `name` on a piped type `appliesTo` accepts, the expression the built-in built goes
+  through `rewrite`, which must return the same type. It never applies to an app's function that shadows the
+  built-in. Several rewrites of a name run in the order they were added.
+- `SelectorPolicy.And(other)`: both policies at once. Members and functions pass only where both allow them; the
+  rewrites of both apply, this policy's first.
 
 - Function rules on `SelectorPolicy` (decisions 096, 109.2): `ExceptFunctions(f => …)` / `OnlyFunctions(f => …)` over
   a `FunctionContext(Name, PipedType, IsBuiltIn)`, and `Allows(FunctionContext)`. Operators go through the same rules,

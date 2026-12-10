@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -47,7 +48,7 @@ namespace Steverzag.PropertySelectors
 	/// </remarks>
 	/// <example>
 	/// <code>
-	/// var policy = SelectorPolicy.Portable.Hide&lt;Person&gt;(p => p.PasswordHash);
+	/// var policy = SelectorPolicy.All.Hide&lt;Person&gt;(p => p.PasswordHash);
 	/// new MemberExplorer&lt;Person&gt;().Explore(4, policy);  // PasswordHash is left out
 	/// policy.Parse&lt;Person&gt;("PasswordHash");              // SelectorParseException: not found
 	/// </code>
@@ -68,10 +69,16 @@ namespace Steverzag.PropertySelectors
 
 		private readonly Func<FunctionContext, bool>? _allowsFunction;
 
-		private SelectorPolicy(Func<MemberContext, bool> allows, bool isAll = false, SelectorMembers? members = null, Func<FunctionContext, bool>? allowsFunction = null)
+		private readonly ImmutableArray<BuiltInRewrite> _rewrites;
+
+		private sealed record BuiltInRewrite(string Name, Func<Type?, bool> AppliesTo, Func<Expression, Expression> Rewrite);
+
+		private SelectorPolicy(Func<MemberContext, bool> allows, bool isAll = false, SelectorMembers? members = null, Func<FunctionContext, bool>? allowsFunction = null,
+			ImmutableArray<BuiltInRewrite> rewrites = default)
 		{
+			_rewrites = rewrites.IsDefault ? [] : rewrites;
 			_allows = allows;
-			IsAll = isAll && members is null && allowsFunction is null;
+			IsAll = isAll && members is null && allowsFunction is null && _rewrites.IsEmpty;
 			_members = members;
 			_allowsFunction = allowsFunction;
 		}
@@ -81,21 +88,7 @@ namespace Steverzag.PropertySelectors
 		/// <summary>A policy that allows every member. It is the default wherever a policy is optional.</summary>
 		public static SelectorPolicy All { get; } = new(_ => true, isAll: true);
 
-		/// <summary>
-		/// A policy that restricts only the framework date and time types, <see cref="Guid"/> and <see cref="decimal"/>, to the
-		/// members that filter correctly on SQLite, SQL Server and PostgreSQL. Your own types are left alone.
-		/// </summary>
-		/// <remarks>
-		/// <see cref="DateTime"/> allows <c>Year</c>, <c>Month</c>, <c>Day</c>, <c>Hour</c>, <c>Minute</c>, <c>Date</c> and
-		/// <c>DayOfYear</c>; <see cref="DateOnly"/> allows <c>Year</c>, <c>Month</c>, <c>Day</c> and <c>DayOfYear</c>;
-		/// <see cref="DateTimeOffset"/>, <see cref="TimeOnly"/> and <see cref="TimeSpan"/> allow none, nor do <see cref="Guid"/>
-		/// (<c>Variant</c>, <c>Version</c>) and <see cref="decimal"/> (<c>Scale</c>), which no provider translates. A date or time member
-		/// can't be read from a value another one produced, so <c>CreatedAt.Date</c> is allowed but
-		/// <c>CreatedAt.Date.Hour</c> isn't.
-		/// </remarks>
-		public static SelectorPolicy Portable { get; } = new(context => PortableMembers.Allows(context.Type, context.Property) && !PortableMembers.IsChained(context));
-
-		/// <summary>Whether this policy is <see cref="All"/>, which allows every member and every function.</summary>
+		/// <summary>Whether this policy is <see cref="All"/>, which allows every member and every function and rewrites none.</summary>
 		public bool IsAll { get; }
 
 		/// <summary>Whether the policy allows a member read on the root, with no source.</summary>
@@ -139,7 +132,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(hide);
 			var allows = _allows;
-			return new(context => allows(context) && !hide(context), members: _members, allowsFunction: _allowsFunction);
+			return new(context => allows(context) && !hide(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites);
 		}
 
 		/// <summary>Returns a policy that allows only the members the predicate matches, among those this one allows.</summary>
@@ -161,7 +154,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(allow);
 			var allows = _allows;
-			return new(context => allows(context) && allow(context), members: _members, allowsFunction: _allowsFunction);
+			return new(context => allows(context) && allow(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites);
 		}
 
 		/// <summary>Whether the policy allows a function or an operator.</summary>
@@ -189,7 +182,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(hide);
 			var allows = _allowsFunction;
-			return new(_allows, members: _members, allowsFunction: allows is null ? context => !hide(context) : context => allows(context) && !hide(context));
+			return new(_allows, members: _members, allowsFunction: allows is null ? context => !hide(context) : context => allows(context) && !hide(context), rewrites: _rewrites);
 		}
 
 		/// <summary>
@@ -202,7 +195,61 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(allow);
 			var allows = _allowsFunction;
-			return new(_allows, members: _members, allowsFunction: allows is null ? allow : context => allows(context) && allow(context));
+			return new(_allows, members: _members, allowsFunction: allows is null ? allow : context => allows(context) && allow(context), rewrites: _rewrites);
+		}
+
+		/// <summary>
+		/// Returns a policy that rewrites what a built-in function builds, for the piped types <paramref name="appliesTo"/>
+		/// matches: for an engine that can't run the built-in's expression but can run an equivalent one.
+		/// </summary>
+		/// <remarks>
+		/// The rewrite gets the expression the built-in built for one call, arguments included, and nothing else of the
+		/// selector. It applies when a selector is parsed under this policy, so the parsed selector keeps it wherever it's
+		/// built. Your own function of the same name isn't rewritten. Several rewrites of one function run in the order
+		/// they were added.
+		/// </remarks>
+		/// <param name="name">The built-in's name, such as <c>DiffDays</c>.</param>
+		/// <param name="appliesTo">
+		/// Receives the type of the value the function works on, as <see cref="FunctionContext.PipedType"/> has it, and
+		/// returns <see langword="true"/> to rewrite the call.
+		/// </param>
+		/// <param name="rewrite">Receives the built expression and returns the one to use, of the same type.</param>
+		/// <returns>A new policy; this one is unchanged. It isn't <see cref="IsAll"/>.</returns>
+		/// <exception cref="ArgumentException"><paramref name="name"/> is empty.</exception>
+		/// <example><code>SelectorPolicy.All.RewriteBuiltIn("Round", type => type == typeof(decimal), e => new DecimalAsDouble().Visit(e))</code></example>
+		public SelectorPolicy RewriteBuiltIn(string name, Func<Type?, bool> appliesTo, Func<Expression, Expression> rewrite)
+		{
+			ArgumentException.ThrowIfNullOrWhiteSpace(name);
+			ArgumentNullException.ThrowIfNull(appliesTo);
+			ArgumentNullException.ThrowIfNull(rewrite);
+			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites.Add(new(name, appliesTo, rewrite)));
+		}
+
+		/// <summary>
+		/// Returns a policy that allows what both this one and <paramref name="other"/> allow, with the members and rewrites of
+		/// both. This policy's rewrites run first.
+		/// </summary>
+		/// <param name="other">The other policy, such as a preset's.</param>
+		/// <returns>A new policy; neither is changed.</returns>
+		/// <exception cref="ArgumentException">Both policies have a member of the same name on the same type.</exception>
+		public SelectorPolicy And(SelectorPolicy other)
+		{
+			ArgumentNullException.ThrowIfNull(other);
+			if (other.IsAll)
+				return this;
+			if (IsAll)
+				return other;
+
+			var allows = _allows;
+			var otherAllows = other._allows;
+			var allowsFunction = _allowsFunction;
+			var otherAllowsFunction = other._allowsFunction;
+			var members = _members is null ? other._members : other._members is null ? _members : _members.Merge(other._members);
+			return new(context => allows(context) && otherAllows(context), members: members,
+				allowsFunction: allowsFunction is null ? otherAllowsFunction
+					: otherAllowsFunction is null ? allowsFunction
+					: context => allowsFunction(context) && otherAllowsFunction(context),
+				rewrites: _rewrites.AddRange(other._rewrites));
 		}
 
 		/// <summary>
@@ -218,7 +265,7 @@ namespace Steverzag.PropertySelectors
 			ArgumentNullException.ThrowIfNull(members);
 			if (members.IsEmpty)
 				return this;
-			return new(_allows, IsAll, _members is null ? members : _members.Merge(members), _allowsFunction);
+			return new(_allows, IsAll, _members is null ? members : _members.Merge(members), _allowsFunction, _rewrites);
 		}
 
 		/// <summary>
@@ -476,6 +523,24 @@ namespace Steverzag.PropertySelectors
 				throw new SelectorParseException(NotAvailable(name, pipedType), selectorPart, 0, name);
 		}
 
+		internal static Func<Expression, Expression>? RewriteOf(string name, Type? pipedType)
+		{
+			if (_active is not { _rewrites.IsEmpty: false } policy)
+				return null;
+
+			var type = pipedType is null ? null : Nullable.GetUnderlyingType(pipedType) ?? pipedType;
+			Func<Expression, Expression>? result = null;
+			foreach (var rule in policy._rewrites)
+			{
+				if (!string.Equals(rule.Name, name, StringComparison.Ordinal) || !rule.AppliesTo(type))
+					continue;
+				var rewrite = rule.Rewrite;
+				var previous = result;
+				result = previous is null ? rewrite : expression => rewrite(previous(expression));
+			}
+			return result;
+		}
+
 		internal static string? CheckOperator(string symbol, Type? leftType)
 			=> _active is { } policy && !policy.AllowsFunction(symbol, leftType, isBuiltIn: true) ? NotAvailable(symbol, leftType) : null;
 
@@ -489,31 +554,5 @@ namespace Steverzag.PropertySelectors
 
 		internal static bool Hides(Type type, PropertyInfo property, (PropertyInfo Property, Type Type)? source)
 			=> _active is { } policy && !policy._allows(new MemberContext(type, property, source?.Property, source?.Type));
-	}
-
-	internal static class PortableMembers
-	{
-		private static readonly Dictionary<Type, HashSet<string>> Members = new()
-		{
-			[typeof(DateTime)] =
-			[
-				nameof(DateTime.Year), nameof(DateTime.Month), nameof(DateTime.Day),
-				nameof(DateTime.Hour), nameof(DateTime.Minute), nameof(DateTime.Date), nameof(DateTime.DayOfYear),
-			],
-			[typeof(DateTimeOffset)] = [],
-			[typeof(DateOnly)] = [nameof(DateOnly.Year), nameof(DateOnly.Month), nameof(DateOnly.Day), nameof(DateOnly.DayOfYear)],
-			[typeof(TimeOnly)] = [],
-			[typeof(TimeSpan)] = [],
-			[typeof(Guid)] = [],
-			[typeof(decimal)] = [],
-		};
-
-		internal static IReadOnlyDictionary<Type, HashSet<string>> AllowedMembers => Members;
-
-		internal static bool Allows(Type type, PropertyInfo property)
-			=> !Members.TryGetValue(type, out var names) || names.Contains(property.Name);
-
-		internal static bool IsChained(MemberContext context)
-			=> context.SourceType is { } sourceType && Members.ContainsKey(sourceType) && Members.ContainsKey(context.Type);
 	}
 }

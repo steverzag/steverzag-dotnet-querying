@@ -382,6 +382,8 @@ namespace Steverzag.PropertySelectors.Registration
 				ApplyPipedForm(selectorPart, pipedText, currentIterationType, parameters, factories);
 
 				selector = CreateSelector(selectorPart, parameters, factories, piped, entry);
+				if (isBuiltIn)
+					Rewrite(selector, name, subject);
 				argumentError?.Throw();
 				return true;
 			}
@@ -412,6 +414,8 @@ namespace Steverzag.PropertySelectors.Registration
 				ApplyPipedForm(selectorPart, pipedText, null, parameters, factories);
 
 				selector = CreateSelector(selectorPart, parameters, factories, piped, entry);
+				if (isBuiltIn)
+					Rewrite(selector, name, subject);
 				return true;
 			}
 
@@ -570,6 +574,22 @@ namespace Steverzag.PropertySelectors.Registration
 			}
 
 			return selector;
+		}
+
+		private static void Rewrite(PropertySelector selector, string name, Type? subject)
+		{
+			if (SelectorPolicy.RewriteOf(name, subject) is not { } rewrite)
+				return;
+
+			var build = selector.PropertyAccess;
+			selector.PropertyAccess = target =>
+			{
+				var built = build(target);
+				var rewritten = rewrite(built) ?? throw new InvalidOperationException($"The rewrite of '{name}' returned null.");
+				return rewritten.Type == built.Type
+					? rewritten
+					: throw new InvalidOperationException($"The rewrite of '{name}' returned {Metadata.TypeDisplay.Name(rewritten.Type)}; it must return {Metadata.TypeDisplay.Name(built.Type)}, the type the built-in built.");
+			};
 		}
 
 		private static PropertySelector Instantiate(string selectorPart, List<PropertySelector> parameters, SelectorFactories factories)

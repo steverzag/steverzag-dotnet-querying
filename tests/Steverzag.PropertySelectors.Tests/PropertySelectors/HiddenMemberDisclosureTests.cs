@@ -113,7 +113,7 @@ public class HiddenMemberDisclosureTests
     [Fact]
     public void ADateMemberAfterAnother_IsReportedAsNotFound_WithTheReasonInside()
     {
-        var ex = Assert.Throws<SelectorParseException>(() => SelectorPolicy.Portable.Parse<Account>("CreatedAt.Date.Year"));
+        var ex = Assert.Throws<SelectorParseException>(() => DatePolicy.Instance.Parse<Account>("CreatedAt.Date.Year"));
 
         Assert.Equal("Property 'Year' was not found on type 'DateTime'.", ex.Detail);
         Assert.Equal("Property 'Year' on 'DateTime' is not allowed after 'Date'.", Assert.IsType<SelectorParseException>(ex.InnerException).Detail);
