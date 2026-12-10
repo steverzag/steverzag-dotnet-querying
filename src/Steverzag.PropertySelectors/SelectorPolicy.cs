@@ -19,6 +19,23 @@ namespace Steverzag.PropertySelectors
 	/// <param name="SourceType">The type <paramref name="Source"/> was read on, or <see langword="null"/> when there is no source.</param>
 	public sealed record MemberContext(Type Type, PropertyInfo Property, PropertyInfo? Source = null, Type? SourceType = null);
 
+	/// <summary>A function or operator a selector uses, as a <see cref="SelectorPolicy"/> function rule sees it.</summary>
+	/// <param name="Name">
+	/// The function's name, such as <c>AddDays</c>, or the operator's symbol: <c>+</c>, <c>-</c>, <c>*</c>, <c>/</c>,
+	/// <c>==</c>, <c>!=</c>, <c>&lt;</c>, <c>&gt;</c>, <c>&lt;=</c>, <c>&gt;=</c>, <c>&amp;&amp;</c>, <c>||</c> or <c>!</c>.
+	/// A unary minus is <c>-</c>.
+	/// </param>
+	/// <param name="PipedType">
+	/// The type of the value the function works on: the value piped into it, or its first argument when it's written
+	/// without a pipe (<c>Round(Price, 2)</c>). An operator's is its left operand's. The underlying type for a nullable
+	/// value. <see langword="null"/> for a function with none, such as <c>Now()</c>, and where the type isn't known yet.
+	/// </param>
+	/// <param name="IsBuiltIn">
+	/// Whether the overloads that accept <paramref name="PipedType"/> are a built-in's rather than a function your app
+	/// registered under the same name. Always <see langword="true"/> for an operator.
+	/// </param>
+	public sealed record FunctionContext(string Name, Type? PipedType, bool IsBuiltIn);
+
 	/// <summary>
 	/// Decides which members a selector may reach. The same policy hides members from <see cref="MemberExplorer{T}"/>
 	/// and rejects them when <see cref="Parse{T}(string)"/> parses a selector.
@@ -49,11 +66,14 @@ namespace Steverzag.PropertySelectors
 
 		private readonly SelectorMembers? _members;
 
-		private SelectorPolicy(Func<MemberContext, bool> allows, bool isAll = false, SelectorMembers? members = null)
+		private readonly Func<FunctionContext, bool>? _allowsFunction;
+
+		private SelectorPolicy(Func<MemberContext, bool> allows, bool isAll = false, SelectorMembers? members = null, Func<FunctionContext, bool>? allowsFunction = null)
 		{
 			_allows = allows;
-			IsAll = isAll && members is null;
+			IsAll = isAll && members is null && allowsFunction is null;
 			_members = members;
+			_allowsFunction = allowsFunction;
 		}
 
 		internal SelectorMembers? Members => _members;
@@ -75,7 +95,7 @@ namespace Steverzag.PropertySelectors
 		/// </remarks>
 		public static SelectorPolicy Portable { get; } = new(context => PortableMembers.Allows(context.Type, context.Property) && !PortableMembers.IsChained(context));
 
-		/// <summary>Whether this policy is <see cref="All"/>, which allows every member.</summary>
+		/// <summary>Whether this policy is <see cref="All"/>, which allows every member and every function.</summary>
 		public bool IsAll { get; }
 
 		/// <summary>Whether the policy allows a member read on the root, with no source.</summary>
@@ -119,7 +139,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(hide);
 			var allows = _allows;
-			return new(context => allows(context) && !hide(context), members: _members);
+			return new(context => allows(context) && !hide(context), members: _members, allowsFunction: _allowsFunction);
 		}
 
 		/// <summary>Returns a policy that allows only the members the predicate matches, among those this one allows.</summary>
@@ -141,7 +161,48 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(allow);
 			var allows = _allows;
-			return new(context => allows(context) && allow(context), members: _members);
+			return new(context => allows(context) && allow(context), members: _members, allowsFunction: _allowsFunction);
+		}
+
+		/// <summary>Whether the policy allows a function or an operator.</summary>
+		/// <param name="context">The function's name, the type of the value it works on, and whether it's a built-in.</param>
+		/// <returns><see langword="true"/> if it's allowed.</returns>
+		public bool Allows(FunctionContext context)
+		{
+			ArgumentNullException.ThrowIfNull(context);
+			return _allowsFunction?.Invoke(context) ?? true;
+		}
+
+		/// <summary>
+		/// Returns a policy that also hides every function and operator the predicate matches, for the piped types it
+		/// matches. Operators are named by their symbol (<c>c.Name == "/"</c>).
+		/// </summary>
+		/// <remarks>
+		/// A hidden function is reported as not available for that type, not as unknown, and completion, the catalog and
+		/// descriptions leave it out. A rule that checks only the name hides your own function of that name too; check
+		/// <see cref="FunctionContext.IsBuiltIn"/> to hide the built-in alone.
+		/// </remarks>
+		/// <param name="hide">Receives the function and the type of the value it works on, and returns <see langword="true"/> to hide it.</param>
+		/// <returns>A new policy; this one is unchanged.</returns>
+		/// <example><code>SelectorPolicy.All.ExceptFunctions(f => f.Name == "AddDays" &amp;&amp; f.PipedType == typeof(DateTimeOffset))</code></example>
+		public SelectorPolicy ExceptFunctions(Func<FunctionContext, bool> hide)
+		{
+			ArgumentNullException.ThrowIfNull(hide);
+			var allows = _allowsFunction;
+			return new(_allows, members: _members, allowsFunction: allows is null ? context => !hide(context) : context => allows(context) && !hide(context));
+		}
+
+		/// <summary>
+		/// Returns a policy that allows only the functions and operators the predicate matches, among those this one allows.
+		/// </summary>
+		/// <param name="allow">Receives the function and the type of the value it works on, and returns <see langword="true"/> to allow it.</param>
+		/// <returns>A new policy; this one is unchanged.</returns>
+		/// <example><code>SelectorPolicy.All.OnlyFunctions(f => f.Name is "Round" or "Sum" or "+" or "-")</code></example>
+		public SelectorPolicy OnlyFunctions(Func<FunctionContext, bool> allow)
+		{
+			ArgumentNullException.ThrowIfNull(allow);
+			var allows = _allowsFunction;
+			return new(_allows, members: _members, allowsFunction: allows is null ? allow : context => allows(context) && allow(context));
 		}
 
 		/// <summary>
@@ -157,7 +218,7 @@ namespace Steverzag.PropertySelectors
 			ArgumentNullException.ThrowIfNull(members);
 			if (members.IsEmpty)
 				return this;
-			return new(_allows, IsAll, _members is null ? members : _members.Merge(members));
+			return new(_allows, IsAll, _members is null ? members : _members.Merge(members), _allowsFunction);
 		}
 
 		/// <summary>
@@ -401,6 +462,29 @@ namespace Steverzag.PropertySelectors
 				throw TypesExtensions.PropertyNotFound(property.Name, type, propertyPath, offset,
 					new SelectorParseException(reason, propertyPath, offset, property.Name), source);
 			}
+		}
+
+		internal static FunctionContext FunctionContextOf(string name, Type? pipedType, bool isBuiltIn)
+			=> new(name, pipedType is null ? null : Nullable.GetUnderlyingType(pipedType) ?? pipedType, isBuiltIn);
+
+		internal bool AllowsFunction(string name, Type? pipedType, bool isBuiltIn)
+			=> _allowsFunction is null || _allowsFunction(FunctionContextOf(name, pipedType, isBuiltIn));
+
+		internal static void CheckFunction(string name, Type? pipedType, bool isBuiltIn, string selectorPart)
+		{
+			if (_active is { } policy && !policy.AllowsFunction(name, pipedType, isBuiltIn))
+				throw new SelectorParseException(NotAvailable(name, pipedType), selectorPart, 0, name);
+		}
+
+		internal static string? CheckOperator(string symbol, Type? leftType)
+			=> _active is { } policy && !policy.AllowsFunction(symbol, leftType, isBuiltIn: true) ? NotAvailable(symbol, leftType) : null;
+
+		internal static string NotAvailable(string name, Type? pipedType)
+		{
+			var type = pipedType is null ? null : Nullable.GetUnderlyingType(pipedType) ?? pipedType;
+			return type is null
+				? $"'{name}' isn't available here."
+				: $"'{name}' isn't available for {TypeNames.WithArticle(type)} value.";
 		}
 
 		internal static bool Hides(Type type, PropertyInfo property, (PropertyInfo Property, Type Type)? source)

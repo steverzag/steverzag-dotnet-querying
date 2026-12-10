@@ -34,12 +34,6 @@ namespace Steverzag.PropertySelectors.Registration
 		/// </summary>
 		public bool HandlesNull { get; set; }
 
-		/// <summary>
-		/// Whether this function takes over a built-in function's name. <see langword="false"/> by default; see
-		/// <see cref="FunctionOptions.Replace"/>.
-		/// </summary>
-		public bool Replace { get; set; }
-
 		/// <summary>Marks a function selector with its function's name.</summary>
 		/// <param name="token">The name, an identifier such as <c>Clamp</c>.</param>
 		public SelectorTokenAttribute(string token)

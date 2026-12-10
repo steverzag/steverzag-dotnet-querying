@@ -26,6 +26,26 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 - Text in the grammar 0.3 form (`$FN_ELM_FIRST`) no longer gets a migration hint ("'$FN_ELM_FIRST' is the old syntax.
   Write 'First()'."): it's the generic "'$' is reserved; write it inside a quoted string to use it as text.", with
   `Token` `$` at the same position. Upgrade notes: rewrite such a selector by name, as the `[0.4.0-preview]` notes show.
+- An app's function under a built-in's name shadows the built-in for the piped types it accepts, and the built-in keeps
+  the rest (decisions 096.6, 125). `FunctionOptions.Replace` and `SelectorTokenAttribute.Replace` are removed: no flag
+  is needed, and registering a built-in's name is no longer an error, nor is a name that differs from a built-in only
+  by case. A function in a `FunctionSet` may take a built-in's name too, where the set is turned on. An app that used
+  `Replace` to take a whole name keeps it for every type its overloads accept. In the non-generic form, where the piped
+  type isn't known when parsed, the app's function is used.
+- `FunctionCatalog.All` lists a shadowed built-in beside the app's function of the same name (`IsBuiltIn` tells them
+  apart), and `Find(name)` returns the app's when there is one.
+
+### API
+
+- Function rules on `SelectorPolicy` (decisions 096, 109.2): `ExceptFunctions(f => …)` / `OnlyFunctions(f => …)` over
+  a `FunctionContext(Name, PipedType, IsBuiltIn)`, and `Allows(FunctionContext)`. Operators go through the same rules,
+  named by their symbol with the left operand's type. A hidden function or operator is a `SelectorParseException`
+  ("'AddDays' isn't available for a DateTimeOffset value."), and `Complete`, the catalogs and descriptions leave it
+  out.
+- `FunctionCatalog.After(type, policy)` and `OperatorCatalog.After(type, policy)` list what a policy allows (decision
+  113); the one-argument forms list the whole grammar.
+- `FunctionDescriptor.IsBuiltIn`, and `FunctionMatch.ShadowsBuiltIn` on an app's function that shadows a built-in for
+  the piped type (decision 125.2).
 
 ## [0.11.0-preview] - 2026-12-09
 

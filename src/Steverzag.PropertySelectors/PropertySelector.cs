@@ -90,7 +90,7 @@ namespace Steverzag.PropertySelectors
 			foreach (var (selectorPart, offset) in selectorParts)
 			{
 				var isFunctionPart = PropertySelectorUtils.IsFunctionPart(selectorPart);
-				var nullBehavior = isFunctionPart ? SelectorRegistry.NullBehavior(selectorPart) : default;
+				var nullBehavior = isFunctionPart ? SelectorRegistry.NullBehavior(selectorPart, NullPropagation.Unwrap(currentIterationType), result is not null) : default;
 				var propagates = result is not null && NullPropagation.Propagates(currentIterationType, currentMayBeNull)
 					&& !(isFunctionPart && nullBehavior.HandlesNull);
 				var pipedType = propagates && isFunctionPart ? NullPropagation.Unwrap(currentIterationType) : currentIterationType;

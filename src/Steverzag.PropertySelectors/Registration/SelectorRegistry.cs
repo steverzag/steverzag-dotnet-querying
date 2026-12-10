@@ -15,8 +15,10 @@ namespace Steverzag.PropertySelectors.Registration
 	/// The built-in functions are registered automatically. To add your own, derive from
 	/// <see cref="FunctionPropertySelector{T}"/> and <see cref="FunctionPropertySelector"/>, mark both with
 	/// <see cref="SelectorTokenAttribute"/>, and call <see cref="RegisterAssembly"/> once at startup; or pass just the
-	/// table of overloads to <see cref="Register(string, IReadOnlyList{FunctionSignature}, FunctionOptions?)"/>. Use a
-	/// name that no other function has, such as <c>Distance</c>: a name belongs to one registration, whatever its signatures.
+	/// table of overloads to <see cref="Register(string, IReadOnlyList{FunctionSignature}, FunctionOptions?)"/>. A name
+	/// belongs to one of your registrations, whatever its signatures. Under a built-in's name, yours shadows the built-in
+	/// for the piped types it accepts, and the built-in keeps the rest. In the non-generic form, where a piped type isn't
+	/// known when the selector is parsed, yours is used.
 	/// </remarks>
 	public static class SelectorRegistry
 	{
@@ -34,7 +36,7 @@ namespace Steverzag.PropertySelectors.Registration
 		private static FunctionSet[]? _activeSets;
 
 		private static readonly object RegistrationLock = new();
-		private static readonly HashSet<string> BuiltIns = new(StringComparer.Ordinal);
+		private static readonly ConcurrentDictionary<string, SelectorRegistration> BuiltInEntries = new(StringComparer.Ordinal);
 
 		private static readonly Lazy<bool> BuiltInRegistration = new(() =>
 		{
@@ -65,8 +67,8 @@ namespace Steverzag.PropertySelectors.Registration
 		/// </summary>
 		/// <remarks>
 		/// Either form may be <see langword="null"/> and registered by a later call. Registering the same type again does
-		/// nothing. A name belongs to one registration, whatever its signatures: a built-in's name can be taken over only
-		/// with <see cref="SelectorTokenAttribute.Replace"/>.
+		/// nothing. A name belongs to one registration, whatever its signatures. Under a built-in's name, yours shadows the
+		/// built-in for the piped types it accepts.
 		/// </remarks>
 		/// <param name="token">The function's name, an identifier such as <c>Distance</c>.</param>
 		/// <param name="openGenericSelectorType">The generic form, as an open generic type such as <c>typeof(MyFunc&lt;&gt;)</c>, or <see langword="null"/>.</param>
@@ -76,8 +78,8 @@ namespace Steverzag.PropertySelectors.Registration
 		/// <see cref="IFunctionSignatures"/>, or implements the key of a <see cref="FunctionSet"/> (register it with the set).
 		/// </exception>
 		/// <exception cref="InvalidOperationException">
-		/// The name is a built-in's and <see cref="SelectorTokenAttribute.Replace"/> isn't set, it differs from a registered
-		/// name only by case, it's in a <see cref="FunctionSet"/>, or it's already registered to other types or from a table.
+		/// The name differs from one of your registered names only by case, it's in a <see cref="FunctionSet"/>, or it's
+		/// already registered to other types or from a table.
 		/// </exception>
 		public static void Register(string token, Type? openGenericSelectorType, Type? nonGenericSelectorType)
 			=> RegisterTypes(null, token, openGenericSelectorType, nonGenericSelectorType);
@@ -102,9 +104,6 @@ namespace Steverzag.PropertySelectors.Registration
 					throw new ArgumentException($"The provided type {type.FullName} implements {owner.Key.FullName}, the key of a function set. Register it with SelectorRegistry.Set<{owner.Key.Name}>().", name);
 			}
 
-			var replace = set is null && new[] { openGenericSelectorType, nonGenericSelectorType }
-				.Any(type => type?.GetCustomAttribute<SelectorTokenAttribute>()?.Replace == true);
-
 			lock (RegistrationLock)
 			{
 				var entries = EntriesOf(set);
@@ -121,16 +120,6 @@ namespace Steverzag.PropertySelectors.Registration
 				if (sameTypes)
 					return;
 
-				if (set is null && BuiltIns.Contains(token))
-				{
-					if (!replace)
-						throw BuiltInTaken(token);
-
-					Entries[token] = new SelectorRegistration(openGenericSelectorType, nonGenericSelectorType);
-					BuiltIns.Remove(token);
-					return;
-				}
-
 				if (existing.Table is not null)
 					throw new InvalidOperationException($"The function '{token}' is already registered from a table of signatures and cannot be re-registered to a selector type.");
 
@@ -146,17 +135,16 @@ namespace Steverzag.PropertySelectors.Registration
 		/// </summary>
 		/// <remarks>
 		/// Call it once at startup. Registering the same name again with equal signatures and options does nothing. A name
-		/// belongs to one registration, whatever its signatures: a built-in's name can be taken over only with
-		/// <see cref="FunctionOptions.Replace"/>. See "Extending: custom functions" in <c>docs/property-selectors.md</c>.
+		/// belongs to one registration, whatever its signatures. Under a built-in's name, yours shadows the built-in for the
+		/// piped types it accepts. See "Extending: custom functions" in <c>docs/property-selectors.md</c>.
 		/// </remarks>
 		/// <param name="token">The function's name, an identifier such as <c>Percent</c>.</param>
 		/// <param name="signatures">The function's overloads. The list is copied.</param>
 		/// <param name="options">How the function treats a piped value, what its arguments are typed against, and its category. Defaults when <see langword="null"/>.</param>
 		/// <exception cref="ArgumentException">The name isn't an identifier, or there are no signatures.</exception>
 		/// <exception cref="InvalidOperationException">
-		/// The name is a built-in's and <see cref="FunctionOptions.Replace"/> isn't set, it differs from a registered name
-		/// only by case, it's in a <see cref="FunctionSet"/>, or it's already registered to selector types or to different
-		/// signatures or options.
+		/// The name differs from one of your registered names only by case, it's in a <see cref="FunctionSet"/>, or it's
+		/// already registered to selector types or to different signatures or options.
 		/// </exception>
 		public static void Register(string token, IReadOnlyList<FunctionSignature> signatures, FunctionOptions? options = null)
 			=> RegisterTable(null, token, signatures, options);
@@ -177,6 +165,9 @@ namespace Steverzag.PropertySelectors.Registration
 				var entries = EntriesOf(set);
 				if (!entries.TryGetValue(token, out var existing))
 				{
+					if (set is null && BuiltInEntries.TryGetValue(token, out var builtIn) && builtIn.Table is { } own && own.SameAs(table))
+						return;
+
 					ThrowIfTaken(set, token);
 					entries[token] = new SelectorRegistration(null, null, table);
 					return;
@@ -184,16 +175,6 @@ namespace Steverzag.PropertySelectors.Registration
 
 				if (existing.Table is { } current && current.SameAs(table))
 					return;
-
-				if (set is null && BuiltIns.Contains(token))
-				{
-					if (!table.Options.Replace)
-						throw BuiltInTaken(token);
-
-					Entries[token] = new SelectorRegistration(null, null, table);
-					BuiltIns.Remove(token);
-					return;
-				}
 
 				throw new InvalidOperationException(existing.Table is null
 					? $"The function '{token}' is already registered to {(existing.NonGenericSelectorType ?? existing.OpenGenericSelectorType)!.FullName} and cannot be re-registered from a table of signatures."
@@ -211,8 +192,7 @@ namespace Steverzag.PropertySelectors.Registration
 		{
 			lock (RegistrationLock)
 			{
-				if (Entries.TryAdd(token, new SelectorRegistration(null, null, new FunctionTable(token, [.. signatures], options ?? new FunctionOptions()))))
-					BuiltIns.Add(token);
+				BuiltInEntries.TryAdd(token, new SelectorRegistration(null, null, new FunctionTable(token, [.. signatures], options ?? new FunctionOptions())));
 			}
 		}
 
@@ -236,9 +216,6 @@ namespace Steverzag.PropertySelectors.Registration
 				throw new InvalidOperationException(
 					$"'{token}' differs from the registered function '{other}' only by case. Function names are case-sensitive, so two can't differ only by case.");
 		}
-
-		private static InvalidOperationException BuiltInTaken(string token)
-			=> new($"'{token}' is a built-in function. Rename yours, or register it with Replace = true to keep it.");
 
 		private static void ValidateToken(string token)
 		{
@@ -363,61 +340,140 @@ namespace Steverzag.PropertySelectors.Registration
 		internal static bool TryResolveGeneric(string selectorPart, Type currentIterationType, Type rootType, string? pipedText, [NotNullWhen(true)] out PropertySelector? selector)
 		{
 			selector = null;
-			if (!TryGetEntry(selectorPart, out var entry) || entry.Table is null && entry.OpenGenericSelectorType is null)
-				return false;
-
-			var factories = entry.Table is { } table
-				? TableFactories(table, currentIterationType)
-				: GenericFactoryCache.GetOrAdd(
-					(entry.OpenGenericSelectorType!, currentIterationType),
-					static key => BuildFactories(key.OpenGenericType.MakeGenericType(key.ElementType)));
-
-			var argumentScopeType = factories.Arguments switch
+			var name = TokenName(selectorPart);
+			var piped = pipedText is not null;
+			var candidates = Candidates(name, entry => entry.Table is not null || entry.OpenGenericSelectorType is not null);
+			for (var i = 0; i < candidates.Count; i++)
 			{
-				ArgumentScope.TargetElement => SelectorExpressions.TryGetEnumerableElementType(currentIterationType, out var elementType) ? elementType : null,
-				_ => rootType,
-			};
+				var (entry, isBuiltIn) = candidates[i];
+				var factories = entry.Table is { } table
+					? TableFactories(table, currentIterationType)
+					: GenericFactoryCache.GetOrAdd(
+						(entry.OpenGenericSelectorType!, currentIterationType),
+						static key => BuildFactories(key.OpenGenericType.MakeGenericType(key.ElementType)));
 
-			ExceptionDispatchInfo? argumentError = null;
-			var parameters = argumentScopeType is null
-				? ParseParameters(selectorPart, ParseNonGeneric)
-				: ParseParameters(selectorPart, (text, offset) =>
+				var argumentScopeType = factories.Arguments switch
 				{
-					try
-					{
-						return PropertySelectorUtils.ParseArgument(GenericArgumentParser(argumentScopeType), selectorPart, text, offset);
-					}
-					catch (Exception e) when (e is not SelectorParseException { IsLimit: true })
-					{
-						argumentError ??= ExceptionDispatchInfo.Capture(e);
-						return PropertySelectorUtils.ParseArgument(ParseNonGeneric, selectorPart, text, offset);
-					}
-				});
+					ArgumentScope.TargetElement => SelectorExpressions.TryGetEnumerableElementType(currentIterationType, out var elementType) ? elementType : null,
+					_ => rootType,
+				};
 
-			ApplyPipedForm(selectorPart, pipedText, currentIterationType, parameters, factories);
+				ExceptionDispatchInfo? argumentError = null;
+				var parameters = argumentScopeType is null
+					? ParseParameters(selectorPart, ParseNonGeneric)
+					: ParseParameters(selectorPart, (text, offset) =>
+					{
+						try
+						{
+							return PropertySelectorUtils.ParseArgument(GenericArgumentParser(argumentScopeType), selectorPart, text, offset);
+						}
+						catch (Exception e) when (e is not SelectorParseException { IsLimit: true })
+						{
+							argumentError ??= ExceptionDispatchInfo.Capture(e);
+							return PropertySelectorUtils.ParseArgument(ParseNonGeneric, selectorPart, text, offset);
+						}
+					});
 
-			selector = CreateSelector(selectorPart, parameters, factories, pipedText is not null, entry);
-			argumentError?.Throw();
-			return true;
+				var subject = SubjectType(factories.Piped, currentIterationType, parameters, piped);
+				if (i < candidates.Count - 1 && !Accepts(entry, factories.Piped, subject, piped))
+					continue;
+
+				SelectorPolicy.CheckFunction(name, subject, isBuiltIn, selectorPart);
+				ApplyPipedForm(selectorPart, pipedText, currentIterationType, parameters, factories);
+
+				selector = CreateSelector(selectorPart, parameters, factories, piped, entry);
+				argumentError?.Throw();
+				return true;
+			}
+
+			return false;
 		}
 
 		internal static bool TryResolveNonGeneric(string selectorPart, string? pipedText, [NotNullWhen(true)] out PropertySelector? selector)
 		{
 			selector = null;
-			if (!TryGetEntry(selectorPart, out var entry) || entry.Table is null && entry.NonGenericSelectorType is null)
-				return false;
+			var name = TokenName(selectorPart);
+			var piped = pipedText is not null;
+			var candidates = Candidates(name, entry => entry.Table is not null || entry.NonGenericSelectorType is not null);
+			for (var i = 0; i < candidates.Count; i++)
+			{
+				var (entry, isBuiltIn) = candidates[i];
+				var factories = entry.Table is { } table
+					? TableFactories(table, null)
+					: NonGenericFactoryCache.GetOrAdd(entry.NonGenericSelectorType!, static type => BuildFactories(type));
 
-			var factories = entry.Table is { } table
-				? TableFactories(table, null)
-				: NonGenericFactoryCache.GetOrAdd(entry.NonGenericSelectorType!, static type => BuildFactories(type));
+				var parameters = ParseParameters(selectorPart, ParseNonGeneric);
 
-			var parameters = ParseParameters(selectorPart, ParseNonGeneric);
+				var subject = SubjectType(factories.Piped, null, parameters, piped);
+				if (i < candidates.Count - 1 && !Accepts(entry, factories.Piped, subject, piped))
+					continue;
 
-			ApplyPipedForm(selectorPart, pipedText, null, parameters, factories);
+				SelectorPolicy.CheckFunction(name, subject, isBuiltIn, selectorPart);
+				ApplyPipedForm(selectorPart, pipedText, null, parameters, factories);
 
-			selector = CreateSelector(selectorPart, parameters, factories, pipedText is not null, entry);
-			return true;
+				selector = CreateSelector(selectorPart, parameters, factories, piped, entry);
+				return true;
+			}
+
+			return false;
 		}
+
+		private static List<(SelectorRegistration Entry, bool IsBuiltIn)> Candidates(string token, Func<SelectorRegistration, bool> hasForm)
+		{
+			var candidates = new List<(SelectorRegistration, bool)>(2);
+			if (TryGetAppRegistration(token, out var own) && hasForm(own))
+				candidates.Add((own, false));
+			if (BuiltInEntries.TryGetValue(token, out var builtIn) && hasForm(builtIn))
+				candidates.Add((builtIn, true));
+			return candidates;
+		}
+
+		private static Type? SubjectType(PipedForm form, Type? target, List<PropertySelector> parameters, bool piped) => form switch
+		{
+			PipedForm.Target => target,
+			PipedForm.FirstArgument when piped => target,
+			PipedForm.FirstArgument => parameters.Count > 0 ? parameters[0].Type : null,
+			_ => null,
+		};
+
+		private static bool Accepts(SelectorRegistration entry, PipedForm form, Type? subject, bool piped)
+		{
+			if (form == PipedForm.Rejected)
+				return !piped;
+			if (subject is null)
+				return true;
+
+			return SignaturesOf(entry).Any(signature => form == PipedForm.FirstArgument
+				? (signature.Parameters.Count > 0 || signature.Rest is not null) && signature.ConstraintAt(0).Accepts(subject)
+				: signature.Target.Accepts(subject));
+		}
+
+		private static IReadOnlyList<FunctionSignature> SignaturesOf(SelectorRegistration entry)
+			=> entry.Table?.Signatures
+				?? FunctionSignatures.Of(entry.NonGenericSelectorType ?? entry.OpenGenericSelectorType!.MakeGenericType(typeof(object)));
+
+		private static PipedForm PipedFormOf(SelectorRegistration entry)
+			=> entry.Table?.Options.Piped
+				?? (entry.NonGenericSelectorType ?? entry.OpenGenericSelectorType)?.GetCustomAttribute<SelectorTokenAttribute>()?.Piped
+				?? PipedForm.Target;
+
+		internal static (SelectorRegistration Entry, bool IsBuiltIn)? Resolve(string token, Type? pipedType, bool piped)
+		{
+			var candidates = Candidates(token, _ => true);
+			if (candidates.Count == 0)
+				return null;
+
+			foreach (var candidate in candidates.Take(candidates.Count - 1))
+			{
+				if (Accepts(candidate.Entry, PipedFormOf(candidate.Entry), pipedType, piped))
+					return candidate;
+			}
+
+			return candidates[^1];
+		}
+
+		internal static bool IsShadowedFor(string token, Type pipedType)
+			=> Resolve(token, pipedType, piped: true) is { IsBuiltIn: false } && BuiltInEntries.ContainsKey(token);
 
 		private static void ApplyPipedForm(string selectorPart, string? pipedText, Type? pipedType, List<PropertySelector> parameters, SelectorFactories factories)
 		{
@@ -530,10 +586,10 @@ namespace Steverzag.PropertySelectors.Registration
 				: throw new SelectorParseException($"{TokenName(selectorPart)} needs arguments.", selectorPart, 0, TokenName(selectorPart));
 		}
 
-		internal static bool IsRegistered(string token) => TryGetEntry(token, out _);
+		internal static bool IsRegistered(string token) => TryGetRegistration(TokenName(token), out _);
 
-		internal static (bool HandlesNull, FunctionCategory Category) NullBehavior(string selectorPart)
-			=> TryGetEntry(selectorPart, out var entry) ? BehaviorOf(entry) : (true, FunctionCategory.Other);
+		internal static (bool HandlesNull, FunctionCategory Category) NullBehavior(string selectorPart, Type pipedType, bool piped)
+			=> Resolve(TokenName(selectorPart), pipedType, piped) is { } chosen ? BehaviorOf(chosen.Entry) : (true, FunctionCategory.Other);
 
 		private static (bool HandlesNull, FunctionCategory Category) BehaviorOf(SelectorRegistration entry) =>
 			NullBehaviors.GetOrAdd(entry, static entry =>
@@ -547,30 +603,39 @@ namespace Steverzag.PropertySelectors.Registration
 
 		private static readonly ConcurrentDictionary<SelectorRegistration, (bool HandlesNull, FunctionCategory Category)> NullBehaviors = new();
 
-		internal static IReadOnlyList<KeyValuePair<string, SelectorRegistration>> Snapshot()
+		internal sealed record RegisteredFunction(string Token, SelectorRegistration Registration, bool IsBuiltIn, FunctionSet? Set);
+
+		internal static IReadOnlyList<RegisteredFunction> Snapshot() => Snapshot([]);
+
+		internal static IReadOnlyList<RegisteredFunction> SnapshotWithActiveSets() => Snapshot(ActiveSets);
+
+		private static IReadOnlyList<RegisteredFunction> Snapshot(IReadOnlyList<FunctionSet> sets)
 		{
 			Initialize();
 
-			return [.. Entries.ToArray().OrderBy(entry => entry.Key, StringComparer.Ordinal)];
+			var all = Entries.ToArray().Select(entry => new RegisteredFunction(entry.Key, entry.Value, false, null))
+				.Concat(sets.SelectMany(set => set.Entries.ToArray().Select(entry => new RegisteredFunction(entry.Key, entry.Value, false, set))))
+				.Concat(BuiltInEntries.ToArray().Select(entry => new RegisteredFunction(entry.Key, entry.Value, true, null)));
+
+			return [.. all.OrderBy(entry => entry.Token, StringComparer.Ordinal).ThenBy(entry => entry.IsBuiltIn)];
 		}
 
-		internal static IReadOnlyList<(string Token, SelectorRegistration Registration, FunctionSet? Set)> SnapshotWithActiveSets()
-		{
-			var all = Snapshot().Select(entry => (entry.Key, entry.Value, (FunctionSet?)null)).ToList();
-			foreach (var set in ActiveSets)
-				all.AddRange(set.Entries.ToArray().Select(entry => (entry.Key, entry.Value, (FunctionSet?)set)));
-
-			return [.. all.OrderBy(entry => entry.Item1, StringComparer.Ordinal)];
-		}
-
-		internal static bool TryGetMainRegistration(string token, [NotNullWhen(true)] out SelectorRegistration? registration)
+		internal static bool TryGetMainRegistration(string token, [NotNullWhen(true)] out SelectorRegistration? registration, out bool isBuiltIn)
 		{
 			Initialize();
 
-			return Entries.TryGetValue(token, out registration);
+			isBuiltIn = false;
+			if (Entries.TryGetValue(token, out registration))
+				return true;
+
+			isBuiltIn = BuiltInEntries.TryGetValue(token, out registration);
+			return isBuiltIn;
 		}
 
 		internal static bool TryGetRegistration(string token, [NotNullWhen(true)] out SelectorRegistration? registration)
+			=> TryGetAppRegistration(token, out registration) || BuiltInEntries.TryGetValue(token, out registration);
+
+		private static bool TryGetAppRegistration(string token, [NotNullWhen(true)] out SelectorRegistration? registration)
 		{
 			Initialize();
 
@@ -586,11 +651,18 @@ namespace Steverzag.PropertySelectors.Registration
 			return false;
 		}
 
+		internal static bool IsBuiltIn(string token)
+		{
+			Initialize();
+
+			return BuiltInEntries.ContainsKey(token);
+		}
+
 		internal static string? FindTokenIgnoringCase(string token)
 		{
 			Initialize();
 
-			return Entries.Keys.Concat(ActiveSets.SelectMany(set => set.Entries.Keys))
+			return Entries.Keys.Concat(ActiveSets.SelectMany(set => set.Entries.Keys)).Concat(BuiltInEntries.Keys)
 				.FirstOrDefault(key => string.Equals(key, token, StringComparison.OrdinalIgnoreCase));
 		}
 
@@ -599,9 +671,6 @@ namespace Steverzag.PropertySelectors.Registration
 			var sets = Sets.Values.Where(set => !ActiveSets.Contains(set) && set.Entries.ContainsKey(token)).ToList();
 			return sets.FirstOrDefault(set => !string.IsNullOrWhiteSpace(set.Hint)) ?? sets.FirstOrDefault();
 		}
-
-		private static bool TryGetEntry(string selectorPart, [NotNullWhen(true)] out SelectorRegistration? entry)
-			=> TryGetRegistration(TokenName(selectorPart), out entry);
 
 		private static List<PropertySelector> ParseParameters(string selectorPart, Func<string, PropertySelector> parse)
 			=> ParseParameters(selectorPart, (text, offset) => PropertySelectorUtils.ParseArgument(parse, selectorPart, text, offset));

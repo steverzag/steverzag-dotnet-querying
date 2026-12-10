@@ -46,7 +46,7 @@ namespace Steverzag.PropertySelectors.Registration
 		/// <summary>
 		/// Registers a function in this set from its table of overloads alone, as
 		/// <see cref="SelectorRegistry.Register(string, IReadOnlyList{FunctionSignature}, FunctionOptions?)"/> does in the
-		/// main registry. <see cref="FunctionOptions.Replace"/> doesn't apply: a set can't take a built-in's name.
+		/// main registry. Under a built-in's name, it shadows the built-in for the piped types it accepts.
 		/// </summary>
 		/// <param name="token">The function's name, an identifier.</param>
 		/// <param name="signatures">The function's overloads. The list is copied.</param>

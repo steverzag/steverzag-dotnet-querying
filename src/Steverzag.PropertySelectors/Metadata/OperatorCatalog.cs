@@ -16,7 +16,7 @@ namespace Steverzag.PropertySelectors.Metadata
 		Logical,
 	}
 
-	/// <summary>An operator that can follow a value, as <see cref="OperatorCatalog.After"/> lists it.</summary>
+	/// <summary>An operator that can follow a value, as <see cref="OperatorCatalog.After(Type, SelectorPolicy)"/> lists it.</summary>
 	/// <param name="Text">The operator as written, such as <c>&gt;=</c>.</param>
 	/// <param name="Kind">What it does.</param>
 	public sealed record OperatorMatch(string Text, OperatorKind Kind);
@@ -44,9 +44,19 @@ namespace Steverzag.PropertySelectors.Metadata
 		/// </summary>
 		/// <param name="type">The type of the value before the operator.</param>
 		/// <returns>The operators, arithmetic first, then comparisons, then logical.</returns>
-		public static IReadOnlyList<OperatorMatch> After(Type type)
+		public static IReadOnlyList<OperatorMatch> After(Type type) => After(type, SelectorPolicy.All);
+
+		/// <summary>
+		/// The operators that can follow a value of <paramref name="type"/> under a policy, leaving out those its function
+		/// rules hide for that type (an operator is named by its symbol).
+		/// </summary>
+		/// <param name="type">The type of the value before the operator.</param>
+		/// <param name="policy">The policy, such as a shaper's <c>Policy</c>.</param>
+		/// <returns>The operators, arithmetic first, then comparisons, then logical.</returns>
+		public static IReadOnlyList<OperatorMatch> After(Type type, SelectorPolicy policy)
 		{
 			ArgumentNullException.ThrowIfNull(type);
+			ArgumentNullException.ThrowIfNull(policy);
 
 			var underlying = Nullable.GetUnderlyingType(type) ?? type;
 			var (equality, ordering) = ConditionUtils.ComparisonsOn(type);
@@ -61,6 +71,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			if (type == typeof(bool))
 				operators.AddRange(Logical);
 
+			operators.RemoveAll(o => !policy.AllowsFunction(o.Text, type, isBuiltIn: true));
 			return operators;
 		}
 	}

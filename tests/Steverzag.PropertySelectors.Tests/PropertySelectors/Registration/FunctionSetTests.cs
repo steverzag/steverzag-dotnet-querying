@@ -205,8 +205,9 @@ public class FunctionSetTests
 
         Assert.Same(Set, Assert.Single(next.Functions, match => match.Function.Name == Twice).Set);
         Assert.All(next.Functions.Where(match => match.Function.Name == "Round"), match => Assert.Null(match.Set));
+        var fromSet = next.Functions.Where(match => match.Set == Set).Select(match => match.Function.Name).ToHashSet();
         Assert.Equal(
-            SelectorPolicy.All.Complete<TestItem>("A|").Functions.Select(match => match.Function.Name).Distinct(),
+            SelectorPolicy.All.Complete<TestItem>("A|").Functions.Select(match => match.Function.Name).Where(name => !fromSet.Contains(name)).Distinct(),
             next.Functions.Where(match => match.Set is null).Select(match => match.Function.Name).Distinct());
     }
 
@@ -253,16 +254,26 @@ public class FunctionSetTests
     }
 
     [Fact]
-    public void ASetCannotTakeANameOfTheMainRegistry()
+    public void ASetCannotTakeANameTheAppRegistered()
     {
-        var builtIn = Assert.Throws<InvalidOperationException>(() => Set.Register("Round", Seven));
-        Assert.StartsWith("'Round' is a function in the main registry", builtIn.Message);
-
-        var takeOver = Assert.Throws<InvalidOperationException>(() => Set.Register("Round", Seven, new FunctionOptions { Replace = true }));
-        Assert.StartsWith("'Round' is a function in the main registry", takeOver.Message);
-
         SelectorRegistry.Register("TestSetMainFirst", Seven);
-        Assert.Throws<InvalidOperationException>(() => Set.Register("TestSetMainFirst", Seven));
+
+        var exception = Assert.Throws<InvalidOperationException>(() => Set.Register("TestSetMainFirst", Seven));
+
+        Assert.StartsWith("'TestSetMainFirst' is a function in the main registry", exception.Message);
+    }
+
+    [Fact]
+    public void ASetsFunction_ShadowsABuiltIn_OnlyWhereTheSetIsOn()
+    {
+        SelectorRegistry.RegisterAsBuiltIn("TestSetShadowedBuiltIn", KeepTable);
+        Set.Register("TestSetShadowedBuiltIn", TwiceTable);
+
+        var plain = SelectorPolicy.All.Parse<TestItem>("A|TestSetShadowedBuiltIn()");
+        var withSet = SelectorPolicy.All.Parse<TestItem>("A|TestSetShadowedBuiltIn()", SelectorNames.Empty, Set);
+
+        Assert.Equal(21, Evaluate<int>(plain, new TestItem()));
+        Assert.Equal(42, Evaluate<int>(withSet, new TestItem()));
     }
 
     [Fact]
@@ -274,9 +285,8 @@ public class FunctionSetTests
     }
 
     [Fact]
-    public void NamesThatDifferOnlyByCase_AreRejectedAcrossTheMainRegistryAndASet()
+    public void NamesThatDifferOnlyByCase_AreRejectedAmongTheAppsFunctions_InTheMainRegistryAndASet()
     {
-        Assert.Throws<InvalidOperationException>(() => Set.Register("round", Seven));
         Assert.Throws<InvalidOperationException>(() => SelectorRegistry.Register("testSetTwice", Seven));
         Assert.Throws<InvalidOperationException>(() => Set.Register("testSetTwice", Seven));
     }

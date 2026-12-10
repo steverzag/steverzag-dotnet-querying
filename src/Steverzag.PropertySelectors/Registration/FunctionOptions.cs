@@ -29,13 +29,5 @@ namespace Steverzag.PropertySelectors.Registration
 		/// default: a null piped value gives null without calling the function, and the result type is made nullable.
 		/// </summary>
 		public bool HandlesNull { get; init; }
-
-		/// <summary>
-		/// Whether this function takes over a built-in function's name. <see langword="false"/> by default, and then
-		/// registering a built-in's name throws, also when a later version adds a built-in with a name you already use.
-		/// Once taken over, the built-in can't be reached by that name in this process. It doesn't take over another
-		/// registered function's name.
-		/// </summary>
-		public bool Replace { get; init; }
 	}
 }

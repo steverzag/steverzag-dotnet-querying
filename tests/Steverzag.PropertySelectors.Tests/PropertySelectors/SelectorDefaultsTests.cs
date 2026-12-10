@@ -38,7 +38,7 @@ public class SelectorDefaultsTests
     [Fact]
     public void EveryFunctionName_IsRegistered()
     {
-        var registered = SelectorRegistry.Snapshot().Select(entry => entry.Key).ToHashSet();
+        var registered = SelectorRegistry.Snapshot().Select(entry => entry.Token).ToHashSet();
 
         Assert.All(FunctionNames(), name => Assert.Contains(name, registered));
     }

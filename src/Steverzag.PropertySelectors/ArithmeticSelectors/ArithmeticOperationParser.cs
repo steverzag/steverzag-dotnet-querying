@@ -252,6 +252,8 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			if (ArithmeticUtils.FindNonNumericOperand(left, LeafType(left), right, right is null ? null : LeafType(right)) is { } bad)
 				throw new SelectorParseException(ArithmeticUtils.NonNumericDetail(@operator, bad.Operand, bad.Type, left, LeafType(left), right, right is null ? null : LeafType(right)), _text, op.Position, op.Value);
 
+			CheckPolicy(op, left);
+
 			try
 			{
 				return _create.Arithmetic(left, right, @operator);
@@ -267,6 +269,8 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			if (ConditionUtils.Check(@operator, left, left.Type, right, right?.Type) is { } detail)
 				throw new SelectorParseException(detail, _text, op.Position, op.Value);
 
+			CheckPolicy(op, left);
+
 			try
 			{
 				return _create.Condition(left, right, @operator);
@@ -275,6 +279,12 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			{
 				throw SelectorParseException.From(e, _text, op.Position, op.Value);
 			}
+		}
+
+		private void CheckPolicy(ArithmeticOperationToken op, PropertySelector left)
+		{
+			if (SelectorPolicy.IsActive && SelectorPolicy.CheckOperator(op.Value, left.Type) is { } detail)
+				throw new SelectorParseException(detail, _text, op.Position, op.Value);
 		}
 
 		private static Type? LeafType(PropertySelector operand)

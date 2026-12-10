@@ -56,7 +56,7 @@ namespace Steverzag.PropertySelectors.Metadata
 
 		/// <summary>
 		/// The operators that can follow the text as typed, when it ends with a whole operand whose type is known: the
-		/// <see cref="OperatorCatalog.After"/> list for that type, without the comparisons that would chain one
+		/// <see cref="OperatorCatalog.After(Type, SelectorPolicy)"/> list for that type, without the comparisons that would chain one
 		/// (<c>a &lt; b &lt; c</c>), and with <c>&amp;&amp;</c> and <c>||</c> when the expression so far is a
 		/// <see cref="bool"/>. Empty otherwise, for example while a name is half typed.
 		/// </summary>
@@ -222,7 +222,7 @@ namespace Steverzag.PropertySelectors.Metadata
 
 			var chainType = TypeOf(root, Parse(policy, root, head));
 			var functions = separator == SelectorSeparator.Pipe
-				? FunctionCatalog.AfterWithActiveSets(chainType).Where(match => match.Function.HasGenericForm).ToList()
+				? FunctionCatalog.AfterWithActiveSets(chainType, policy).Where(match => match.Function.HasGenericForm).ToList()
 				: [];
 
 			var separatorText = separator == SelectorSeparator.Pipe ? SelectorDefaults.PropertyDelimiter : ".";
@@ -236,7 +236,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			if (operand == ConditionSelectors.ConditionUtils.NullKeyword && level.Start > level.ExpressionStart)
 				operators = [];
 			else if (TryTypeOf(policy, scope, operand) is { } operandType)
-				operators = [.. OperatorCatalog.After(operandType)];
+				operators = [.. OperatorCatalog.After(operandType, policy)];
 			else
 				return [];
 
@@ -245,7 +245,7 @@ namespace Steverzag.PropertySelectors.Metadata
 
 			if (!operators.Any(o => o.Kind == OperatorKind.Logical)
 				&& TryTypeOf(policy, scope, text[level.ExpressionStart..].Trim()) == typeof(bool))
-				operators.AddRange(OperatorCatalog.Logical);
+				operators.AddRange(OperatorCatalog.Logical.Where(o => policy.AllowsFunction(o.Text, typeof(bool), isBuiltIn: true)));
 
 			return operators;
 		}
@@ -299,8 +299,6 @@ namespace Steverzag.PropertySelectors.Metadata
 		private static SelectorArgument ArgumentOf(SelectorPolicy policy, Type? scope, string text, Level level)
 		{
 			var token = level.Token!;
-			var function = FunctionCatalog.FindWithActiveSets(token) ?? throw PropertySelectorUtils.UnknownFunction(token);
-
 			var before = text[level.ParentStart..level.TokenStart].TrimEnd();
 			var piped = before.EndsWith(SelectorDefaults.PropertyDelimiter, StringComparison.Ordinal);
 			var target = scope;
@@ -308,6 +306,10 @@ namespace Steverzag.PropertySelectors.Metadata
 				target = TypeOf(scope, Parse(policy, scope, before[..^SelectorDefaults.PropertyDelimiter.Length]));
 			else if (before.Trim().Length > 0 && scope is not null)
 				Parse(policy, scope, before + token);
+
+			var function = FunctionCatalog.FindWithActiveSets(token, piped ? target : null, piped) ?? throw PropertySelectorUtils.UnknownFunction(token);
+			if (piped && !policy.AllowsFunction(token, target, function.IsBuiltIn))
+				throw new SelectorParseException(SelectorPolicy.NotAvailable(token, target), token, 0, token);
 
 			var argumentScope = !function.HasGenericForm ? null : function.Arguments switch
 			{
