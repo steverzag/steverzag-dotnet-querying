@@ -304,7 +304,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 			CheckPolicy(op, left);
 
-			if (right is not null && ConditionUtils.IsComparison(@operator))
+			if (right is not null && ConditionUtils.IsComparison(@operator) && (AdaptsTo(left, right) || AdaptsTo(right, left)))
 			{
 				var adapted = ArithmeticUtils.AdaptLiterals([left, right], [left.Type, right.Type], [0, 1], [], (literal, target) => throw new SelectorParseException(
 					ArithmeticUtils.DoesntFitDetail(TokenOf(literal)?.Value ?? literal.ToString(), target), _text, TokenOf(literal)?.Position ?? op.Position, TokenOf(literal)?.Value ?? literal.ToString()));
@@ -320,6 +320,10 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				throw SelectorParseException.From(e, _text, op.Position, op.Value);
 			}
 		}
+
+		private static bool AdaptsTo(PropertySelector literal, PropertySelector other)
+			=> ArithmeticUtils.NumericLiteral(literal) is { } value && other.Type is { } type
+				&& value.Value.GetType() != (Nullable.GetUnderlyingType(type) ?? type);
 
 		private static object? Negated(object value) => value switch
 		{
