@@ -188,28 +188,24 @@ public class ParserPropertyTests
             throw new Exception($"Expected a selector or a {nameof(SelectorParseException)}, got {error.GetType().Name}.", error);
     }
 
-    private static void Check(Gen<string> gen, Action<string> property)
-        => gen.Sample(property, iter: Iterations, threads: 1, print: text => text.Length > 300 ? $"{text[..300]}… ({text.Length} chars)" : text);
+    private static void Check(Gen<string> gen, long iterations, Action<string> property)
+        => gen.Sample(property, iter: iterations, threads: 1, print: text => text.Length > 300 ? $"{text[..300]}… ({text.Length} chars)" : text);
 
-    [Fact]
-    public void TheGenericForm_ParsesOrRefuses()
-        => Check(AnyText, text => AssertParseOrRefuse(Generic(text).Error));
+    internal static void GenericParsesOrRefuses(long iterations)
+        => Check(AnyText, iterations, text => AssertParseOrRefuse(Generic(text).Error));
 
-    [Fact]
-    public void TheNonGenericForm_ParsesOrRefuses()
-        => Check(AnyText, text => AssertParseOrRefuse(NonGeneric(text).Error));
+    internal static void NonGenericParsesOrRefuses(long iterations)
+        => Check(AnyText, iterations, text => AssertParseOrRefuse(NonGeneric(text).Error));
 
-    [Fact]
-    public void DeepText_ParsesOrRefuses()
-        => Check(Deep, text =>
+    internal static void DeepParsesOrRefuses(long iterations)
+        => Check(Deep, iterations, text =>
         {
             AssertParseOrRefuse(Generic(text).Error);
             AssertParseOrRefuse(NonGeneric(text).Error);
         });
 
-    [Fact]
-    public void WhatParses_RoundTripsThroughToString()
-        => Check(Gen.Frequency((1, GrammarShaped), (1, Mutated)), text =>
+    internal static void GenericRoundTrips(long iterations)
+        => Check(Gen.Frequency((1, GrammarShaped), (1, Mutated)), iterations, text =>
         {
             if (Generic(text).Value is not { } selector)
                 return;
@@ -222,9 +218,8 @@ public class ParserPropertyTests
             Assert.Equal(Built(selector), Built(again));
         });
 
-    [Fact]
-    public void WhatTheNonGenericFormWrites_RoundTrips()
-        => Check(Gen.Frequency((1, GrammarShaped), (1, Mutated)), text =>
+    internal static void NonGenericRoundTrips(long iterations)
+        => Check(Gen.Frequency((1, GrammarShaped), (1, Mutated)), iterations, text =>
         {
             if (NonGeneric(text).Value is not { } selector)
                 return;
@@ -236,9 +231,8 @@ public class ParserPropertyTests
             Assert.Equal(written, again.ToString());
         });
 
-    [Fact]
-    public void WhatTheGenericFormTakes_TheNonGenericFormTakes()
-        => Check(Gen.Frequency((1, GrammarShaped), (1, Mutated)), text =>
+    internal static void FormsAgree(long iterations)
+        => Check(Gen.Frequency((1, GrammarShaped), (1, Mutated)), iterations, text =>
         {
             if (Generic(text).Value is null)
                 return;
@@ -247,6 +241,24 @@ public class ParserPropertyTests
             if (value is null)
                 throw new Exception($"The generic form takes '{text}', the non-generic form doesn't: {error!.Message}", error);
         });
+
+    [Fact]
+    public void TheGenericForm_ParsesOrRefuses() => GenericParsesOrRefuses(Iterations);
+
+    [Fact]
+    public void TheNonGenericForm_ParsesOrRefuses() => NonGenericParsesOrRefuses(Iterations);
+
+    [Fact]
+    public void DeepText_ParsesOrRefuses() => DeepParsesOrRefuses(Iterations);
+
+    [Fact]
+    public void WhatParses_RoundTripsThroughToString() => GenericRoundTrips(Iterations);
+
+    [Fact]
+    public void WhatTheNonGenericFormWrites_RoundTrips() => NonGenericRoundTrips(Iterations);
+
+    [Fact]
+    public void WhatTheGenericFormTakes_TheNonGenericFormTakes() => FormsAgree(Iterations);
 
     [Fact]
     public void GrammarShapedText_OftenParses()
@@ -339,4 +351,26 @@ public class ParserPropertyTests
         Assert.Equal(written, selector.ToString());
         Assert.Equal(Built(selector), Built(written));
     }
+}
+
+[Trait("Category", "Fuzz")]
+public class ParserFuzzTests
+{
+    [FuzzFact]
+    public void TheGenericForm_ParsesOrRefuses() => ParserPropertyTests.GenericParsesOrRefuses(FuzzFactAttribute.Iterations);
+
+    [FuzzFact]
+    public void TheNonGenericForm_ParsesOrRefuses() => ParserPropertyTests.NonGenericParsesOrRefuses(FuzzFactAttribute.Iterations);
+
+    [FuzzFact]
+    public void DeepText_ParsesOrRefuses() => ParserPropertyTests.DeepParsesOrRefuses(FuzzFactAttribute.Iterations / 10);
+
+    [FuzzFact]
+    public void WhatParses_RoundTripsThroughToString() => ParserPropertyTests.GenericRoundTrips(FuzzFactAttribute.Iterations);
+
+    [FuzzFact]
+    public void WhatTheNonGenericFormWrites_RoundTrips() => ParserPropertyTests.NonGenericRoundTrips(FuzzFactAttribute.Iterations);
+
+    [FuzzFact]
+    public void WhatTheGenericFormTakes_TheNonGenericFormTakes() => ParserPropertyTests.FormsAgree(FuzzFactAttribute.Iterations);
 }
