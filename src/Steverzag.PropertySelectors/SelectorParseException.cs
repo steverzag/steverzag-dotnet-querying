@@ -8,7 +8,7 @@ namespace Steverzag.PropertySelectors
 	/// The position refers to <see cref="Selector"/>. That is the whole selector when the error is found while parsing.
 	/// In the non-generic form some errors are found later, when the expression is built. An unknown property still
 	/// refers to the whole selector; a non-numeric operand or a function's type mismatch refers to the part being built.
-	/// See "Errors" in <c>docs/property-selectors.md</c>.
+	/// See <c>docs/property-selectors/reference/errors-and-limits.md</c>.
 	/// </remarks>
 	public sealed class SelectorParseException : ArgumentException
 	{

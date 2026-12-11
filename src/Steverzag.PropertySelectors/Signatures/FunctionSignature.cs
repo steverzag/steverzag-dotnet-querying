@@ -5,8 +5,8 @@ namespace Steverzag.PropertySelectors
 	/// <summary>One overload of a function: what its arguments must be, what it returns, and how it builds its expression.</summary>
 	/// <remarks>
 	/// Overloads are matched by argument count, then by constraint. A function declares all of its overloads in one table,
-	/// returned by <see cref="IFunctionSignatures.Signatures"/>. See "Extending: custom functions" in
-	/// <c>docs/property-selectors.md</c>.
+	/// returned by <see cref="IFunctionSignatures.Signatures"/>. See
+	/// <c>docs/property-selectors/guides/custom-functions.md</c>.
 	/// </remarks>
 	/// <param name="Parameters">The constraint for each argument, in order.</param>
 	/// <param name="ResultType">

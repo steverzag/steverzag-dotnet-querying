@@ -8,7 +8,7 @@ namespace Steverzag.PropertySelectors
 	/// </summary>
 	/// <remarks>
 	/// Without them, a long or deeply nested selector would overflow the stack and end the process, which .NET can't
-	/// catch. The limits are global settings, read on every parse. See "Limits" in <c>docs/property-selectors.md</c>.
+	/// catch. The limits are global settings, read on every parse. See <c>docs/property-selectors/reference/errors-and-limits.md</c>.
 	/// </remarks>
 	public static class SelectorLimits
 	{

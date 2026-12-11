@@ -15,7 +15,7 @@ namespace Steverzag.PropertySelectors
 	/// Because the root type is known, property types, function overloads and arithmetic are resolved when the text is
 	/// parsed, so an error in the selector is reported then. Prefer this form whenever <typeparamref name="T"/> is known;
 	/// the non-generic <see cref="PropertySelector"/> is for places where it isn't yet, such as request DTOs.
-	/// The grammar is described in <c>docs/property-selectors.md</c>.
+	/// The grammar is described in <c>docs/property-selectors/reference/grammar.md</c>.
 	/// </remarks>
 	/// <typeparam name="T">The type the selector starts from.</typeparam>
 	/// <example>

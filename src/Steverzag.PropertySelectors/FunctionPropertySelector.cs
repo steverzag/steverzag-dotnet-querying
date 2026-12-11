@@ -31,7 +31,7 @@ namespace Steverzag.PropertySelectors
 	/// A derived function needs public constructors <c>()</c> and <c>(List&lt;PropertySelector&gt;)</c>, a
 	/// <see cref="Registration.SelectorTokenAttribute"/>, and a static table of overloads through
 	/// <see cref="IFunctionSignatures"/>; register its assembly with <see cref="Registration.SelectorRegistry.RegisterAssembly"/>.
-	/// See "Extending: custom functions" in <c>docs/property-selectors.md</c>.
+	/// See <c>docs/property-selectors/guides/custom-functions.md</c>.
 	/// </remarks>
 	/// <typeparam name="T">The type the selector starts from.</typeparam>
 	public abstract record FunctionPropertySelector<T> : PropertySelector<T>, IPipeableFunctionSelector, IFunctionSelector

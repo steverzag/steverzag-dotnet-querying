@@ -45,7 +45,7 @@ namespace Steverzag.PropertySelectors
 	/// <remarks>
 	/// A policy is immutable: every method returns a new one, and rules compose so the strictest wins. A hidden member is
 	/// reported exactly like a missing one, so a client can't tell that it exists; the real reason is the error's
-	/// <see cref="Exception.InnerException"/>. See "Selector policies" in <c>docs/property-selectors.md</c>.
+	/// <see cref="Exception.InnerException"/>. See <c>docs/property-selectors/guides/selector-policies.md</c>.
 	/// </remarks>
 	/// <example>
 	/// <code>

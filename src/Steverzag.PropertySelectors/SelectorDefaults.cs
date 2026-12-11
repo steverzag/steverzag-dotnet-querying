@@ -10,8 +10,8 @@ namespace Steverzag.PropertySelectors
 	/// <remarks>
 	/// A function is written as its name followed by its arguments in parentheses, also when there are none:
 	/// <c>SelectorDefaults.ElementFirst + "()"</c> is <c>First()</c>. The names are frozen with the grammar, so the
-	/// values won't change within a major version. What each function does is described in "Function catalog" in
-	/// <c>docs/property-selectors.md</c>, and <see cref="Metadata.FunctionCatalog"/> lists them at runtime with their
+	/// values won't change within a major version. What each function does is listed in
+	/// <c>docs/property-selectors/reference/functions.md</c>, and <see cref="Metadata.FunctionCatalog"/> lists them at runtime with their
 	/// signatures.
 	/// </remarks>
 	public static class SelectorDefaults

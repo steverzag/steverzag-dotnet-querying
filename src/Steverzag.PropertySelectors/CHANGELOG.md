@@ -10,6 +10,9 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+The 1.0 release. Moving from a preview: [Upgrading to 1.0](../../docs/upgrading-to-1.0.md), one guide for every package, with
+the old and new names side by side.
+
 ### Breaking
 
 - `MemberFilter` is renamed `SelectorPolicy` (decision 109.1), and its `Apply` / `ApplyFromAssembly` are

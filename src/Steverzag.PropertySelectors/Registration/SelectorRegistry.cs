@@ -139,7 +139,7 @@ namespace Steverzag.PropertySelectors.Registration
 		/// <remarks>
 		/// Call it once at startup. Registering the same name again with equal signatures and options does nothing. A name
 		/// belongs to one registration, whatever its signatures. Under a built-in's name, yours shadows the built-in for the
-		/// piped types it accepts. See "Extending: custom functions" in <c>docs/property-selectors.md</c>.
+		/// piped types it accepts. See <c>docs/property-selectors/guides/custom-functions.md</c>.
 		/// </remarks>
 		/// <param name="token">The function's name, an identifier such as <c>Percent</c>.</param>
 		/// <param name="signatures">The function's overloads. The list is copied.</param>
