@@ -8,7 +8,7 @@ internal static class Coalesce
 	[
 		new([ArgumentConstraint.Any], (t, a) => Implementations.ResolveCoalesceType([t, .. a]),
 			p => target => target.CreateCoalesceExpression(p))
-		{ Rest = ArgumentConstraint.Any, AdaptLiterals = ArithmeticSelectors.ArithmeticUtils.LiteralsTakeTheValuesType(SelectorDefaults.Coalesce, count => Enumerable.Range(0, count), targetIsAValue: true) },
+		{ Rest = ArgumentConstraint.Any, OfferedAfter = Implementations.CoalesceAppliesTo, AdaptLiterals = ArithmeticSelectors.ArithmeticUtils.LiteralsTakeTheValuesType(SelectorDefaults.Coalesce, count => Enumerable.Range(0, count), targetIsAValue: true) },
 	];
 
 	internal static readonly BuiltInFunction Function = new(SelectorDefaults.Coalesce, Table,

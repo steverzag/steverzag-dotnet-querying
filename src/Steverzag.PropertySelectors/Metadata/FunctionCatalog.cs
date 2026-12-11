@@ -169,7 +169,8 @@ namespace Steverzag.PropertySelectors.Metadata
 			if (liftsNull)
 				pipedType = NullPropagation.Unwrap(pipedType);
 
-			if (function.Piped == PipedForm.Rejected || !signature.Target.Accepts(pipedType))
+			if (function.Piped == PipedForm.Rejected || !signature.Target.Accepts(pipedType)
+				|| signature.OfferedAfter is { } offered && !offered(pipedType))
 				return null;
 
 			IReadOnlyList<ArgumentConstraint> parameters = signature.Parameters;

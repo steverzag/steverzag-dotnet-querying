@@ -72,6 +72,9 @@ namespace Steverzag.PropertySelectors.NullSelectors
 				: unified;
 		}
 
+		internal static bool CoalesceAppliesTo(Type pipedType) =>
+			CanBeNull(pipedType) && !SelectorExpressions.TryGetEnumerableElementType(pipedType, out _);
+
 		private static bool CanBeNull(Type type) => !type.IsValueType || Nullable.GetUnderlyingType(type) is not null;
 
 		private static string DescribeOperand(int index) => index == 0 ? "the piped value" : $"argument {index}";

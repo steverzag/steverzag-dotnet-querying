@@ -36,6 +36,8 @@ namespace Steverzag.PropertySelectors
 
 		internal Func<IReadOnlyList<PropertySelector>, Type?, IReadOnlyList<Type?>, PropertySelector[]>? AdaptLiterals { get; init; }
 
+		internal Func<Type, bool>? OfferedAfter { get; init; }
+
 		/// <summary>Whether the overload can be called with a number of arguments.</summary>
 		/// <param name="argumentCount">The number of arguments.</param>
 		/// <returns><see langword="true"/> if the count matches, or is at least <see cref="Parameters"/>' count when there is a <see cref="Rest"/>.</returns>

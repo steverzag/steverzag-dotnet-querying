@@ -232,6 +232,9 @@ namespace Steverzag.PropertySelectors.Metadata
 		private static List<OperatorMatch> OperatorsAfter(SelectorPolicy policy, Type scope, string text, Level level)
 		{
 			var operand = text[level.Start..].Trim();
+			if (operand.Length == 0 || operand.EndsWith('.') || operand.EndsWith(SelectorDefaults.PropertyDelimiter, StringComparison.Ordinal))
+				return [];
+
 			List<OperatorMatch> operators;
 			if (operand == ConditionSelectors.ConditionUtils.NullKeyword && level.Start > level.ExpressionStart)
 				operators = [];
