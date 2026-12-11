@@ -1,6 +1,6 @@
 # Grammar reference
 
-This page specifies the selector language, **grammar 1.0**, shipped with PropertySelectors 1.0. Both forms,
+This page specifies the selector language, **grammar 1.0**, first shipped in PropertySelectors `0.12.0-preview` (the last preview before 1.0). Both forms,
 `PropertySelector<T>` and the non-generic `PropertySelector`, follow it.
 
 What the grammar promises across versions: for any selector that parses, whether it parses, its value, its declared and

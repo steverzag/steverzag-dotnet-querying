@@ -10,8 +10,14 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
-The 1.0 release. Moving from a preview: [Upgrading to 1.0](../../docs/upgrading-to-1.0.md), one guide for every package, with
-the old and new names side by side.
+## [0.12.0-preview] - 2026-12-11
+
+The last preview before 1.0, with every change planned for it (the prerelease sprint). Targets `net9.0`. Grammar 1.0: grammar 0.8
+plus the **Grammar** items below. A minor release under decision 032 (it breaks); package validation passes against
+`0.11.0-preview`, with the removals listed in `CompatibilitySuppressions.xml`.
+
+Moving from an earlier preview: [Upgrading to 1.0](../../docs/upgrading-to-1.0.md), one guide for every package,
+with the old and new names side by side.
 
 ### Breaking
 
