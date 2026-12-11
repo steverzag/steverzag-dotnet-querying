@@ -51,6 +51,8 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ### API
 
+- `SelectorPolicy.InlineValuesOf(params Type[])`, `InlinedTypes` and the static `InlinableTypes` (decision 132): the
+  client values of the named types are constants in the built expression, not parameters. Only `decimal` can be named.
 - `SelectorPolicy.RewriteBuiltIn(name, appliesTo, rewrite)` (decision 097): a provider's version of a built-in. When a
   selector uses the built-in named `name` on a piped type `appliesTo` accepts, the expression the built-in built goes
   through `rewrite`, which must return the same type. It never applies to an app's function that shadows the
@@ -79,6 +81,8 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ### Fixed
 
+- A numeric literal in a comparison takes the other side's type, as in arithmetic: `Amount < 10.504` compares two
+  decimals (decision 132.4).
 Found by the parser's property tests (decision 123):
 
 - A number with a signed exponent can be piped: `1E+30|Sign()` and `1e-5|Sign()` failed with "The selector is nested

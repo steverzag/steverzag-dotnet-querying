@@ -77,11 +77,12 @@ namespace Steverzag.PropertySelectors
 		private sealed record BuiltInRewrite(string Name, Func<Type?, bool> AppliesTo, Func<Expression, Expression> Rewrite);
 
 		private SelectorPolicy(Func<MemberContext, bool> allows, bool isAll = false, SelectorMembers? members = null, Func<FunctionContext, bool>? allowsFunction = null,
-			ImmutableArray<BuiltInRewrite> rewrites = default, Func<Type, PropertyInfo, bool>? mayBeNull = null)
+			ImmutableArray<BuiltInRewrite> rewrites = default, Func<Type, PropertyInfo, bool>? mayBeNull = null, ImmutableHashSet<Type>? inlined = null)
 		{
 			_rewrites = rewrites.IsDefault ? [] : rewrites;
 			_allows = allows;
-			IsAll = isAll && members is null && allowsFunction is null && _rewrites.IsEmpty && mayBeNull is null;
+			_inlined = inlined is { Count: > 0 } ? inlined : null;
+			IsAll = isAll && members is null && allowsFunction is null && _rewrites.IsEmpty && mayBeNull is null && _inlined is null;
 			_mayBeNull = mayBeNull;
 			_members = members;
 			_allowsFunction = allowsFunction;
@@ -136,7 +137,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(hide);
 			var allows = _allows;
-			return new(context => allows(context) && !hide(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull);
+			return new(context => allows(context) && !hide(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined);
 		}
 
 		/// <summary>Returns a policy that allows only the members the predicate matches, among those this one allows.</summary>
@@ -158,7 +159,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(allow);
 			var allows = _allows;
-			return new(context => allows(context) && allow(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull);
+			return new(context => allows(context) && allow(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined);
 		}
 
 		/// <summary>Whether the policy allows a function or an operator.</summary>
@@ -186,7 +187,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(hide);
 			var allows = _allowsFunction;
-			return new(_allows, members: _members, allowsFunction: allows is null ? context => !hide(context) : context => allows(context) && !hide(context), rewrites: _rewrites, mayBeNull: _mayBeNull);
+			return new(_allows, members: _members, allowsFunction: allows is null ? context => !hide(context) : context => allows(context) && !hide(context), rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined);
 		}
 
 		/// <summary>
@@ -199,7 +200,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(allow);
 			var allows = _allowsFunction;
-			return new(_allows, members: _members, allowsFunction: allows is null ? allow : context => allows(context) && allow(context), rewrites: _rewrites, mayBeNull: _mayBeNull);
+			return new(_allows, members: _members, allowsFunction: allows is null ? allow : context => allows(context) && allow(context), rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined);
 		}
 
 		/// <summary>
@@ -221,8 +222,47 @@ namespace Steverzag.PropertySelectors
 			ArgumentNullException.ThrowIfNull(mayBeNull);
 			var previous = _mayBeNull;
 			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites,
-				mayBeNull: previous is null ? mayBeNull : (type, property) => previous(type, property) || mayBeNull(type, property));
+				mayBeNull: previous is null ? mayBeNull : (type, property) => previous(type, property) || mayBeNull(type, property), inlined: _inlined);
 		}
+
+		/// <summary>
+		/// Returns a policy that writes the values a client sends of <paramref name="types"/> (literals in a condition, request
+		/// values) into the query as constants, not parameters: for an engine that gives such a parameter a fixed precision and
+		/// would round the value, such as SQL Server's <c>decimal(18,2)</c>. Each distinct value then compiles its own query.
+		/// </summary>
+		/// <remarks>
+		/// Only the types in <see cref="InlinableTypes"/> can be inlined; a nullable type counts as its underlying type.
+		/// </remarks>
+		/// <param name="types">The types whose values are written as constants.</param>
+		/// <returns>A new policy; this one is unchanged. It isn't <see cref="IsAll"/>.</returns>
+		/// <exception cref="ArgumentException">A type isn't in <see cref="InlinableTypes"/>.</exception>
+		/// <example><code>policy.InlineValuesOf(typeof(decimal))</code></example>
+		public SelectorPolicy InlineValuesOf(params Type[] types)
+		{
+			ArgumentNullException.ThrowIfNull(types);
+			var inlined = _inlined ?? [];
+			foreach (var type in types)
+			{
+				ArgumentNullException.ThrowIfNull(type, nameof(types));
+				var underlying = Nullable.GetUnderlyingType(type) ?? type;
+				if (!InlinableTypes.Contains(underlying))
+				{
+					throw new ArgumentException(
+						$"{Metadata.TypeDisplay.Name(type)} values can't be inlined; the types that can are {string.Join(", ", InlinableTypes.Select(Metadata.TypeDisplay.Name))}.",
+						nameof(types));
+				}
+				inlined = inlined.Add(underlying);
+			}
+			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: inlined);
+		}
+
+		/// <summary>The types whose values are written into the query as constants (<see cref="InlineValuesOf"/>).</summary>
+		public IReadOnlySet<Type> InlinedTypes => _inlined ?? ImmutableHashSet<Type>.Empty;
+
+		/// <summary>The types <see cref="InlineValuesOf"/> accepts: <see cref="decimal"/>.</summary>
+		public static IReadOnlySet<Type> InlinableTypes { get; } = ImmutableHashSet.Create(typeof(decimal));
+
+		private readonly ImmutableHashSet<Type>? _inlined;
 
 		/// <summary>
 		/// Returns a policy that rewrites what a built-in function builds, for the piped types <paramref name="appliesTo"/>
@@ -248,7 +288,7 @@ namespace Steverzag.PropertySelectors
 			ArgumentException.ThrowIfNullOrWhiteSpace(name);
 			ArgumentNullException.ThrowIfNull(appliesTo);
 			ArgumentNullException.ThrowIfNull(rewrite);
-			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites.Add(new(name, appliesTo, rewrite)), mayBeNull: _mayBeNull);
+			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites.Add(new(name, appliesTo, rewrite)), mayBeNull: _mayBeNull, inlined: _inlined);
 		}
 
 		/// <summary>
@@ -278,7 +318,8 @@ namespace Steverzag.PropertySelectors
 				rewrites: _rewrites.AddRange(other._rewrites),
 				mayBeNull: _mayBeNull is not { } mayBeNull ? other._mayBeNull
 					: other._mayBeNull is not { } otherMayBeNull ? mayBeNull
-					: (type, property) => mayBeNull(type, property) || otherMayBeNull(type, property));
+					: (type, property) => mayBeNull(type, property) || otherMayBeNull(type, property),
+				inlined: _inlined is null ? other._inlined : other._inlined is null ? _inlined : _inlined.Union(other._inlined));
 		}
 
 		/// <summary>
@@ -294,7 +335,7 @@ namespace Steverzag.PropertySelectors
 			ArgumentNullException.ThrowIfNull(members);
 			if (members.IsEmpty)
 				return this;
-			return new(_allows, IsAll, _members is null ? members : _members.Merge(members), _allowsFunction, _rewrites, _mayBeNull);
+			return new(_allows, IsAll, _members is null ? members : _members.Merge(members), _allowsFunction, _rewrites, _mayBeNull, _inlined);
 		}
 
 		/// <summary>
@@ -428,7 +469,7 @@ namespace Steverzag.PropertySelectors
 			_pipedSource = null;
 			try
 			{
-				return NullPropagation.UsingHint(_mayBeNull, () => SelectorMembers.Using(_members, () => SelectorNames.Using(names, () => (PropertySelector<T>)selector)));
+				return ValueSelectors.ParameterValue.Using(_inlined, () => NullPropagation.UsingHint(_mayBeNull, () => SelectorMembers.Using(_members, () => SelectorNames.Using(names, () => (PropertySelector<T>)selector))));
 			}
 			finally
 			{

@@ -99,8 +99,7 @@ namespace Steverzag.PropertySelectors.ConditionSelectors
 			return (left, right);
 		}
 
-		private static Expression ConvertTo(Expression expression, Type type)
-			=> expression.Type == type ? expression : Expression.Convert(expression, type);
+		private static Expression ConvertTo(Expression expression, Type type) => ValueSelectors.ParameterValue.ConvertTo(expression, type);
 
 		private static Expression Compare(ConditionOperator op, Expression left, Expression right) => op switch
 		{

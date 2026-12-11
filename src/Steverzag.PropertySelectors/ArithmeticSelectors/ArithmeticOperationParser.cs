@@ -304,6 +304,13 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 
 			CheckPolicy(op, left);
 
+			if (right is not null && ConditionUtils.IsComparison(@operator))
+			{
+				var adapted = ArithmeticUtils.AdaptLiterals([left, right], [left.Type, right.Type], [0, 1], [], (literal, target) => throw new SelectorParseException(
+					ArithmeticUtils.DoesntFitDetail(TokenOf(literal)?.Value ?? literal.ToString(), target), _text, TokenOf(literal)?.Position ?? op.Position, TokenOf(literal)?.Value ?? literal.ToString()));
+				(left, right) = (adapted[0], adapted[1]);
+			}
+
 			try
 			{
 				return _create.Condition(left, right, @operator);

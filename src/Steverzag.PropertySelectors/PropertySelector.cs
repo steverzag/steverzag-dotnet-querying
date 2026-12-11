@@ -186,6 +186,8 @@ namespace Steverzag.PropertySelectors
 
 		internal Func<Type, PropertyInfo, bool>? NullHint { get; set; }
 
+		internal IReadOnlySet<Type>? InlinedTypes { get; set; }
+
 		/// <summary>
 		/// The type of the whole chain from this part on, which is the type its last part declares, or
 		/// <see langword="null"/> when that isn't known. This is the type a selector produces; <see cref="PartType"/> is
@@ -240,12 +242,14 @@ namespace Steverzag.PropertySelectors
 		/// <summary>Initializes a selector with no text, for derived selectors such as functions.</summary>
 		protected PropertySelector()
 		{
+			InlinedTypes = ValueSelectors.ParameterValue.Inlined;
 			PlainValue = string.Empty;
 			PropertyAccess = (target) => target ?? Expression.Constant(null);
 		}
 
 		internal PropertySelector(string plainValue)
 		{
+			InlinedTypes = ValueSelectors.ParameterValue.Inlined;
 			PlainValue = plainValue;
 			PropertyAccess = (target) =>
 			{
