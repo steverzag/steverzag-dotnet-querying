@@ -71,6 +71,12 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 - `FunctionDescriptor.IsBuiltIn`, and `FunctionMatch.ShadowsBuiltIn` on an app's function that shadows a built-in for
   the piped type (decision 125.2).
 
+- Trimming and native AOT annotations (decision 128): the entry points (`SelectorExpressions`, `MemberExplorer<T>`,
+  `FunctionCatalog`, `OperatorCatalog`, `SelectorRegistry`, `PropertySelectorExtensions`, the `string` conversions,
+  `SelectorPolicy.WithRulesFromAssembly`) carry `[RequiresUnreferencedCode]` and `[RequiresDynamicCode]`, and the `T`
+  of `PropertySelector<T>` and `MemberExplorer<T>` carries `[DynamicallyAccessedMembers]`. A trimmed or AOT app gets
+  IL2026 / IL3050 at its call. Trimmed and native AOT apps aren't supported.
+
 ### Fixed
 
 Found by the parser's property tests (decision 123):

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Steverzag.PropertySelectors.Registration;
 using Steverzag.PropertySelectors.ValueSelectors;
@@ -24,7 +25,7 @@ namespace Steverzag.PropertySelectors
 	/// Expression body = SelectorExpressions.CreateMemberAccess(person, average); // p.Phones.Select(x => x.Id).Average()
 	/// </code>
 	/// </example>
-	public record PropertySelector<T> : PropertySelector
+	public record PropertySelector<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T> : PropertySelector
 	{
 		/// <summary>Initializes a selector with no text, for derived selectors such as functions.</summary>
 		protected PropertySelector() : base()
@@ -56,6 +57,7 @@ namespace Steverzag.PropertySelectors
 		/// wrong argument, a member hidden by the active <see cref="SelectorPolicy"/>, or a selector over the
 		/// <see cref="SelectorLimits"/>.
 		/// </exception>
+		[RequiresUnreferencedCode(TrimmingMessages.Unreferenced), RequiresDynamicCode(TrimmingMessages.Dynamic)]
 		public static implicit operator PropertySelector<T>(string selector)
 			=> SelectorLimits.Parse(selector, ParseText);
 
@@ -290,6 +292,7 @@ namespace Steverzag.PropertySelectors
 		/// The text isn't a valid selector: a syntax error, an unknown function, a wrong argument, or a selector over the
 		/// <see cref="SelectorLimits"/>. An unknown property is reported later, when the expression is built.
 		/// </exception>
+		[RequiresUnreferencedCode(TrimmingMessages.Unreferenced), RequiresDynamicCode(TrimmingMessages.Dynamic)]
 		public static implicit operator PropertySelector(string selector)
 			=> SelectorLimits.Parse(selector, ParseText);
 

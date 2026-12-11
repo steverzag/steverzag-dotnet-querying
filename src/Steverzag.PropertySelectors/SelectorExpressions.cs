@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Steverzag.PropertySelectors.SelectorImplementations;
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
@@ -5,6 +6,7 @@ using System.Linq.Expressions;
 namespace Steverzag.PropertySelectors
 {
 	/// <summary>Builds LINQ expressions from selectors, for callers and for custom functions.</summary>
+	[RequiresUnreferencedCode(TrimmingMessages.Unreferenced), RequiresDynamicCode(TrimmingMessages.Dynamic)]
 	public static class SelectorExpressions
 	{
 		private static readonly ConcurrentDictionary<Type, Type?> EnumerableElementTypeCache = new();

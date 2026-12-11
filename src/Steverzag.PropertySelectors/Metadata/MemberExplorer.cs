@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace Steverzag.PropertySelectors.Metadata
@@ -12,7 +13,8 @@ namespace Steverzag.PropertySelectors.Metadata
 	/// selector text, see <see cref="SelectorPolicy.Complete{T}(string)"/>.
 	/// </remarks>
 	/// <typeparam name="T">The root type.</typeparam>
-	public sealed class MemberExplorer<T> where T : class
+	[RequiresUnreferencedCode(TrimmingMessages.Unreferenced), RequiresDynamicCode(TrimmingMessages.Dynamic)]
+	public sealed class MemberExplorer<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T> where T : class
 	{
 		private readonly Type _rootType = typeof(T);
 		private readonly HashSet<Type> _visitedTypes = [typeof(T)];

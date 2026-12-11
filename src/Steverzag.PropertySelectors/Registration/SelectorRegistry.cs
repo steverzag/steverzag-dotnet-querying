@@ -20,6 +20,7 @@ namespace Steverzag.PropertySelectors.Registration
 	/// for the piped types it accepts, and the built-in keeps the rest. In the non-generic form, where a piped type isn't
 	/// known when the selector is parsed, yours is used.
 	/// </remarks>
+	[RequiresUnreferencedCode(TrimmingMessages.Unreferenced), RequiresDynamicCode(TrimmingMessages.Dynamic)]
 	public static class SelectorRegistry
 	{
 		private static readonly ConcurrentDictionary<string, SelectorRegistration> Entries = new(StringComparer.Ordinal);

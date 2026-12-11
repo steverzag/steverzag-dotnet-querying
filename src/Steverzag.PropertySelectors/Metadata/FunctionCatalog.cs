@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Collections.Concurrent;
 using System.Reflection;
 using Steverzag.PropertySelectors.Registration;
@@ -81,6 +82,7 @@ namespace Steverzag.PropertySelectors.Metadata
 	/// follow its type, and repeat with the result type. To complete text as it is typed, including members after a function, use
 	/// <see cref="SelectorPolicy.Complete{T}(string)"/>.
 	/// </remarks>
+	[RequiresUnreferencedCode(TrimmingMessages.Unreferenced), RequiresDynamicCode(TrimmingMessages.Dynamic)]
 	public static class FunctionCatalog
 	{
 		private static readonly ConcurrentDictionary<(string Token, SelectorRegistration Registration, bool IsBuiltIn), FunctionDescriptor> Descriptors = new();

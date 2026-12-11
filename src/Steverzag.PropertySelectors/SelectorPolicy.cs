@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Collections.Immutable;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -353,6 +354,7 @@ namespace Steverzag.PropertySelectors
 		/// </summary>
 		/// <param name="assembly">The assembly to scan, such as <c>typeof(Program).Assembly</c>.</param>
 		/// <returns>A new policy; this one is unchanged.</returns>
+		[RequiresUnreferencedCode(TrimmingMessages.Unreferenced), RequiresDynamicCode(TrimmingMessages.Dynamic)]
 		public SelectorPolicy WithRulesFromAssembly(Assembly assembly)
 		{
 			ArgumentNullException.ThrowIfNull(assembly);

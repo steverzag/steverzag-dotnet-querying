@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Steverzag.PropertySelectors.ArithmeticSelectors;
 using Steverzag.PropertySelectors.ConditionSelectors;
 
@@ -22,6 +23,7 @@ namespace Steverzag.PropertySelectors.Metadata
 	public sealed record OperatorMatch(string Text, OperatorKind Kind);
 
 	/// <summary>The binary operators a selector accepts after a value of a given type (decision 079).</summary>
+	[RequiresUnreferencedCode(TrimmingMessages.Unreferenced), RequiresDynamicCode(TrimmingMessages.Dynamic)]
 	public static class OperatorCatalog
 	{
 		private static readonly OperatorMatch[] Arithmetic =

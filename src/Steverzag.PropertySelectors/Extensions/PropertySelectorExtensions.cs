@@ -1,6 +1,8 @@
+using System.Diagnostics.CodeAnalysis;
 ﻿namespace Steverzag.PropertySelectors
 {
 	/// <summary>Extension methods for <see cref="PropertySelector"/>.</summary>
+	[RequiresUnreferencedCode(TrimmingMessages.Unreferenced), RequiresDynamicCode(TrimmingMessages.Dynamic)]
 	public static class PropertySelectorExtensions
 	{
 		/// <summary>
