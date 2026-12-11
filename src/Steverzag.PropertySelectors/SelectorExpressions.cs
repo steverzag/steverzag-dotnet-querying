@@ -293,8 +293,8 @@ namespace Steverzag.PropertySelectors
 		}
 
 		internal static Type LiftToNullable(Type type)
-			=> type.IsValueType && Nullable.GetUnderlyingType(type) is null
-				? typeof(Nullable<>).MakeGenericType(type)
+			=> type.IsValueType && TypeLookups.NullableUnderlying(type) is null
+				? TypeLookups.NullableOf(type)
 				: type;
 
 		internal static bool TryGetGroupingTypes(Type type, out Type? keyType, out Type? elementType)

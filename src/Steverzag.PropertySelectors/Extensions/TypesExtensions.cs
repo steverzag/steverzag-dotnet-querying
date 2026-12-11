@@ -63,7 +63,7 @@ internal static class TypesExtensions
 			property ??= FindProperty(currentType, propertyName, members);
 			var owner = currentType;
 
-			if (property is null && Nullable.GetUnderlyingType(currentType) is { } underlying)
+			if (property is null && TypeLookups.NullableUnderlying(currentType) is { } underlying)
 			{
 				property = FindProperty(underlying, propertyName, members);
 				lifted |= property is not null;
@@ -105,7 +105,7 @@ internal static class TypesExtensions
 		if (SelectorExpressions.TryGetEnumerableElementType(currentType, out var finalItemType) && finalItemType is not null)
 			currentType = finalItemType;
 
-		return typeof(IEnumerable<>).MakeGenericType(currentType);
+		return TypeLookups.EnumerableOf(currentType);
 	}
 
 	internal static string UnescapePropertyName(string segment, string propertyPath, int offset)
@@ -124,18 +124,7 @@ internal static class TypesExtensions
 		=> FindProperty(type, propertyName) ?? members?.Find(type, propertyName);
 
 	internal static PropertyInfo? FindProperty(Type type, string propertyName)
-	{
-		foreach (var declaring in TypeHierarchy(type))
-		{
-			foreach (var property in declaring.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-			{
-				if (property.Name == propertyName && property.GetIndexParameters().Length == 0)
-					return property;
-			}
-		}
-
-		return null;
-	}
+		=> TypeLookups.Property(type, propertyName, TypeHierarchy);
 
 	private static IEnumerable<PropertyInfo> PublicProperties(Type type)
 		=> TypeHierarchy(type).SelectMany(declaring => declaring.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly));

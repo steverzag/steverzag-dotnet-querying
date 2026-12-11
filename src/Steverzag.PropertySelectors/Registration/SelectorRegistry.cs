@@ -112,6 +112,7 @@ namespace Steverzag.PropertySelectors.Registration
 				{
 					ThrowIfTaken(set, token);
 					entries[token] = new SelectorRegistration(openGenericSelectorType, nonGenericSelectorType);
+					Changed();
 					return;
 				}
 
@@ -127,6 +128,7 @@ namespace Steverzag.PropertySelectors.Registration
 				entries[token] = new SelectorRegistration(
 					MergeSlot(token, existing.OpenGenericSelectorType, openGenericSelectorType),
 					MergeSlot(token, existing.NonGenericSelectorType, nonGenericSelectorType));
+				Changed();
 			}
 		}
 
@@ -171,6 +173,7 @@ namespace Steverzag.PropertySelectors.Registration
 
 					ThrowIfTaken(set, token);
 					entries[token] = new SelectorRegistration(null, null, table);
+					Changed();
 					return;
 				}
 
@@ -194,6 +197,7 @@ namespace Steverzag.PropertySelectors.Registration
 			lock (RegistrationLock)
 			{
 				BuiltInEntries.TryAdd(token, new SelectorRegistration(null, null, new FunctionTable(token, [.. signatures], options ?? new FunctionOptions())));
+				Changed();
 			}
 		}
 
@@ -290,6 +294,7 @@ namespace Steverzag.PropertySelectors.Registration
 				}
 
 				Sets[key] = set;
+				Changed();
 				return set;
 			}
 		}
@@ -630,10 +635,31 @@ namespace Steverzag.PropertySelectors.Registration
 
 		internal static IReadOnlyList<RegisteredFunction> SnapshotWithActiveSets() => Snapshot(ActiveSets);
 
+		private static int _version;
+		private static SnapshotCache? _snapshot;
+
+		private sealed record SnapshotCache(int Version, RegisteredFunction[] Functions);
+
+		private static void Changed() => Interlocked.Increment(ref _version);
+
 		private static IReadOnlyList<RegisteredFunction> Snapshot(IReadOnlyList<FunctionSet> sets)
 		{
 			Initialize();
 
+			if (sets.Count > 0)
+				return Build(sets);
+
+			var version = Volatile.Read(ref _version);
+			if (Volatile.Read(ref _snapshot) is { } cached && cached.Version == version)
+				return cached.Functions;
+
+			var functions = Build(sets);
+			Volatile.Write(ref _snapshot, new SnapshotCache(version, functions));
+			return functions;
+		}
+
+		private static RegisteredFunction[] Build(IReadOnlyList<FunctionSet> sets)
+		{
 			var all = Entries.ToArray().Select(entry => new RegisteredFunction(entry.Key, entry.Value, false, null))
 				.Concat(sets.SelectMany(set => set.Entries.ToArray().Select(entry => new RegisteredFunction(entry.Key, entry.Value, false, set))))
 				.Concat(BuiltInEntries.ToArray().Select(entry => new RegisteredFunction(entry.Key, entry.Value, true, null)));

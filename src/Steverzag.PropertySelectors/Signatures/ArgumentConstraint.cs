@@ -115,7 +115,7 @@ namespace Steverzag.PropertySelectors
 				if (type is null)
 					return ConstraintMatch.Unknown;
 
-				var underlying = Nullable.GetUnderlyingType(type) ?? type;
+				var underlying = TypeLookups.NullableUnderlying(type) ?? type;
 				if (underlying == expected)
 					return ConstraintMatch.Exact;
 
@@ -134,7 +134,7 @@ namespace Steverzag.PropertySelectors
 				if (type is null)
 					return ConstraintMatch.Unknown;
 
-				return isMember(Nullable.GetUnderlyingType(type) ?? type) ? ConstraintMatch.Implicit : ConstraintMatch.None;
+				return isMember(TypeLookups.NullableUnderlying(type) ?? type) ? ConstraintMatch.Implicit : ConstraintMatch.None;
 			});
 
 		private static bool IsIntegerType(Type type) => !type.IsEnum && Type.GetTypeCode(type) switch

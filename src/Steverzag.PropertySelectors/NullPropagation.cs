@@ -32,9 +32,9 @@ namespace Steverzag.PropertySelectors
 			nameof(Enumerable.FirstOrDefault), nameof(Enumerable.LastOrDefault), nameof(Enumerable.ElementAtOrDefault),
 		];
 
-		internal static bool IsNullableValue(Type type) => Nullable.GetUnderlyingType(type) is not null;
+		internal static bool IsNullableValue(Type type) => TypeLookups.NullableUnderlying(type) is not null;
 
-		internal static Type Unwrap(Type type) => Nullable.GetUnderlyingType(type) ?? type;
+		internal static Type Unwrap(Type type) => TypeLookups.NullableUnderlying(type) ?? type;
 
 		internal static bool IsCollection(Type type)
 			=> type != typeof(string) && SelectorExpressions.TryGetEnumerableElementType(type, out var element) && element is not null;

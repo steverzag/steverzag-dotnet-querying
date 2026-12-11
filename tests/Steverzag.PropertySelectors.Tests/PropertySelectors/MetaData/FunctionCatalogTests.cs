@@ -29,6 +29,17 @@ public class FunctionCatalogTests
     private static List<string> TokensAfter(Type type) =>
         FunctionCatalog.After(type).Select(m => m.Function.Name).Distinct().ToList();
 
+    [Fact]
+    public void After_ListsAFunctionRegistered_AfterTheCatalogWasRead()
+    {
+        Assert.DoesNotContain("TestCatalogLate", TokensAfter(typeof(TimeOnly)));
+
+        SelectorRegistry.Register("TestCatalogLate",
+            [new([], (_, _) => typeof(int), _ => _ => System.Linq.Expressions.Expression.Constant(1)) { Target = ArgumentConstraint.Of(typeof(TimeOnly)) }]);
+
+        Assert.Contains("TestCatalogLate", TokensAfter(typeof(TimeOnly)));
+    }
+
     // ── All and Find ────────────────────────────────────────────────────────
 
     [Fact]
