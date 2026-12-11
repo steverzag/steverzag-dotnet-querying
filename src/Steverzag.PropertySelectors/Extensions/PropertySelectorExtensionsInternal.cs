@@ -61,6 +61,9 @@ namespace Steverzag.PropertySelectors
 				if (parenthesesDepth > 0)
 					continue;
 
+				if (c is '+' or '-' && IsExponentSign(expression, i))
+					continue;
+
 				if (mayBeArithmetic && (c is '+' or '-' or '*' or '/' || ArithmeticOperationTokenizer.IsConditionOperatorStart(c)))
 					return new SelectorExpressionAnalysis(true, []);
 
@@ -89,6 +92,18 @@ namespace Steverzag.PropertySelectors
 			}
 
 			return new SelectorExpressionAnalysis(false, parts);
+		}
+
+		private static bool IsExponentSign(string text, int sign)
+		{
+			if (sign < 2 || text[sign - 1] is not ('e' or 'E') || sign + 1 >= text.Length || !char.IsDigit(text[sign + 1]))
+				return false;
+
+			var start = sign - 1;
+			while (start > 0 && (char.IsDigit(text[start - 1]) || text[start - 1] == '.'))
+				start--;
+
+			return start < sign - 1 && char.IsDigit(text[start]) && (start == 0 || !(char.IsLetterOrDigit(text[start - 1]) || text[start - 1] is '_' or '@' or '.'));
 		}
 
 		internal static bool StartsName(string text, int colon)

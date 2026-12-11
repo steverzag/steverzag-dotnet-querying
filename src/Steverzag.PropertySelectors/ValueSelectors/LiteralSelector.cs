@@ -15,6 +15,8 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 		public bool AsParameter { get; }
 		public override Type? PartType { get; internal init; }
 
+		private protected override string SegmentToString() => LiteralText.Segment(PlainValue, ChildSelector);
+
 		public LiteralSelector(object value, bool asParameter = false) : base(SelectorLiteral.Format(value))
 		{
 			Value = value;
@@ -38,6 +40,8 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 		public bool AsParameter { get; }
 		public override Type? PartType { get; internal init; }
 
+		private protected override string SegmentToString() => LiteralText.Segment(PlainValue, ChildSelector);
+
 		public LiteralSelector(object value, bool asParameter = false) : base(SelectorLiteral.Format(value))
 		{
 			Value = value;
@@ -48,5 +52,11 @@ namespace Steverzag.PropertySelectors.ValueSelectors
 
 		public PropertySelector WithValue(object value)
 			=> this with { Value = value, PartType = value.GetType(), PropertyAccess = _ => LiteralSelector<object>.Build(value, AsParameter) };
+	}
+
+	internal static class LiteralText
+	{
+		internal static string Segment(string text, PropertySelector? child)
+			=> child is not null && text.StartsWith('-') ? $"({text})" : text;
 	}
 }

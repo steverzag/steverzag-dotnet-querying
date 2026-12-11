@@ -71,6 +71,25 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 - `FunctionDescriptor.IsBuiltIn`, and `FunctionMatch.ShadowsBuiltIn` on an app's function that shadows a built-in for
   the piped type (decision 125.2).
 
+### Fixed
+
+Found by the parser's property tests (decision 123):
+
+- A number with a signed exponent can be piped: `1E+30|Sign()` and `1e-5|Sign()` failed with "The selector is nested
+  too deeply to parse.", and `ToString()` writes a large or small `double` that way (`1e30|Sign()` → `1E+30|Sign()`),
+  so what it wrote didn't parse back.
+- A piped negative literal keeps its parentheses in `ToString()`: `(-7)|Round()` was written `-7|Round()`, which reads
+  as `-(7|Round())`.
+- A minus before a number in parentheses folds into the number, as it does without them: `-(0)`, `-(-7)` and `--7`
+  are the literals `0`, `7` and `7`, and `ToString()` writes them so. `-(0)` was written `-0`, which reads back as `0`.
+- A grouped literal piped inside a condition is a constant, like the same literal without parentheses (079.7):
+  `Id > (7)|Sign()` sent `7` as a query parameter.
+- `(null)` piped inside a condition (`Id == (null)|ToText()`) is a `SelectorParseException` ("'null' can only be
+  compared with '==' or '!='.") in both forms. The generic form threw an `ArgumentNullException`, and the non-generic
+  form accepted it.
+- A division by a literal past `decimal`'s range (`Pow(2.7m, 2) / 1e33`) threw an `OverflowException` while parsed;
+  it parses.
+
 ## [0.11.0-preview] - 2026-12-09
 
 Targets `net9.0`. Grammar 0.8. A minor release under decision 032: the grammar grows (additive: every selector that

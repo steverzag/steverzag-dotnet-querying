@@ -87,7 +87,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 		}
 
 		internal static bool GuardsDivision(PropertySelector divisor)
-			=> NumericLiteral(divisor) is not { } literal || Convert.ToDecimal(literal.Value, System.Globalization.CultureInfo.InvariantCulture) == 0m;
+			=> NumericLiteral(divisor) is not { } literal || Convert.ToDouble(literal.Value, System.Globalization.CultureInfo.InvariantCulture) == 0d;
 
 		internal static (PropertySelector Operand, Type Type)? FindNonNumericOperand(PropertySelector left, Type? leftType, PropertySelector? right, Type? rightType)
 		{

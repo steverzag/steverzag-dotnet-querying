@@ -184,6 +184,13 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 			{
 				var op = Previous();
 				var operand = ParseNestedFactor();
+				if (operand is ILiteralSelector literal && operand.ChildSelector is null && Negated(literal.Value) is { } negated)
+				{
+					var folded = _isCondition ? _create.Parameter(negated) : ParseOperand(SelectorLiteral.Format(negated));
+					if (TokenOf(operand) is { } token)
+						_operands[folded] = token;
+					return folded;
+				}
 				return CreateOperation(op, operand, null, ArithmeticOperator.Negation);
 			}
 
@@ -228,8 +235,12 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				if (Match(ArithmeticOperationTokenType.Pipe))
 				{
 					var pipe = Previous();
+					if (expr is INullLiteralSelector)
+						throw new SelectorParseException(ConditionUtils.NullOutsideEqualityDetail, _text, pipe.Position, pipe.Value);
 					if (!Match(ArithmeticOperationTokenType.Selector))
 						throw new SelectorParseException($"Empty part: '{SelectorDefaults.PropertyDelimiter}' must sit between two parts.", _text, pipe.Position, pipe.Value);
+					if (expr is ILiteralSelector && expr.ChildSelector is null)
+						expr = ParseOperand(expr.ToString());
 
 					expr = _create.Chain(expr, _text[open.Position..(close.Position + 1)], Previous());
 				}
@@ -302,6 +313,16 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				throw SelectorParseException.From(e, _text, op.Position, op.Value);
 			}
 		}
+
+		private static object? Negated(object value) => value switch
+		{
+			int number when number != int.MinValue => -number,
+			long number when number != long.MinValue => -number,
+			double number => -number,
+			float number => -number,
+			decimal number => -number,
+			_ => null,
+		};
 
 		private ArithmeticOperationToken? TokenOf(PropertySelector operand) => _operands.TryGetValue(operand, out var token) ? token : null;
 
