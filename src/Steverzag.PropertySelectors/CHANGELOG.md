@@ -10,6 +10,15 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+## [0.13.0-preview] - 2026-12-11
+
+A preview before 1.0 with the C# semantics review (decisions 138–143): the built-ins mean what C# means, with
+documented safety and correctness rules. Targets `net9.0`. A minor release under decision 032 (it breaks: `Round`);
+package validation passes against `0.12.0-preview` with no suppressions (the change is behavior, not API).
+
+Moving from an earlier preview: [Upgrading to 1.0](../../docs/upgrading-to-1.0.md), one guide for every package,
+with the old and new names side by side.
+
 ### Breaking
 - `Round` is C#'s `Math.Round` again, half to even (decision 138, reversing 101): `Round(2.5)` is `2` and
   `Round(-2.5)` is `-2` in memory, as before `0.12.0-preview`. A database's `ROUND` still rounds half away from zero in
