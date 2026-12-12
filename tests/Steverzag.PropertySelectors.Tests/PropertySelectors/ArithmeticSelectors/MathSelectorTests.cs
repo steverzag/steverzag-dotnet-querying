@@ -140,10 +140,10 @@ public class MathSelectorTests
 
     [Theory]
     [InlineData("1.5", 2d)]
-    [InlineData("2.5", 3d)]
-    [InlineData("-2.5", -3d)]
+    [InlineData("2.5", 2d)]
+    [InlineData("-2.5", -2d)]
     [InlineData("2.4", 2d)]
-    public void MathRound_WithSingleParameter_RoundsAHalfAwayFromZero(string payload, double expected)
+    public void MathRound_WithSingleParameter_RoundsAHalfToEven(string payload, double expected)
     {
         PropertySelector<TestItem> selector = $"{SelectorDefaults.MathRound}({payload})";
 

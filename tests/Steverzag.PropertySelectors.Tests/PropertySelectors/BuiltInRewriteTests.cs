@@ -5,14 +5,15 @@ namespace Steverzag.PropertySelectors.Tests;
 
 /// <summary>
 /// Decision 097: a policy carries an engine's version of a built-in function, a rewrite of what the built-in builds,
-/// applied to that call alone when a selector is parsed under the policy. Decision 101: <c>Round</c> rounds a half away
-/// from zero.
+/// applied to that call alone when a selector is parsed under the policy. Decision 138: <c>Round</c> is C#'s
+/// <c>Math.Round</c>, which rounds a half to even.
 /// </summary>
 public class BuiltInRewriteTests
 {
     public class Item
     {
-        public decimal Price { get; set; } = 2.5m;
+        public decimal Price { get; set; } = 2.6m;
+        public decimal Half { get; set; } = 2.5m;
         public double Real { get; set; } = 10.25;
         public decimal? Maybe { get; set; }
         public DateTime Created { get; set; } = new(2026, 1, 1);
@@ -34,26 +35,26 @@ public class BuiltInRewriteTests
     private static Expression PlusOne(Expression built) => Expression.Add(built, Expression.Constant(1m, built.Type));
 
     [Theory]
-    [InlineData("Price|Round()", 3)]
-    [InlineData("Round(Price)", 3)]
-    [InlineData("Price|Round() + Price|Round()", 6)]
-    public void Round_RoundsAHalfAwayFromZero(string text, int expected)
+    [InlineData("Half|Round()", 2)]
+    [InlineData("Round(Half)", 2)]
+    [InlineData("Half|Round() + Half|Round()", 4)]
+    public void Round_RoundsAHalfToEven_AsCSharpDoes(string text, int expected)
     {
         Assert.Equal((decimal)expected, Evaluate(text));
     }
 
     [Fact]
-    public void Round_ToDigits_RoundsAHalfAwayFromZero_OnADouble()
+    public void Round_ToDigits_RoundsAHalfToEven_OnADouble()
     {
-        Assert.Equal(10.3, Evaluate("Real|Round(1)"));
+        Assert.Equal(10.2, Evaluate("Real|Round(1)"));
     }
 
     [Fact]
-    public void Round_BuildsTheMidpointOverload()
+    public void Round_BuildsCSharpsDefaultOverload()
     {
         var call = Assert.IsAssignableFrom<MethodCallExpression>(Body("Price|Round(1)"));
 
-        Assert.Equal(MidpointRounding.AwayFromZero, Assert.IsType<ConstantExpression>(call.Arguments[^1]).Value);
+        Assert.Equal(typeof(Math).GetMethod(nameof(Math.Round), [typeof(decimal), typeof(int)]), call.Method);
     }
 
     [Fact]

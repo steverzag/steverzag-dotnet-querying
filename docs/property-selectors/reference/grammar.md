@@ -251,7 +251,8 @@ Numbers combine as in C#:
 - **Integer division** stays as in C# and SQL: `7 / 2` is `3`.
 - **Division by zero gives `null`**, in memory and in every database: one zero row gives one empty value, not a
   failed query. So a division's type is nullable (`Price / Quantity` is `decimal?`), unless it divides by a literal
-  other than zero (`Quantity / 2` stays `int`). Write `(Price / Quantity)|Coalesce(0)` for a default.
+  other than zero (`Quantity / 2` stays `int`). Write `(Price / Quantity)|Coalesce(0)` for a default. It covers `double`
+  too, where C# gives `Infinity` or `NaN`: SQL Server and PostgreSQL fail the query there, and JSON can't carry either.
 
 ## Conditions
 
@@ -369,8 +370,10 @@ The casts convert the piped value to another type, translated by the database. T
 | `ToText()` | an integer, a `decimal` or a `bool` | `string` |
 | `ToDateOnly()` | a `DateTime` | `DateOnly`, its date |
 
-- **Truncated everywhere,** in memory and on every database.
-- **Out of range is an error,** never a wrapped value: a database error, or an `OverflowException` in memory.
+- **Truncated,** as C#'s cast, in memory and through each database's preset (PostgreSQL's cast rounds, so its preset
+  truncates first).
+- **Out of range is an error,** never a wrapped value: a database error, or an `OverflowException` in memory (C#'s
+  `checked` cast; its default unchecked cast would give a wrong number).
 - `ToText()` on a `decimal` keeps the scale the database stores: `"10.50"` from a SQL Server `decimal(18, 2)` column,
   `"10.5"` from SQLite. A `bool` gives `"True"` or `"False"` everywhere.
 - What isn't offered, and why, is in the [function notes](function-notes.md#casts).

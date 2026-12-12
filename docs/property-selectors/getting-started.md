@@ -21,7 +21,7 @@ using Steverzag.PropertySelectors;
 
 PropertySelector<Order> customer = "Customer.Name";                 // o => o.Customer.Name
 PropertySelector<Order> total    = "Lines|Sum(Quantity * UnitPrice)"; // o => o.Lines.Select(l => l.Quantity * l.UnitPrice).Sum()
-PropertySelector<Order> rounded  = "Total|Round(2)";                // o => Math.Round(o.Total, 2, MidpointRounding.AwayFromZero)
+PropertySelector<Order> rounded  = "Total|Round(2)";                // o => Math.Round(o.Total, 2)
 PropertySelector<Order> late     = "ShippedAt == null && PlacedAt < DateTime(\"2026-01-01\")";
 ```
 

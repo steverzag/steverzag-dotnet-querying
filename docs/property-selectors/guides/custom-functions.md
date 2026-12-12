@@ -105,8 +105,8 @@ Your function may take a built-in's name. It **shadows** the built-in for the pi
 the built-in keeps the rest:
 
 ```csharp
-// Banker's rounding for decimal only; Round on a double is still the built-in.
-SelectorRegistry.Register("Round", bankersRoundTable,
+// Rounding half away from zero for decimal only; Round on a double is still the built-in.
+SelectorRegistry.Register("Round", awayFromZeroTable,
     new FunctionOptions { Piped = PipedForm.FirstArgument, Category = FunctionCategory.Math });
 ```
 

@@ -10,6 +10,15 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+### Breaking
+- `Round` is C#'s `Math.Round` again, half to even (decision 138, reversing 101): `Round(2.5)` is `2` and
+  `Round(-2.5)` is `-2` in memory, as before `0.12.0-preview`. A database's `ROUND` still rounds half away from zero in
+  SQL. For away from zero in memory too, register your own `Round`.
+
+### Changed
+- `ToInt()` and `ToLong()` build a plain checked cast, with no `Math.Truncate` first (decision 140): the same result in
+  memory, where the cast truncates. PostgreSQL's truncation moved to its preset.
+
 ## [0.12.0-preview] - 2026-12-11
 
 The last preview before 1.0, with every change planned for it (the prerelease sprint). Targets `net9.0`. Grammar 1.0: grammar 0.8

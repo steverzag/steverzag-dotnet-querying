@@ -16,7 +16,7 @@ translate it.
 
 | Function | Element type → result |
 |---|---|
-| `Count`, `CountDistinct` | `int` (`LongCount`: `long`). `CountDistinct` counts distinct **non-null** values, like SQL's `COUNT(DISTINCT x)`: `[1, null, 1, 2]` gives 2. |
+| `Count`, `CountDistinct` | `int` (`LongCount`: `long`). `CountDistinct` counts distinct **non-null** values, like SQL's `COUNT(DISTINCT x)`: `[1, null, 1, 2]` gives 2, in memory and in every database. C#'s `Distinct().Count()` would give 3, and EF translates it as 3 or 2 depending on the query's shape. |
 | `Sum` | the element type: `int` → `int`, `decimal?` → `decimal?` |
 | `Min`, `Max` | the nullable element type: `int` → `int?`; a reference type such as `string` stays as it is |
 | `Average` | `int`, `long`, `double` → `double?`; `float` → `float?`; `decimal` → `decimal?` |
@@ -50,8 +50,10 @@ type's default, as `FirstOrDefault` does. `ElementAt`'s index is an integer lite
 - **Rounding.** `Round`, `Ceiling`, `Floor` and `Truncate` use the `Math` overload for the operand's type when there
   is one, and `double` otherwise (`Ceiling` on an `int` is a `double`). **On a `decimal` they're exact** and return
   `decimal`: `Price|Round(3)` on `0.5015` is `0.502`.
-- **`Round` rounds a half away from zero,** in memory and on every database: `Round(2.5)` is 3, `Round(-2.5)` is -3,
-  `Round(1.25, 1)` is 1.3. For banker's rounding, register your own `Round` (see
+- **`Round` is C#'s `Math.Round`,** which rounds a half to even: `Round(2.5)` is 2, `Round(3.5)` is 4, `Round(-2.5)` is
+  -2, `Round(1.25, 1)` is 1.2. In SQL, it's the database's `ROUND`, which on SQLite, SQL Server and PostgreSQL rounds a
+  half away from zero: `Round(2.5)` on a column is 3 there. A `Round` that reads no row (`Round(2.5)`) is computed in
+  .NET, so it's 2. For half away from zero in memory too, register your own `Round` (see
   [custom functions](../guides/custom-functions.md#a-built-ins-name)).
 - The other math functions return `double`, and `Sign` returns `int`.
 - **`Greatest` and `Least`** pick the larger or smaller of their values in one row (SQL's `GREATEST` / `LEAST`); the
@@ -69,7 +71,7 @@ type's default, as `FirstOrDefault` does. `ElementAt`'s index is an integer lite
 |---|---|
 | SQLite | `Round`, `Ceiling`, `Floor`, `Truncate`, `ToInt` and `ToLong` on a `decimal`, which SQLite stores as text, run in `double`: rounding has `double` precision there (`0.5015` rounds to `0.501`). |
 | SQL Server | Every math function translates on every numeric type. |
-| PostgreSQL | `Round` runs in `numeric`, which has `round(numeric, int)` and rounds a half away from zero, so rounding a `double` to digits works (`Reviews.Stars|Average()|Round(2)`). |
+| PostgreSQL | `Round` on a `double` or `float` runs in `numeric`, since PostgreSQL has `round(numeric, int)` but no `round(double, int)`, so rounding a `double` to digits works (`Reviews.Stars|Average()|Round(2)`). |
 
 ## Strings
 
@@ -144,13 +146,17 @@ PropertySelector<Subscription> tenure = "UtcNowOffset()|DiffMonths(StartedAt)";
 ## Casts
 
 The [grammar](grammar.md#casts) lists the casts. On SQLite, the preset runs `ToInt()` and `ToLong()` on a `decimal` in
-`double`, as it does `Truncate()`. PostgreSQL's own cast rounds, so `ToInt()` and `ToLong()` truncate first there.
+`double`, as it does `Truncate()`. PostgreSQL's own cast rounds, so its preset truncates first for `ToInt()` and `ToLong()`;
+without the preset, PostgreSQL rounds there.
 
-**Not offered,** each for a reason found by probing the three databases:
-- Text to a number: no database agrees (SQLite doesn't translate it, SQL Server reads `""` as 0, PostgreSQL reads
-  `"0x1F"` as 31), and one bad row fails the whole query. Parse text in memory instead, as QueryShaper's row sets do.
-- A `double` to `decimal` (SQL Server keeps two decimals, SQLite gives text), and a `double` to text (SQL Server keeps
-  six significant digits).
-- A `DateTime` to a `TimeOnly` (SQLite doesn't translate it), and a `DateTimeOffset` to a `DateOnly` or `TimeOnly` (only
-  PostgreSQL translates it, and the local and UTC dates differ).
-- Other date conversions, `Guid`, `char` and enums, which no probe covered yet.
+**Not offered** yet. A cast can be added later without breaking anything, so each waits for a need. The first reason is
+C#'s; the database findings in parentheses are why a preset would refuse it if it's added:
+- Text to a number: `int.Parse` throws on one bad row and reads the current culture. Parse text in memory instead, as
+  QueryShaper's row sets do. (No database agrees: SQLite doesn't translate it, SQL Server reads `""` as 0, PostgreSQL
+  reads `"0x1F"` as 31.)
+- A `double` to text: its text depends on the format, so it would need a fixed one. (SQL Server keeps six significant
+  digits.)
+- A `double` to `decimal`: clean in C#, but no one has needed it. (SQL Server keeps two decimals, SQLite gives text.)
+- A `DateTimeOffset` to a `DateOnly` or `TimeOnly`: its local and UTC dates differ, so it would need to say which.
+  (Only PostgreSQL translates it.) A `DateTime` to a `TimeOnly`: no need yet. (SQLite doesn't translate it.)
+- Other date conversions, `Guid`, `char` and enums: no need yet, and no probe covered them.

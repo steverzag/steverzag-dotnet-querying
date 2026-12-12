@@ -55,7 +55,7 @@ namespace Steverzag.PropertySelectors
 		public const string MathCeiling = "Ceiling";
 		/// <summary><c>Floor()</c>: rounds a number down. Exact on a <see cref="decimal"/>.</summary>
 		public const string MathFloor = "Floor";
-		/// <summary><c>Round()</c>: rounds a number, optionally to a number of decimal places, half away from zero (<c>2.5</c> → <c>3</c>). Exact on a <see cref="decimal"/>.</summary>
+		/// <summary><c>Round()</c>: rounds a number, optionally to a number of decimal places, as <see cref="Math.Round(decimal)"/> does: half to even (<c>2.5</c> → <c>2</c>). Exact on a <see cref="decimal"/>.</summary>
 		public const string MathRound = "Round";
 		/// <summary><c>Truncate()</c>: drops a number's fractional part. Exact on a <see cref="decimal"/>.</summary>
 		public const string MathTruncate = "Truncate";
@@ -187,8 +187,8 @@ namespace Steverzag.PropertySelectors
 		public const string TimeOnlyLiteral = "TimeOnly";
 
 		/// <summary>
-		/// <c>ToInt()</c>: a number as an <see cref="int"/>. A <see cref="double"/> or <see cref="decimal"/> is truncated, the same on
-		/// every provider; a value out of range is an error (an <see cref="OverflowException"/> in memory). Text isn't converted.
+		/// <c>ToInt()</c>: a number as an <see cref="int"/>, as C#'s cast: a <see cref="double"/> or <see cref="decimal"/> is
+		/// truncated; a value out of range is an error (an <see cref="OverflowException"/> in memory). Text isn't converted.
 		/// </summary>
 		public const string ToInt = "ToInt";
 		/// <summary><c>ToLong()</c>: a number as a <see cref="long"/>, truncated and checked as <see cref="ToInt"/>.</summary>
