@@ -55,6 +55,11 @@ type's default, as `FirstOrDefault` does. `ElementAt`'s index is an integer lite
   half away from zero: `Round(2.5)` on a column is 3 there. A `Round` that reads no row (`Round(2.5)`) is computed in
   .NET, so it's 2. For half away from zero in memory too, register your own `Round` (see
   [custom functions](../guides/custom-functions.md#a-built-ins-name)).
+- **`Round`'s digits** are C#'s: 0 to 28 for a `decimal`, 0 to 15 for any other number. A number out of that range is an
+  error in the selector, on a database that would accept it too (`Price|Round(-1)`). For tens, write
+  `(Price / 10)|Round() * 10`. The digits can also be any selector that gives an integer (`Round(Price, Digits)`,
+  `Round(Price, Digits + 1)`). Their value isn't known when the selector is parsed: out of range, .NET throws
+  `ArgumentOutOfRangeException` (a 400 in QueryShaper), and a database applies its own rule.
 - The other math functions return `double`, and `Sign` returns `int`.
 - **`Greatest` and `Least`** pick the larger or smaller of their values in one row (SQL's `GREATEST` / `LEAST`); the
   aggregates over a collection are `Max` and `Min`. `Price|Greatest(1)` is `Greatest(Price, 1)`.

@@ -197,7 +197,7 @@ namespace Steverzag.PropertySelectors
 			return $" For the {what} of two values, write '{call}'.";
 		}
 
-		private static string Written(string token, IReadOnlyList<PropertySelector> arguments)
+		internal static string Written(string token, IReadOnlyList<PropertySelector> arguments)
 		{
 			var text = FunctionSelectorFormatter.Format(token, arguments);
 			return arguments.Count > 0 && arguments[0] is PipedValueSelector piped

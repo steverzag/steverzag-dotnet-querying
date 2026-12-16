@@ -10,6 +10,11 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+### Breaking
+- Grammar: `Round`'s digits, written as a number, must be in C#'s range: 0 to 28 for a `decimal`, 0 to 15 for any other
+  number (decision 146). Out of range is a `SelectorParseException`. Before, it threw when the selector ran in .NET, and a
+  database could accept it: `Price|Round(-1)` rounded to tens in SQL. Write `(Price / 10)|Round() * 10`.
+
 ## [0.13.0-preview] - 2026-12-11
 
 A preview before 1.0 with the C# semantics review (decisions 138–143): the built-ins mean what C# means, with
