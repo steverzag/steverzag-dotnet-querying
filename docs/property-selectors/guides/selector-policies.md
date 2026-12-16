@@ -131,7 +131,8 @@ SelectorPolicy.All.RewriteBuiltIn("Round", type => type == typeof(decimal), e =>
 - The rewrite gets the expression the built-in built for one call, arguments included, and must return one of the
   same type.
 - It applies when a selector is parsed under the policy, so the parsed selector keeps it wherever it's built.
-- Your own function of the same name isn't rewritten. Several rewrites of one function run in the order they were
+- Your own function of the same name isn't rewritten: use
+  [`OverrideFunction`](custom-functions.md#a-database-that-needs-something-else) for one written as lambdas. Several rewrites of one function run in the order they were
   added.
 
 This is how the QueryShaper provider presets make `Round` on a `decimal` run on SQLite and `DiffDays` run on SQL Server

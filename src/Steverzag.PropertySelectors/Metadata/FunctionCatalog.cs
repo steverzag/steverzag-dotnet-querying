@@ -92,7 +92,7 @@ namespace Steverzag.PropertySelectors.Metadata
 		/// first; <see cref="FunctionDescriptor.IsBuiltIn"/> tells them apart.
 		/// </summary>
 		public static IReadOnlyList<FunctionDescriptor> All =>
-			[.. SelectorRegistry.Snapshot().Select(entry => Describe(entry.Token, entry.Registration, entry.IsBuiltIn))];
+			[.. SelectorRegistry.With(SelectorPolicy.All, null, SelectorRegistry.Snapshot).Select(entry => Describe(entry.Token, entry.Registration, entry.IsBuiltIn))];
 
 		/// <summary>Finds a registered function by its name: yours if your app registered one, else the built-in.</summary>
 		/// <param name="token">The name, such as <c>Round</c>. Names are case-sensitive.</param>
@@ -134,7 +134,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			ArgumentNullException.ThrowIfNull(pipedType);
 			ArgumentNullException.ThrowIfNull(policy);
 
-			return Matches(SelectorRegistry.Snapshot(), pipedType, policy);
+			return SelectorRegistry.With(policy, null, () => Matches(SelectorRegistry.Snapshot(), pipedType, policy));
 		}
 
 		internal static IReadOnlyList<FunctionMatch> AfterWithActiveSets(Type pipedType, SelectorPolicy policy) =>

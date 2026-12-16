@@ -36,6 +36,9 @@ namespace Steverzag.PropertySelectors.Registration
 		[ThreadStatic]
 		private static FunctionSet[]? _activeSets;
 
+		[ThreadStatic]
+		private static SelectorFunctions? _activeFunctions;
+
 		private static readonly object RegistrationLock = new();
 		private static readonly ConcurrentDictionary<string, SelectorRegistration> BuiltInEntries = new(StringComparer.Ordinal);
 
@@ -222,7 +225,7 @@ namespace Steverzag.PropertySelectors.Registration
 					$"'{token}' differs from the registered function '{other}' only by case. Function names are case-sensitive, so two can't differ only by case.");
 		}
 
-		private static void ValidateToken(string token)
+		internal static void ValidateToken(string token)
 		{
 			if (!PropertySelectorUtils.IsIdentifier(token) || bool.TryParse(token, out _))
 				throw new ArgumentException($"A function name must be an identifier, such as 'Percent', and not 'true' or 'false'. Name: '{token}'.", nameof(token));
@@ -301,10 +304,12 @@ namespace Steverzag.PropertySelectors.Registration
 
 		private static FunctionSet? SetMarking(Type type) => Sets.Values.FirstOrDefault(set => set.Marks(type));
 
-		internal static T WithSets<T>(IReadOnlyList<FunctionSet>? sets, Func<T> action)
+		internal static T With<T>(SelectorPolicy policy, IReadOnlyList<FunctionSet>? sets, Func<T> action)
 		{
 			var previous = _activeSets;
+			var previousFunctions = _activeFunctions;
 			_activeSets = Validate(sets);
+			_activeFunctions = policy.Functions;
 			try
 			{
 				return action();
@@ -312,6 +317,7 @@ namespace Steverzag.PropertySelectors.Registration
 			finally
 			{
 				_activeSets = previous;
+				_activeFunctions = previousFunctions;
 			}
 		}
 
@@ -431,6 +437,8 @@ namespace Steverzag.PropertySelectors.Registration
 		private static List<(SelectorRegistration Entry, bool IsBuiltIn)> Candidates(string token, Func<SelectorRegistration, bool> hasForm)
 		{
 			var candidates = new List<(SelectorRegistration, bool)>(2);
+			if (_activeFunctions is { } functions && functions.TryGet(token, out var carried))
+				candidates.Add((carried, false));
 			if (TryGetAppRegistration(token, out var own) && hasForm(own))
 				candidates.Add((own, false));
 			if (BuiltInEntries.TryGetValue(token, out var builtIn) && hasForm(builtIn))
@@ -579,6 +587,17 @@ namespace Steverzag.PropertySelectors.Registration
 				function.HandlesNull = BehaviorOf(entry).HandlesNull;
 			}
 
+			if (entry.Table is { IsTyped: true })
+				selector.PropertyAccess = TypedSignatures.Under(_activeFunctions?.Overrides, selector.PropertyAccess);
+
+			if (entry.Table is { IsTyped: true } && parameters.Any(p => p.Type is { IsValueType: false } && TypedSignatures.MayBeNull(p)))
+			{
+				if (selector.PartType is { IsValueType: true } type)
+					selector.NullLiftedType = SelectorExpressions.LiftToNullable(type);
+				else
+					selector.MayBeNull = true;
+			}
+
 			return selector;
 		}
 
@@ -638,7 +657,7 @@ namespace Steverzag.PropertySelectors.Registration
 		private static int _version;
 		private static SnapshotCache? _snapshot;
 
-		private sealed record SnapshotCache(int Version, RegisteredFunction[] Functions);
+		internal sealed record SnapshotCache(int Version, RegisteredFunction[] Functions);
 
 		private static void Changed() => Interlocked.Increment(ref _version);
 
@@ -649,18 +668,23 @@ namespace Steverzag.PropertySelectors.Registration
 			if (sets.Count > 0)
 				return Build(sets);
 
+			ref var snapshot = ref _snapshot;
+			if (_activeFunctions is { } carried)
+				snapshot = ref carried.Snapshot;
+
 			var version = Volatile.Read(ref _version);
-			if (Volatile.Read(ref _snapshot) is { } cached && cached.Version == version)
+			if (Volatile.Read(ref snapshot) is { } cached && cached.Version == version)
 				return cached.Functions;
 
 			var functions = Build(sets);
-			Volatile.Write(ref _snapshot, new SnapshotCache(version, functions));
+			Volatile.Write(ref snapshot, new SnapshotCache(version, functions));
 			return functions;
 		}
 
 		private static RegisteredFunction[] Build(IReadOnlyList<FunctionSet> sets)
 		{
-			var all = Entries.ToArray().Select(entry => new RegisteredFunction(entry.Key, entry.Value, false, null))
+			var all = (_activeFunctions?.All ?? []).Select(function => new RegisteredFunction(function.Name, function.Registration, false, null))
+				.Concat(Entries.ToArray().Select(entry => new RegisteredFunction(entry.Key, entry.Value, false, null)))
 				.Concat(sets.SelectMany(set => set.Entries.ToArray().Select(entry => new RegisteredFunction(entry.Key, entry.Value, false, set))))
 				.Concat(BuiltInEntries.ToArray().Select(entry => new RegisteredFunction(entry.Key, entry.Value, true, null)));
 
@@ -680,7 +704,8 @@ namespace Steverzag.PropertySelectors.Registration
 		}
 
 		internal static bool TryGetRegistration(string token, [NotNullWhen(true)] out SelectorRegistration? registration)
-			=> TryGetAppRegistration(token, out registration) || BuiltInEntries.TryGetValue(token, out registration);
+			=> (_activeFunctions is { } functions && functions.TryGet(token, out registration))
+				|| TryGetAppRegistration(token, out registration) || BuiltInEntries.TryGetValue(token, out registration);
 
 		private static bool TryGetAppRegistration(string token, [NotNullWhen(true)] out SelectorRegistration? registration)
 		{
@@ -709,7 +734,7 @@ namespace Steverzag.PropertySelectors.Registration
 		{
 			Initialize();
 
-			return Entries.Keys.Concat(ActiveSets.SelectMany(set => set.Entries.Keys)).Concat(BuiltInEntries.Keys)
+			return (_activeFunctions?.All.Select(function => function.Name) ?? []).Concat(Entries.Keys).Concat(ActiveSets.SelectMany(set => set.Entries.Keys)).Concat(BuiltInEntries.Keys)
 				.FirstOrDefault(key => string.Equals(key, token, StringComparison.OrdinalIgnoreCase));
 		}
 

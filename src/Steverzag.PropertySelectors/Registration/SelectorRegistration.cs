@@ -4,6 +4,8 @@ namespace Steverzag.PropertySelectors.Registration
 
 	internal sealed record FunctionTable(string Name, IReadOnlyList<FunctionSignature> Signatures, FunctionOptions Options)
 	{
+		internal bool IsTyped { get; init; }
+
 		internal bool SameAs(FunctionTable other) =>
 			Options == other.Options && Signatures.SequenceEqual(other.Signatures);
 	}

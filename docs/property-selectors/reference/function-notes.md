@@ -53,8 +53,8 @@ type's default, as `FirstOrDefault` does. `ElementAt`'s index is an integer lite
 - **`Round` is C#'s `Math.Round`,** which rounds a half to even: `Round(2.5)` is 2, `Round(3.5)` is 4, `Round(-2.5)` is
   -2, `Round(1.25, 1)` is 1.2. In SQL, it's the database's `ROUND`, which on SQLite, SQL Server and PostgreSQL rounds a
   half away from zero: `Round(2.5)` on a column is 3 there. A `Round` that reads no row (`Round(2.5)`) is computed in
-  .NET, so it's 2. For half away from zero in memory too, register your own `Round` (see
-  [custom functions](../guides/custom-functions.md#a-built-ins-name)).
+  .NET, so it's 2. For half away from zero everywhere, define a function of your own, with an override
+  for the database (see [custom functions](../guides/custom-functions.md#write-it-as-lambdas)).
 - **`Round`'s digits** are C#'s: 0 to 28 for a `decimal`, 0 to 15 for any other number. A number out of that range is an
   error in the selector, on a database that would accept it too (`Price|Round(-1)`). For tens, write
   `(Price / 10)|Round() * 10`. The digits can also be any selector that gives an integer (`Round(Price, Digits)`,

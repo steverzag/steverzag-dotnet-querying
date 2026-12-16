@@ -16,7 +16,7 @@ a general expression language: the grammar stays small and translatable to SQL.
 
 - [Selector policies](guides/selector-policies.md): which members and functions a client may use, and what a database
   needs (`SelectorPolicy`).
-- [Custom functions](guides/custom-functions.md): register your own functions, shadow a built-in, keep a library's
+- [Custom functions](guides/custom-functions.md): write your own functions, shadow a built-in, keep a library's
   functions in a set.
 - [Names and members the caller supplies](guides/names-and-members.md): `:total` values and members a type doesn't
   declare.

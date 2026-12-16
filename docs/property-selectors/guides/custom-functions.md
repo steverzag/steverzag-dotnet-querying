@@ -1,11 +1,63 @@
 # Custom functions
 
-A function is a table of overloads registered under a name, an identifier such as `Percent`. Once registered it's
-written like a built-in: `Discount|Percent(Total)` or `Percent(Discount, Total)`.
+A function of your own is written like a built-in: `Discount|Percent(Total)` or `Percent(Discount, Total)`. There are
+two ways to define one:
+
+- **[C# lambdas](#write-it-as-lambdas)**, one per type. Start here.
+- **[A table of signatures](#register-a-table)**, where you build the expression yourself: for what a lambda can't say,
+  such as a function over any collection, over any type, or with any number of arguments.
+
+## Write it as lambdas
+
+```csharp
+using Steverzag.PropertySelectors;
+
+public static class AppFunctions
+{
+    public static readonly SelectorFunction RoundAway = SelectorFunction
+        .Define("RoundAway", (decimal value, int digits) => Math.Round(value, digits, MidpointRounding.AwayFromZero))
+        .Overload((double value, int digits) => Math.Round(value, digits, MidpointRounding.AwayFromZero));
+}
+
+var policy = SelectorPolicy.All.WithFunctions(AppFunctions.RoundAway);
+var selector = policy.Parse<Order>("Total|RoundAway(1)");
+```
+
+With QueryShaper, add it once with `b.AddFunction(AppFunctions.RoundAway)` instead; see
+[your own functions](../../query-shaper/guides/configuration.md#your-own-functions).
+
+- **Only a policy that carries the function knows it.** It isn't in `SelectorRegistry`, so two parts of an app can have
+  different ones.
+- **The first parameter is the piped value**: `Total|RoundAway(1)` and `RoundAway(Total, 1)` are the same call.
+- **The overload is chosen by type.** An exact match wins; otherwise C#'s implicit conversions apply: an `int` fits
+  `decimal` and `double`, and a `double` property doesn't fit `decimal`. When `decimal` and `double` both fit, it's
+  `double`, as for the built-in math. A number written in the selector fits a `decimal` too (`Price|Percent(12.5)`).
+- **Write plain types: a null argument gives null**, without running the lambda. An overload that handles null itself
+  takes a nullable value type (`decimal? value`). The first parameter must be nullable in every overload or in none.
+- **The lambda becomes part of the query**, so on a database it can use only what the database's provider translates.
+- **Make it safe for any value.** Where it runs in .NET, an exception it throws isn't turned into a
+  `SelectorParseException`: `text.Substring(0, 1)` fails on an empty text.
+
+### A database that needs something else
+
+Some lambdas don't translate. `MidpointRounding.AwayFromZero` doesn't with EF Core's SQLite, SQL Server or PostgreSQL
+providers: a filter on `RoundAway` fails there. Their `ROUND` already rounds a half away from zero, so override the function
+for that database:
+
+```csharp
+var sqlServer = policy
+    .OverrideFunction(AppFunctions.RoundAway, (decimal value, int digits) => Math.Round(value, digits))
+    .OverrideFunction(AppFunctions.RoundAway, (double value, int digits) => Math.Round(value, digits));
+```
+
+- An override replaces the overload with the same parameter types and must return the same type. The other overloads keep
+  their own lambda.
+- It applies only to a call that reads a row. `RoundAway(2.5, 0)` is computed in .NET, so it keeps the function's lambda.
+- Skip it where the lambda runs as written.
 
 ## Register a table
 
-The quickest way is one call at startup:
+A table of overloads is registered in `SelectorRegistry`, for the whole process, with one call at startup:
 
 ```csharp
 using System.Linq.Expressions;
@@ -90,7 +142,7 @@ A function can also be written as two types, which an assembly scan registers:
 
 ## Names
 
-A name belongs to one registration, whatever its signatures, because an overload added to someone else's function
+In a registry, a name belongs to one registration, whatever its signatures, because an overload added to someone else's function
 could change which overload an existing selector picks:
 
 - A name already registered with a different table, or to selector types, throws.
@@ -105,18 +157,23 @@ Your function may take a built-in's name. It **shadows** the built-in for the pi
 the built-in keeps the rest:
 
 ```csharp
-// Rounding half away from zero for decimal only; Round on a double is still the built-in.
-SelectorRegistry.Register("Round", awayFromZeroTable,
-    new FunctionOptions { Piped = PipedForm.FirstArgument, Category = FunctionCategory.Math });
+// Round on a decimal is now yours; on any other number it's still the built-in.
+public static readonly SelectorFunction Round = SelectorFunction
+    .Define("Round", (decimal value) => Math.Round(value, MidpointRounding.AwayFromZero))
+    .Overload((decimal value, int digits) => Math.Round(value, digits, MidpointRounding.AwayFromZero));
 ```
 
-- To take the whole name, accept every type: `Target = ArgumentConstraint.Any`, or `Any` as the first argument of a
+- Lambdas also take the types that convert to theirs: the `Round` above takes an `int` too, and gives a `decimal`.
+- The built-in `Round` checks its digits (0 to 28, or 0 to 15). Yours does what its lambda does.
+- On a database, this one needs an [override](#a-database-that-needs-something-else).
+
+- For a table to take the whole name, accept every type: `Target = ArgumentConstraint.Any`, or `Any` as the first argument of a
   `FirstArgument` function.
 - In the non-generic form, where the piped type isn't known when parsed, your function is used.
-- `FunctionCatalog.All` lists both, yours first; `FunctionDescriptor.IsBuiltIn` tells them apart.
+- For a registered function, `FunctionCatalog.All` lists both, yours first; `FunctionDescriptor.IsBuiltIn` tells them apart.
   `FunctionCatalog.After(type)` lists the one that wins for that type and marks yours `ShadowsBuiltIn`.
 - A database's [version of a built-in](selector-policies.md#a-databases-version-of-a-built-in) never applies to your
-  function.
+  function: `OverrideFunction` does that.
 - New built-in names ship only in minor releases, listed in the changelog under "New function names". If one is a name
   you already use, yours keeps shadowing it for the types it accepts.
 
@@ -151,6 +208,7 @@ var next   = policy.CompleteWith<Sale>("Amount|", set);                      // 
 
 ## Keep it safe
 
-A function in the main registry can be used by any selector a client sends. Register only functions that are safe on
+A function in the main registry, or in the policy a client's selectors are parsed under, can be used by any selector a
+client sends. Add only functions that are safe on
 untrusted text, keep costly ones in a set, or hide them with a [policy rule](selector-policies.md#functions-and-operators)
 where clients shouldn't reach them.

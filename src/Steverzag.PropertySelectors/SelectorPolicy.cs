@@ -77,12 +77,13 @@ namespace Steverzag.PropertySelectors
 		private sealed record BuiltInRewrite(string Name, Func<Type?, bool> AppliesTo, Func<Expression, Expression> Rewrite);
 
 		private SelectorPolicy(Func<MemberContext, bool> allows, bool isAll = false, SelectorMembers? members = null, Func<FunctionContext, bool>? allowsFunction = null,
-			ImmutableArray<BuiltInRewrite> rewrites = default, Func<Type, PropertyInfo, bool>? mayBeNull = null, ImmutableHashSet<Type>? inlined = null)
+			ImmutableArray<BuiltInRewrite> rewrites = default, Func<Type, PropertyInfo, bool>? mayBeNull = null, ImmutableHashSet<Type>? inlined = null, SelectorFunctions? functions = null)
 		{
+			Functions = functions is { IsEmpty: false } ? functions : null;
 			_rewrites = rewrites.IsDefault ? [] : rewrites;
 			_allows = allows;
 			_inlined = inlined is { Count: > 0 } ? inlined : null;
-			IsAll = isAll && members is null && allowsFunction is null && _rewrites.IsEmpty && mayBeNull is null && _inlined is null;
+			IsAll = isAll && members is null && allowsFunction is null && _rewrites.IsEmpty && mayBeNull is null && _inlined is null && Functions is null;
 			_mayBeNull = mayBeNull;
 			_members = members;
 			_allowsFunction = allowsFunction;
@@ -90,10 +91,12 @@ namespace Steverzag.PropertySelectors
 
 		internal SelectorMembers? Members => _members;
 
+		internal SelectorFunctions? Functions { get; }
+
 		/// <summary>A policy that allows every member. It is the default wherever a policy is optional.</summary>
 		public static SelectorPolicy All { get; } = new(_ => true, isAll: true);
 
-		/// <summary>Whether this policy is <see cref="All"/>, which allows every member and every function and rewrites none.</summary>
+		/// <summary>Whether this policy is <see cref="All"/>, which allows every member and every function, rewrites none, and adds or overrides none.</summary>
 		public bool IsAll { get; }
 
 		/// <summary>Whether the policy allows a member read on the root, with no source.</summary>
@@ -137,7 +140,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(hide);
 			var allows = _allows;
-			return new(context => allows(context) && !hide(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined);
+			return new(context => allows(context) && !hide(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined, functions: Functions);
 		}
 
 		/// <summary>Returns a policy that allows only the members the predicate matches, among those this one allows.</summary>
@@ -159,7 +162,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(allow);
 			var allows = _allows;
-			return new(context => allows(context) && allow(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined);
+			return new(context => allows(context) && allow(context), members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined, functions: Functions);
 		}
 
 		/// <summary>Whether the policy allows a function or an operator.</summary>
@@ -187,7 +190,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(hide);
 			var allows = _allowsFunction;
-			return new(_allows, members: _members, allowsFunction: allows is null ? context => !hide(context) : context => allows(context) && !hide(context), rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined);
+			return new(_allows, members: _members, allowsFunction: allows is null ? context => !hide(context) : context => allows(context) && !hide(context), rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined, functions: Functions);
 		}
 
 		/// <summary>
@@ -200,7 +203,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(allow);
 			var allows = _allowsFunction;
-			return new(_allows, members: _members, allowsFunction: allows is null ? allow : context => allows(context) && allow(context), rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined);
+			return new(_allows, members: _members, allowsFunction: allows is null ? allow : context => allows(context) && allow(context), rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined, functions: Functions);
 		}
 
 		/// <summary>
@@ -222,7 +225,7 @@ namespace Steverzag.PropertySelectors
 			ArgumentNullException.ThrowIfNull(mayBeNull);
 			var previous = _mayBeNull;
 			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites,
-				mayBeNull: previous is null ? mayBeNull : (type, property) => previous(type, property) || mayBeNull(type, property), inlined: _inlined);
+				mayBeNull: previous is null ? mayBeNull : (type, property) => previous(type, property) || mayBeNull(type, property), inlined: _inlined, functions: Functions);
 		}
 
 		/// <summary>
@@ -253,7 +256,7 @@ namespace Steverzag.PropertySelectors
 				}
 				inlined = inlined.Add(underlying);
 			}
-			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: inlined);
+			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: inlined, functions: Functions);
 		}
 
 		/// <summary>The types whose values are written into the query as constants (<see cref="InlineValuesOf"/>).</summary>
@@ -288,16 +291,16 @@ namespace Steverzag.PropertySelectors
 			ArgumentException.ThrowIfNullOrWhiteSpace(name);
 			ArgumentNullException.ThrowIfNull(appliesTo);
 			ArgumentNullException.ThrowIfNull(rewrite);
-			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites.Add(new(name, appliesTo, rewrite)), mayBeNull: _mayBeNull, inlined: _inlined);
+			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites.Add(new(name, appliesTo, rewrite)), mayBeNull: _mayBeNull, inlined: _inlined, functions: Functions);
 		}
 
 		/// <summary>
-		/// Returns a policy that allows what both this one and <paramref name="other"/> allow, with the members and rewrites of
-		/// both. This policy's rewrites run first.
+		/// Returns a policy that allows what both this one and <paramref name="other"/> allow, with the members, functions and
+		/// rewrites of both. This policy's rewrites run first, and <paramref name="other"/>'s override of a function wins.
 		/// </summary>
 		/// <param name="other">The other policy, such as a preset's.</param>
 		/// <returns>A new policy; neither is changed.</returns>
-		/// <exception cref="ArgumentException">Both policies have a member of the same name on the same type.</exception>
+		/// <exception cref="ArgumentException">Both policies have a member of the same name on the same type, or different functions of the same name.</exception>
 		public SelectorPolicy And(SelectorPolicy other)
 		{
 			ArgumentNullException.ThrowIfNull(other);
@@ -319,7 +322,8 @@ namespace Steverzag.PropertySelectors
 				mayBeNull: _mayBeNull is not { } mayBeNull ? other._mayBeNull
 					: other._mayBeNull is not { } otherMayBeNull ? mayBeNull
 					: (type, property) => mayBeNull(type, property) || otherMayBeNull(type, property),
-				inlined: _inlined is null ? other._inlined : other._inlined is null ? _inlined : _inlined.Union(other._inlined));
+				inlined: _inlined is null ? other._inlined : other._inlined is null ? _inlined : _inlined.Union(other._inlined),
+				functions: other.Functions is null ? Functions : (Functions ?? SelectorFunctions.Empty).And(other.Functions));
 		}
 
 		/// <summary>
@@ -335,7 +339,54 @@ namespace Steverzag.PropertySelectors
 			ArgumentNullException.ThrowIfNull(members);
 			if (members.IsEmpty)
 				return this;
-			return new(_allows, IsAll, _members is null ? members : _members.Merge(members), _allowsFunction, _rewrites, _mayBeNull, _inlined);
+			return new(_allows, IsAll, _members is null ? members : _members.Merge(members), _allowsFunction, _rewrites, _mayBeNull, _inlined, Functions);
+		}
+
+		/// <summary>
+		/// Returns a policy with the same rules whose selectors can also call <paramref name="functions"/>, like built-ins.
+		/// Selectors parsed under another policy, or under none, don't see them.
+		/// </summary>
+		/// <remarks>
+		/// Completion and <see cref="Metadata.FunctionCatalog.After(Type, SelectorPolicy)"/> list them under this policy, and
+		/// function rules see them with <see cref="FunctionContext.IsBuiltIn"/> <see langword="false"/>. Under the name of a
+		/// built-in, or of a function in <see cref="SelectorRegistry"/>, yours is used for the first arguments it accepts.
+		/// </remarks>
+		/// <param name="functions">The functions. They are added to those this policy already has; the same one twice counts once.</param>
+		/// <returns>A new policy; this one is unchanged. It isn't <see cref="IsAll"/>.</returns>
+		/// <exception cref="ArgumentException">The policy has another function of the same name, or of one that differs only by case.</exception>
+		/// <example><code>SelectorPolicy.All.WithFunctions(RoundAway)</code></example>
+		public SelectorPolicy WithFunctions(params SelectorFunction[] functions)
+		{
+			ArgumentNullException.ThrowIfNull(functions);
+			foreach (var function in functions)
+				ArgumentNullException.ThrowIfNull(function, nameof(functions));
+			if (functions.Length == 0)
+				return this;
+			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined,
+				functions: (Functions ?? SelectorFunctions.Empty).With(functions));
+		}
+
+		/// <summary>
+		/// Returns a policy that runs <paramref name="body"/> instead of one overload of <paramref name="function"/>: for a
+		/// database that can't run the function's own lambda, or runs it differently.
+		/// </summary>
+		/// <remarks>
+		/// It replaces only a call that reads a row. One that doesn't, such as <c>RoundAway(2.5, 0)</c>, is computed in .NET, so
+		/// it keeps the function's own lambda. It doesn't add the function: <see cref="WithFunctions"/> does. Overriding an
+		/// overload again replaces the previous override.
+		/// </remarks>
+		/// <param name="function">The function, from <see cref="SelectorFunction.Define"/>.</param>
+		/// <param name="body">A lambda with the parameter types and the result type of the overload it replaces.</param>
+		/// <returns>A new policy; this one is unchanged. It isn't <see cref="IsAll"/>.</returns>
+		/// <exception cref="ArgumentException">
+		/// The function has no overload with these parameter types, the result type is another, or the overload has no parameters.
+		/// </exception>
+		/// <example><code>policy.OverrideFunction(RoundAway, (decimal value, int digits) => Math.Round(value, digits))</code></example>
+		public SelectorPolicy OverrideFunction(SelectorFunction function, LambdaExpression body)
+		{
+			ArgumentNullException.ThrowIfNull(function);
+			return new(_allows, members: _members, allowsFunction: _allowsFunction, rewrites: _rewrites, mayBeNull: _mayBeNull, inlined: _inlined,
+				functions: (Functions ?? SelectorFunctions.Empty).With(function.Override(body)));
 		}
 
 		/// <summary>
@@ -435,7 +486,7 @@ namespace Steverzag.PropertySelectors
 		public PropertySelector<T> Parse<T>(string selector, SelectorNames names)
 		{
 			ArgumentNullException.ThrowIfNull(names);
-			return SelectorRegistry.WithSets(null, () => ParseWithActiveSets<T>(selector, names));
+			return SelectorRegistry.With(this, null, () => ParseWithActiveSets<T>(selector, names));
 		}
 
 		/// <summary>
@@ -458,7 +509,7 @@ namespace Steverzag.PropertySelectors
 		{
 			ArgumentNullException.ThrowIfNull(names);
 			ArgumentNullException.ThrowIfNull(sets);
-			return SelectorRegistry.WithSets(sets, () => ParseWithActiveSets<T>(selector, names));
+			return SelectorRegistry.With(this, sets, () => ParseWithActiveSets<T>(selector, names));
 		}
 
 		internal PropertySelector<T> ParseWithActiveSets<T>(string selector, SelectorNames names)
@@ -504,14 +555,14 @@ namespace Steverzag.PropertySelectors
 		/// // next.ChainType is ProductReview; next.Members has Stars, Customer, …; next.Functions has Coalesce().
 		/// </code>
 		/// </example>
-		public SelectorContinuations Complete<T>(string prefix) => SelectorRegistry.WithSets(null, () => SelectorCompletion.NextOf<T>(this, prefix));
+		public SelectorContinuations Complete<T>(string prefix) => SelectorRegistry.With(this, null, () => SelectorCompletion.NextOf<T>(this, prefix));
 
 		/// <summary>The non-generic form of <see cref="Complete{T}(string)"/>, for a root type known only at run time.</summary>
 		/// <param name="root">The type the selector starts from.</param>
 		/// <param name="prefix">The text typed so far.</param>
 		/// <returns>What can follow the prefix.</returns>
 		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this policy.</exception>
-		public SelectorContinuations Complete(Type root, string prefix) => SelectorRegistry.WithSets(null, () => SelectorCompletion.Next(this, root, prefix));
+		public SelectorContinuations Complete(Type root, string prefix) => SelectorRegistry.With(this, null, () => SelectorCompletion.Next(this, root, prefix));
 
 		/// <summary>
 		/// Answers "what can be written next?" as <see cref="Complete{T}(string)"/> does, with the functions of
@@ -531,7 +582,7 @@ namespace Steverzag.PropertySelectors
 		public SelectorContinuations CompleteWith<T>(string prefix, params FunctionSet[] sets)
 		{
 			ArgumentNullException.ThrowIfNull(sets);
-			return SelectorRegistry.WithSets(sets, () => SelectorCompletion.NextOf<T>(this, prefix));
+			return SelectorRegistry.With(this, sets, () => SelectorCompletion.NextOf<T>(this, prefix));
 		}
 
 		/// <summary>The non-generic form of <see cref="CompleteWith{T}(string, FunctionSet[])"/>, for a root type known only at run time.</summary>
@@ -544,7 +595,7 @@ namespace Steverzag.PropertySelectors
 		public SelectorContinuations CompleteWith(Type root, string prefix, params FunctionSet[] sets)
 		{
 			ArgumentNullException.ThrowIfNull(sets);
-			return SelectorRegistry.WithSets(sets, () => SelectorCompletion.Next(this, root, prefix));
+			return SelectorRegistry.With(this, sets, () => SelectorCompletion.Next(this, root, prefix));
 		}
 
 		internal static bool IsActive => _active is not null;

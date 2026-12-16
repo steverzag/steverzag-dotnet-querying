@@ -87,7 +87,7 @@ namespace Steverzag.PropertySelectors
 			if (DependsOnAnUnknownType(candidates, arguments.Count))
 				return null;
 
-			var best = candidates.Where(c => candidates.All(other => ReferenceEquals(c.Signature, other.Signature) || IsBetter(c.Matches, other.Matches))).ToList();
+			var best = candidates.Where(c => candidates.All(other => ReferenceEquals(c.Signature, other.Signature) || IsBetter(c, other))).ToList();
 			if (best.Count == 1)
 				return best[0].Signature;
 
@@ -130,17 +130,32 @@ namespace Steverzag.PropertySelectors
 			return false;
 		}
 
-		private static bool IsBetter(ConstraintMatch[] candidate, ConstraintMatch[] other)
+		private static bool IsBetter((FunctionSignature Signature, ConstraintMatch[] Matches) candidate, (FunctionSignature Signature, ConstraintMatch[] Matches) other)
 		{
 			var strictlyBetter = false;
-			for (var i = 0; i < candidate.Length; i++)
+			for (var i = 0; i < candidate.Matches.Length; i++)
 			{
-				if (candidate[i] > other[i])
+				var order = candidate.Matches[i].CompareTo(other.Matches[i]);
+				if (order == 0 && i > 0 && candidate.Matches[i] == ConstraintMatch.Implicit
+					&& candidate.Signature.ParameterTypes is { } types && other.Signature.ParameterTypes is { } otherTypes)
+					order = CompareConversions(types[i - 1], otherTypes[i - 1]);
+				if (order > 0)
 					return false;
-				if (candidate[i] < other[i])
+				if (order < 0)
 					strictlyBetter = true;
 			}
 			return strictlyBetter;
+		}
+
+		private static int CompareConversions(Type left, Type right)
+		{
+			if (left == right)
+				return 0;
+			if (ArgumentConstraint.ConvertsImplicitly(left, right))
+				return -1;
+			if (ArgumentConstraint.ConvertsImplicitly(right, left))
+				return 1;
+			return (left == typeof(decimal)).CompareTo(right == typeof(decimal));
 		}
 
 		private static string MismatchMessage(string token, List<FunctionSignature> byCount, IReadOnlyList<PropertySelector> arguments,

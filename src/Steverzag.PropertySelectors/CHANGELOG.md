@@ -10,6 +10,13 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+### Added
+- `SelectorFunction` (decision 148): a function of your own, one lambda per overload
+  (`SelectorFunction.Define("Twice", (decimal value) => value * 2)`). A policy carries it with
+  `SelectorPolicy.WithFunctions`, so only selectors parsed under that policy know it; `SelectorRegistry` still registers a
+  function for the whole process. `SelectorPolicy.OverrideFunction` runs another lambda for one overload, in calls that read
+  a row.
+
 ### Breaking
 - Grammar: `Round`'s digits, written as a number, must be in C#'s range: 0 to 28 for a `decimal`, 0 to 15 for any other
   number (decision 146). Out of range is a `SelectorParseException`. Before, it threw when the selector ran in .NET, and a
@@ -27,7 +34,7 @@ with the old and new names side by side.
 ### Breaking
 - `Round` is C#'s `Math.Round` again, half to even (decision 138, reversing 101): `Round(2.5)` is `2` and
   `Round(-2.5)` is `-2` in memory, as before `0.12.0-preview`. A database's `ROUND` still rounds half away from zero in
-  SQL. For away from zero in memory too, register your own `Round`.
+  SQL. For away from zero everywhere, define a function of your own (`SelectorFunction`, decision 148).
 
 ### Changed
 - `ToInt()` and `ToLong()` build a plain checked cast, with no `Math.Truncate` first (decision 140): the same result in

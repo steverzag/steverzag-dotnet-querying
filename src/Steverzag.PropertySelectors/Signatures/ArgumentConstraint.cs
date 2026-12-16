@@ -137,6 +137,18 @@ namespace Steverzag.PropertySelectors
 				return isMember(TypeLookups.NullableUnderlying(type) ?? type) ? ConstraintMatch.Implicit : ConstraintMatch.None;
 			});
 
+		internal static ArgumentConstraint Parameter(Type type)
+		{
+			var value = Of(type);
+			return type != typeof(decimal) ? value : new(value.Description, (argument, actual) =>
+				value.Match(argument, actual) is not ConstraintMatch.None and var match ? match
+				: argument is not null && ArithmeticUtils.NumericLiteral(argument) is { } literal && ArithmeticUtils.Fit(literal.Value, type) is not null ? ConstraintMatch.Implicit
+				: ConstraintMatch.None);
+		}
+
+		internal static bool ConvertsImplicitly(Type from, Type to)
+			=> ImplicitNumericConversions.TryGetValue(from, out var targets) && targets.Contains(to);
+
 		private static bool IsIntegerType(Type type) => !type.IsEnum && Type.GetTypeCode(type) switch
 		{
 			TypeCode.SByte or TypeCode.Byte or TypeCode.Int16 or TypeCode.UInt16 or TypeCode.Int32 or TypeCode.UInt32
