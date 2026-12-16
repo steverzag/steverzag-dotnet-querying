@@ -193,6 +193,9 @@ namespace Steverzag.PropertySelectors
 
 		private static string ScalarAlternative(string token, IReadOnlyList<PropertySelector> arguments, Type targetType)
 		{
+			if (token == SelectorDefaults.ToDateOnly && (Nullable.GetUnderlyingType(targetType) ?? targetType) == typeof(DateTimeOffset))
+				return $" For the date at the value's own offset, write '.Date{SelectorDefaults.PropertyDelimiter}{token}()'.";
+
 			var (alternative, what) = token switch
 			{
 				SelectorDefaults.MaxAggregateFunction => (SelectorDefaults.MathMax, "larger"),

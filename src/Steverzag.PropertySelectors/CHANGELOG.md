@@ -17,6 +17,11 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   function for the whole process. `SelectorPolicy.OverrideFunction` runs another lambda for one overload, in calls that read
   a row.
 
+### Changed
+- `Complete` on a root that is a collection lists the functions on it at the start (`Count()`, `Sum(`), not only after a
+  `|`.
+- `ToDateOnly()` on a `DateTimeOffset` is still an error, which now says what to write: `CreatedAt.Date|ToDateOnly()`.
+
 ### Breaking
 - Grammar: `Round`'s digits, written as a number, must be in C#'s range: 0 to 28 for a `decimal`, 0 to 15 for any other
   number (decision 146). Out of range is a `SelectorParseException`. Before, it threw when the selector ran in .NET, and a

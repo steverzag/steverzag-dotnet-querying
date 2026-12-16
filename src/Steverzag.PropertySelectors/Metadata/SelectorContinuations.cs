@@ -34,7 +34,8 @@ namespace Steverzag.PropertySelectors.Metadata
 	/// The type <paramref name="Prefix"/> builds, or <see langword="null"/> at the start and wherever nothing can be offered.
 	/// </param>
 	/// <param name="Members">The members that can follow, each of which parses after the prefix under the policy.</param>
-	/// <param name="Functions">The functions that can follow after a <c>|</c>; empty after a <c>.</c> and at the start.</param>
+	/// <param name="Functions">The functions that can follow after a <c>|</c>; empty after a <c>.</c>. At the start, the functions on the root when it's a
+	/// collection (<c>Count()</c>, <c>Sum(</c>), and otherwise empty.</param>
 	public sealed record SelectorContinuations(
 		string Prefix,
 		SelectorSeparator Separator,
@@ -218,16 +219,20 @@ namespace Steverzag.PropertySelectors.Metadata
 			var (head, separator, partial) = Split(text);
 
 			if (separator == SelectorSeparator.None)
-				return new(string.Empty, separator, partial, null, Members(policy, root, root, string.Empty, null), []);
+			{
+				var start = MemberContinuation.ElementOf(root) is null ? [] : FunctionsOn(policy, root);
+				return new(string.Empty, separator, partial, null, Members(policy, root, root, string.Empty, null), start);
+			}
 
 			var chainType = TypeOf(root, Parse(policy, root, head));
-			var functions = separator == SelectorSeparator.Pipe
-				? FunctionCatalog.AfterWithActiveSets(chainType, policy).Where(match => match.Function.HasGenericForm).ToList()
-				: [];
+			var functions = separator == SelectorSeparator.Pipe ? FunctionsOn(policy, chainType) : [];
 
 			var separatorText = separator == SelectorSeparator.Pipe ? SelectorDefaults.PropertyDelimiter : ".";
 			return new(head, separator, partial, chainType, Members(policy, root, chainType, head, separatorText), functions);
 		}
+
+		private static List<FunctionMatch> FunctionsOn(SelectorPolicy policy, Type type) =>
+			[.. FunctionCatalog.AfterWithActiveSets(type, policy).Where(match => match.Function.HasGenericForm)];
 
 		private static List<OperatorMatch> OperatorsAfter(SelectorPolicy policy, Type scope, string text, Level level)
 		{

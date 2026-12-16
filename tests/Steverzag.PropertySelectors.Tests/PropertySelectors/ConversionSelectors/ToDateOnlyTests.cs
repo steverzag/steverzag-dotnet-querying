@@ -99,6 +99,18 @@ public class ToDateOnlyTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ADateTimeOffset_IsToldToTakeItsDate(bool generic)
+    {
+        var ex = Assert.ThrowsAny<Exception>(() => Evaluate("AtOffset|ToDateOnly()", generic, typeof(DateOnly)));
+        Assert.Contains("For the date at the value's own offset, write '.Date|ToDateOnly()'.", ex.Message);
+        Assert.DoesNotContain(".Date|", Assert.ThrowsAny<Exception>(() => Evaluate("Day|ToDateOnly()", generic, typeof(DateOnly))).Message);
+
+        Assert.IsType<DateOnly>(Evaluate("AtOffset.Date|ToDateOnly()", generic, typeof(DateOnly)));
+    }
+
+    [Theory]
     [InlineData("ToDateOnly(At)")]
     [InlineData("ToDateOnly()")]
     public void ToDateOnly_TakesOnlyAPipedValue(string text)

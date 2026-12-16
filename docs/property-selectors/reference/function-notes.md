@@ -163,5 +163,7 @@ C#'s; the database findings in parentheses are why a preset would refuse it if i
   digits.)
 - A `double` to `decimal`: clean in C#, but no one has needed it. (SQL Server keeps two decimals, SQLite gives text.)
 - A `DateTimeOffset` to a `DateOnly` or `TimeOnly`: its local and UTC dates differ, so it would need to say which.
-  (Only PostgreSQL translates it.) A `DateTime` to a `TimeOnly`: no need yet. (SQLite doesn't translate it.)
+  (Only PostgreSQL translates it.) For a `DateOnly`, say it yourself: `CreatedAt.Date|ToDateOnly()` is the date at the value's
+  own offset. It runs on SQL Server and on PostgreSQL, which stores UTC, so there it's the UTC date. SQLite reads no member of
+  a `DateTimeOffset`, so its preset refuses it. A `DateTime` to a `TimeOnly`: no need yet. (SQLite doesn't translate it.)
 - Other date conversions, `Guid`, `char` and enums: no need yet, and no probe covered them.

@@ -368,7 +368,7 @@ The casts convert the piped value to another type, translated by the database. T
 | `ToDouble()` | any number | `double` |
 | `ToDecimal()` | an integer | `decimal` |
 | `ToText()` | an integer, a `decimal` or a `bool` | `string` |
-| `ToDateOnly()` | a `DateTime` | `DateOnly`, its date |
+| `ToDateOnly()` | a `DateTime` | `DateOnly`, its date; for a `DateTimeOffset`, write `CreatedAt.Date\|ToDateOnly()` |
 
 - **Truncated,** as C#'s cast, in memory and through each database's preset (PostgreSQL's cast rounds, so its preset
   truncates first).

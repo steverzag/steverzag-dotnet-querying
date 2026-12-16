@@ -82,7 +82,7 @@ var next = policy.Complete<Product>("Reviews|First()|St");
 // next.Functions Coalesce, …         (FunctionMatch, as After returns them; Text "Coalesce(")
 
 policy.Complete<Product>("Reviews.");  // Stars: MemberType int, ChainType IEnumerable<int>, IsCollection; no functions
-policy.Complete<Product>("");          // the root's members
+policy.Complete<Product>("");          // the root's members (and Count(), Sum(… when the root is a collection)
 ```
 
 - The text is split at its last `|` or `.` outside parentheses and string literals. After `|` come members and
