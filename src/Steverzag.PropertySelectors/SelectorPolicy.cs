@@ -598,6 +598,35 @@ namespace Steverzag.PropertySelectors
 			return SelectorRegistry.With(this, sets, () => SelectorCompletion.Next(this, root, prefix));
 		}
 
+		/// <summary>
+		/// Answers "what can be written next?" as <see cref="Complete{T}(string)"/> does, for text that may use
+		/// <paramref name="names"/> (<c>:total</c>): they are listed where a selector starts, and <c>:total|</c> is completed by
+		/// the type of its value.
+		/// </summary>
+		/// <typeparam name="T">The type the selector starts from.</typeparam>
+		/// <param name="prefix">The text typed so far, such as <c>Quantity / :total|</c>.</param>
+		/// <param name="names">The names the text may use, listed in <see cref="SelectorContinuations.Names"/>.</param>
+		/// <param name="sets">The function sets to turn on.</param>
+		/// <returns>What can follow the prefix.</returns>
+		/// <exception cref="ArgumentException">Two of the sets have a function with the same name.</exception>
+		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this policy.</exception>
+		public SelectorContinuations Complete<T>(string prefix, SelectorNames names, params FunctionSet[] sets) => Complete(typeof(T), prefix, names, sets);
+
+		/// <summary>The non-generic form of <see cref="Complete{T}(string, SelectorNames, FunctionSet[])"/>, for a root type known only at run time.</summary>
+		/// <param name="root">The type the selector starts from.</param>
+		/// <param name="prefix">The text typed so far.</param>
+		/// <param name="names">The names the text may use, listed in <see cref="SelectorContinuations.Names"/>.</param>
+		/// <param name="sets">The function sets to turn on.</param>
+		/// <returns>What can follow the prefix.</returns>
+		/// <exception cref="ArgumentException">Two of the sets have a function with the same name.</exception>
+		/// <exception cref="SelectorParseException">The text being completed, or a function it is inside of, isn't valid under this policy.</exception>
+		public SelectorContinuations Complete(Type root, string prefix, SelectorNames names, params FunctionSet[] sets)
+		{
+			ArgumentNullException.ThrowIfNull(names);
+			ArgumentNullException.ThrowIfNull(sets);
+			return SelectorNames.Using(names, () => SelectorRegistry.With(this, sets.Length == 0 ? null : sets, () => SelectorCompletion.Next(this, root, prefix)));
+		}
+
 		internal static bool IsActive => _active is not null;
 
 		internal static void PipeFrom(PropertySelector? previous)

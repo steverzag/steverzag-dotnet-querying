@@ -16,6 +16,8 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
   `SelectorPolicy.WithFunctions`, so only selectors parsed under that policy know it; `SelectorRegistry` still registers a
   function for the whole process. `SelectorPolicy.OverrideFunction` runs another lambda for one overload, in calls that read
   a row.
+- `SelectorPolicy.Complete` takes `SelectorNames`: text can use `:name`, and `SelectorContinuations.Names` lists the names,
+  with their types, where a selector starts.
 
 ### Changed
 - `Complete` on a root that is a collection lists the functions on it at the start (`Count()`, `Sum(`), not only after a

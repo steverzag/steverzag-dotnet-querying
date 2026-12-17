@@ -93,6 +93,10 @@ namespace Steverzag.PropertySelectors
 		/// <exception cref="SelectorParseException">The text isn't a valid selector, or it uses a name the set doesn't have.</exception>
 		public PropertySelector<T> Parse<T>(string selector) => SelectorPolicy.All.Parse<T>(selector, this);
 
+		internal static SelectorNames Active => _active ?? Empty;
+
+		internal IEnumerable<string> All => _names.Keys.Order(StringComparer.Ordinal);
+
 		private SelectorNames With(string name, SelectorName entry)
 		{
 			ArgumentNullException.ThrowIfNull(name);

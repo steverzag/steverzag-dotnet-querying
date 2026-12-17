@@ -41,7 +41,8 @@ PropertySelector<OrderLine> shareUnderPolicy = policy.Parse<OrderLine>("Quantity
   plain parse has no names: a reference is "Unknown name ':total'.", and names given to one parse don't leak into the
   next.
 - **Policies** check the selector, not what a name stands for: the caller supplied that expression.
-- Completion doesn't offer names.
+- **Completion:** `policy.Complete<OrderLine>("Quantity / :total|", names)` completes what follows a name by its type, and
+  lists the names in `Names`, with their types, wherever a selector can start.
 
 ## Members
 

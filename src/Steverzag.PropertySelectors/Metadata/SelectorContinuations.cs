@@ -63,6 +63,12 @@ namespace Steverzag.PropertySelectors.Metadata
 		/// </summary>
 		public IReadOnlyList<OperatorMatch> Operators { get; init; } = [];
 
+		/// <summary>
+		/// The names the caller gave (<c>:total</c>) that can be written here, ordered by name: wherever a selector starts.
+		/// Empty after a <c>|</c> or a <c>.</c>, and without names.
+		/// </summary>
+		public IReadOnlyList<NameContinuation> Names { get; init; } = [];
+
 		/// <summary>The element type when <see cref="ChainType"/> is a collection, or <see langword="null"/>.</summary>
 		public Type? ElementType => ChainType is null ? null : MemberContinuation.ElementOf(ChainType);
 
@@ -103,6 +109,12 @@ namespace Steverzag.PropertySelectors.Metadata
 		internal static Type? ElementOf(Type type) =>
 			SelectorExpressions.TryGetEnumerableElementType(type, out var element) ? element : null;
 	}
+
+	/// <summary>A name that can be written in a selector, as <see cref="SelectorContinuations.Names"/> lists it.</summary>
+	/// <param name="Name">The name, as given to <see cref="SelectorNames"/>: <c>total</c>.</param>
+	/// <param name="Text">The text to write for it: <c>:total</c>.</param>
+	/// <param name="Type">The type of its value.</param>
+	public sealed record NameContinuation(string Name, string Text, Type Type);
 
 	internal static class SelectorCompletion
 	{
@@ -221,7 +233,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			if (separator == SelectorSeparator.None)
 			{
 				var start = MemberContinuation.ElementOf(root) is null ? [] : FunctionsOn(policy, root);
-				return new(string.Empty, separator, partial, null, Members(policy, root, root, string.Empty, null), start);
+				return new(string.Empty, separator, partial, null, Members(policy, root, root, string.Empty, null), start) { Names = Names(policy, root) };
 			}
 
 			var chainType = TypeOf(root, Parse(policy, root, head));
@@ -229,6 +241,24 @@ namespace Steverzag.PropertySelectors.Metadata
 
 			var separatorText = separator == SelectorSeparator.Pipe ? SelectorDefaults.PropertyDelimiter : ".";
 			return new(head, separator, partial, chainType, Members(policy, root, chainType, head, separatorText), functions);
+		}
+
+		private static List<NameContinuation> Names(SelectorPolicy policy, Type root)
+		{
+			var names = new List<NameContinuation>();
+			foreach (var name in SelectorNames.Active.All)
+			{
+				var text = SelectorDefaults.ReservedCharacter + name;
+				try
+				{
+					names.Add(new NameContinuation(name, text, TypeOf(root, Parse(policy, root, text))));
+				}
+				catch (SelectorParseException)
+				{
+					continue;
+				}
+			}
+			return names;
 		}
 
 		private static List<FunctionMatch> FunctionsOn(SelectorPolicy policy, Type type) =>
@@ -371,7 +401,7 @@ namespace Steverzag.PropertySelectors.Metadata
 			Parsers.GetOrAdd(root, static type =>
 				ParseAsMethod.MakeGenericMethod(type).CreateDelegate<Func<SelectorPolicy, string, PropertySelector>>())(policy, text);
 
-		private static PropertySelector ParseAs<T>(SelectorPolicy policy, string text) => policy.ParseWithActiveSets<T>(text, SelectorNames.Empty);
+		private static PropertySelector ParseAs<T>(SelectorPolicy policy, string text) => policy.ParseWithActiveSets<T>(text, SelectorNames.Active);
 
 		private static Type TypeOf(Type root, PropertySelector selector) =>
 			selector.Type ?? SelectorExpressions.CreateMemberAccess(Expression.Parameter(root, "x"), selector).Type;
