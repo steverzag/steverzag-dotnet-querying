@@ -10,6 +10,15 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+## [0.14.0-preview] - 2026-12-16
+
+A preview before 1.0 with functions of your own carried by a policy (decision 148), completion that knows names, and
+`Round`'s digits in C#'s range (decision 146). Targets `net9.0`. A minor release under decision 032 (it breaks:
+`Round`'s digits); package validation passes against `0.13.0-preview` with no suppressions.
+
+Moving from an earlier preview: [Upgrading to 1.0](../../docs/upgrading-to-1.0.md), one guide for every package,
+with the old and new names side by side.
+
 ### Added
 - `SelectorFunction` (decision 148): a function of your own, one lambda per overload
   (`SelectorFunction.Define("Twice", (decimal value) => value * 2)`). A policy carries it with
