@@ -83,7 +83,8 @@ type's default, as `FirstOrDefault` does. `ElementAt`'s index is an integer lite
 - A string's length is its `Length` property: `Name|Length`, or `Name.Length`.
 - `Concat`, `Compare`, `IsNullOrEmpty` and `IsNullOrWhiteSpace` handle a null value themselves; the other string
   functions give null on a null piped value.
-- An argument that can be null (`Name|Substring(MaybeIndex)`) isn't guarded: it throws in memory.
+- In memory these are the .NET methods: an argument that is null (`Name|Substring(MaybeIndex)`) throws, and so does a `Substring` past
+  the end of the text. A database gives `null`, and the text there is. QueryShaper's uploads and blends do as a database does.
 - `Contains`, `StartsWith`, `EndsWith` and equality are ordinal in memory and follow the column's collation in SQL.
 
 ## Dates

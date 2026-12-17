@@ -9,11 +9,12 @@ dotnet add package Steverzag.PropertySelectors
 ```
 
 ```csharp
+using System.Linq.Expressions;
 using Steverzag.PropertySelectors;
 
 PropertySelector<Order> total = "Lines|Sum(Quantity * UnitPrice)";
 var parameter = Expression.Parameter(typeof(Order), "o");
-var byTotal = Expression.Lambda<Func<Order, decimal>>(total.CreateMemberAccess(parameter), parameter);
+var byTotal = Expression.Lambda<Func<Order, decimal>>(SelectorExpressions.CreateMemberAccess(parameter, total), parameter);
 
 var biggest = db.Orders.OrderByDescending(byTotal).Take(10);
 
