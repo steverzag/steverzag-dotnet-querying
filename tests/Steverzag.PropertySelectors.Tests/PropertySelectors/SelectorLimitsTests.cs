@@ -2,6 +2,14 @@ using System.Linq.Expressions;
 
 namespace Steverzag.PropertySelectors.Tests;
 
+/// <summary>Raises the limits, which are global: in parallel, another test would parse with no limits to speak of.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public class RaisedLimitsCollection
+{
+    public const string Name = "Raised limits";
+}
+
+[Collection(RaisedLimitsCollection.Name)]
 public class SelectorLimitsTests
 {
     public class Node
@@ -43,6 +51,38 @@ public class SelectorLimitsTests
         {
             SelectorLimits.MaxLength = SelectorLimits.DefaultMaxLength;
             SelectorLimits.MaxDepth = SelectorLimits.DefaultMaxDepth;
+        }
+    }
+
+    /// <summary>
+    /// Within the limits, an error deep in nested arguments is an exception on any thread. Parsing an argument again from
+    /// inside a catch kept every failed parse on the stack: 12 of these ended the process, and would end this test run.
+    /// </summary>
+    [Theory]
+    [InlineData("First(", "Missing", ")")]
+    [InlineData("Coalesce(Next|Count(), ", "Missing", ")")]
+    [InlineData("First(Age + ", "Missing", ")")]
+    [InlineData("First((", "Missing", "))")]
+    [InlineData("If(true, 1, First(", "Next", "))")]
+    public void AnErrorInNestedArguments_DoesNotExhaustTheStack(string open, string core, string close)
+    {
+        foreach (var stack in new[] { 256, 512, 1024, 1536 })
+        {
+            for (var count = 2; count <= 30; count += 2)
+            {
+                var text = Repeat(open, count) + core + Repeat(close, count);
+                Exception? generic = null, nonGeneric = null;
+                var thread = new Thread(() =>
+                {
+                    generic = Record.Exception(() => Parse(text, generic: true));
+                    nonGeneric = Record.Exception(() => Parse(text, generic: false));
+                }, stack * 1024);
+                thread.Start();
+                thread.Join();
+
+                Assert.IsType<SelectorParseException>(generic);
+                Assert.True(nonGeneric is null or SelectorParseException, nonGeneric?.ToString());
+            }
         }
     }
 

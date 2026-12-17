@@ -42,6 +42,7 @@ namespace Steverzag.PropertySelectors
 		internal static PropertySelector ParsePart(string selector, string part, int offset, Func<PropertySelector> parse)
 		{
 			var mark = SelectorLimits.PathMark();
+			Exception error;
 			try
 			{
 				var result = parse();
@@ -50,8 +51,9 @@ namespace Steverzag.PropertySelectors
 			}
 			catch (Exception e) when (SelectorParseException.IsSelectorError(e))
 			{
-				throw SelectorParseException.From(e, selector, offset, part);
+				error = e;
 			}
+			throw SelectorParseException.From(error, selector, offset, part);
 		}
 
 		private static readonly ConcurrentDictionary<Type, Func<string, PropertySelector>> PropertySegmentFactories = new();
@@ -295,6 +297,7 @@ namespace Steverzag.PropertySelectors
 		internal static PropertySelector ParseArgument(Func<string, PropertySelector> parse, string selectorPart, string text, int offset)
 		{
 			var mark = SelectorLimits.PathMark();
+			Exception error;
 			try
 			{
 				var result = parse(text);
@@ -303,8 +306,9 @@ namespace Steverzag.PropertySelectors
 			}
 			catch (Exception e) when (SelectorParseException.IsSelectorError(e))
 			{
-				throw SelectorParseException.From(e, selectorPart, offset, text);
+				error = e;
 			}
+			throw SelectorParseException.From(error, selectorPart, offset, text);
 		}
 	}
 }

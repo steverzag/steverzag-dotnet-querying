@@ -208,6 +208,7 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 					return _create.Null();
 
 				var mark = SelectorLimits.PathMark();
+				Exception error;
 				try
 				{
 					var selector = ParseOperand(operand.Value);
@@ -220,8 +221,9 @@ namespace Steverzag.PropertySelectors.ArithmeticSelectors
 				}
 				catch (Exception e) when (SelectorParseException.IsSelectorError(e))
 				{
-					throw SelectorParseException.From(e, _text, operand.Position, operand.Value);
+					error = e;
 				}
+				throw SelectorParseException.From(error, _text, operand.Position, operand.Value);
 			}
 
 			if (Match(ArithmeticOperationTokenType.LParen))

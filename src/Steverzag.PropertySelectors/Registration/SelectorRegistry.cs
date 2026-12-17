@@ -382,8 +382,9 @@ namespace Steverzag.PropertySelectors.Registration
 						catch (Exception e) when (e is not SelectorParseException { IsLimit: true })
 						{
 							argumentError ??= ExceptionDispatchInfo.Capture(e);
-							return PropertySelectorUtils.ParseArgument(ParseNonGeneric, selectorPart, text, offset);
 						}
+						// Not in the catch: the failed parse's stack is only freed when the catch ends, and nested arguments add up.
+						return PropertySelectorUtils.ParseArgument(ParseNonGeneric, selectorPart, text, offset);
 					});
 
 				var subject = SubjectType(factories.Piped, currentIterationType, parameters, piped);

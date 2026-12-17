@@ -144,7 +144,7 @@ public class ParserPropertyTests
         (1, Gen.String[0, 40]));
 
     /// <summary>Text nested past the depth limit, or long, where a recursive parser could overflow its stack.</summary>
-    private static readonly Gen<string> Deep = Gen.Select(Gen.Int[0, 7], Gen.Int[1, 3_000], (kind, n) => kind switch
+    private static readonly Gen<string> Deep = Gen.Select(Gen.Int[0, 9], Gen.Int[1, 3_000], (kind, n) => kind switch
     {
         0 => new string('(', n) + "Id" + new string(')', n),
         1 => new string('(', n),
@@ -153,6 +153,8 @@ public class ParserPropertyTests
         4 => "Id" + string.Concat(Enumerable.Repeat("|Round(0)", n)),
         5 => string.Join(" + ", Enumerable.Repeat("Id", n)),
         6 => string.Concat(Enumerable.Repeat("Coalesce(", n)) + "Quantity" + string.Concat(Enumerable.Repeat(", 1)", n)),
+        7 => string.Concat(Enumerable.Repeat("First(", n % 32)) + "Missing" + new string(')', n % 32),
+        8 => string.Concat(Enumerable.Repeat("Coalesce(Lines|Count(), ", n % 32)) + "Lines" + new string(')', n % 32),
         _ => "Lines" + string.Concat(Enumerable.Repeat(".Product", n)),
     });
 
