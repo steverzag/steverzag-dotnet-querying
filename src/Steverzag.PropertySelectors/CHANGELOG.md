@@ -10,6 +10,11 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+## [0.14.1-preview] - 2026-12-16
+
+**Update to this version if clients send you selectors:** it fixes a crash any of them can cause. Targets `net9.0`. Fixes only
+(a patch under decision 032); package validation passes against `0.14.0-preview`.
+
 ### Fixed
 - **Security:** a short selector, within the default limits, could end the process with a stack overflow: about 12 nested
   function calls around an argument that isn't valid (`First(First(…Missing…))`). Seen from `0.5.0-preview` to
