@@ -31,7 +31,8 @@ With QueryShaper, add it once with `b.AddFunction(AppFunctions.RoundAway)` inste
 - **The first parameter is the piped value**: `Total|RoundAway(1)` and `RoundAway(Total, 1)` are the same call.
 - **The overload is chosen by type.** An exact match wins; otherwise C#'s implicit conversions apply: an `int` fits
   `decimal` and `double`, and a `double` property doesn't fit `decimal`. When `decimal` and `double` both fit, it's
-  `double`, as for the built-in math. A number written in the selector fits a `decimal` too (`Price|Percent(12.5)`).
+  `double`, as for the built-in math. A number written as an argument fits a `decimal` too
+  (`Price|Percent(12.5)`); a piped one doesn't (`2.5|Percent(10)` is a `double`; write `2.5m`).
 - **Write plain types: a null argument gives null**, without running the lambda. An overload that handles null itself
   takes a nullable value type (`decimal? value`). The first parameter must be nullable in every overload or in none.
 - **The lambda becomes part of the query**, so on a database it can use only what the database's provider translates.

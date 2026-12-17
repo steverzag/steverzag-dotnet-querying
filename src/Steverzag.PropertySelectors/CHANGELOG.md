@@ -14,6 +14,7 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 - **Security:** a short selector, within the default limits, could end the process with a stack overflow: about 12 nested
   function calls around an argument that isn't valid (`First(First(…Missing…))`). Seen from `0.5.0-preview` to
   `0.14.0-preview`. It's a `SelectorParseException` now, as any invalid selector.
+- `Complete` offers nothing inside a function that takes no more arguments (`Reviews|Count(`).
 
 ## [0.14.0-preview] - 2026-12-16
 

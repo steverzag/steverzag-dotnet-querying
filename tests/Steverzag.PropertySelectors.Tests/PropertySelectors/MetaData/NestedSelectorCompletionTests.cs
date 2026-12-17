@@ -39,6 +39,21 @@ public class NestedSelectorCompletionTests
         Assert.Contains(next.Functions, f => f.Function.Name == SelectorDefaults.Coalesce);
     }
 
+    // Finding R28.
+    [Theory]
+    [InlineData("Reviews|Count(")]
+    [InlineData("Reviews|Count(St")]
+    [InlineData("Created|ToDateOnly(")]
+    [InlineData("Price|Round(2, ")]
+    public void WhereTheFunctionTakesNoMoreArguments_NothingFollows(string text)
+    {
+        var next = SelectorPolicy.All.Complete<Product>(text);
+
+        Assert.Empty(next.Members);
+        Assert.Empty(next.Functions);
+        Assert.NotNull(next.Argument);
+    }
+
     [Fact]
     public void InARootScopedArgument_TheRootsMembersFollow()
     {

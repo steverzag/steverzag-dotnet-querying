@@ -217,7 +217,8 @@ namespace Steverzag.PropertySelectors.Metadata
 				return new(string.Empty, SelectorSeparator.None, text[(quote + 1)..], null, [], []) { Argument = argument, InStringLiteral = true };
 
 			var segment = text[levels[^1].Start..].TrimStart();
-			if (scope is null || argument is { Constraints: { Count: > 0 } constraints } && constraints.All(c => c.IsLiteral))
+			var takesNoMore = argument is { Constraints.Count: 0, Function.Signatures.Count: > 0 };
+			if (scope is null || takesNoMore || argument is { Constraints: { Count: > 0 } constraints } && constraints.All(c => c.IsLiteral))
 			{
 				var (head, separator, partial) = Split(segment);
 				return new(head, separator, partial, null, [], []) { Argument = argument };
