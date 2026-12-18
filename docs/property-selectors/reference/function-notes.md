@@ -76,7 +76,7 @@ type's default, as `FirstOrDefault` does. `ElementAt`'s index is an integer lite
 |---|---|
 | SQLite | `Round`, `Ceiling`, `Floor`, `Truncate`, `ToInt` and `ToLong` on a `decimal`, which SQLite stores as text, run in `double`: rounding has `double` precision there (`0.5015` rounds to `0.501`). |
 | SQL Server | Every math function translates on every numeric type. |
-| PostgreSQL | `Round` on a `double` or `float` runs in `numeric`, since PostgreSQL has `round(numeric, int)` but no `round(double, int)`, so rounding a `double` to digits works (`Reviews.Stars|Average()|Round(2)`). |
+| PostgreSQL | `Round` on a `double` or `float` runs in `numeric`, since PostgreSQL has `round(numeric, int)` but no `round(double, int)`, so rounding a `double` to digits works (`Reviews.Stars|Average()|Round(2)`). It converts through the value's text, so every digit is kept. A value stored just below a half rounds as it's written: `2.675` is 2.67499999… as a `double`, so C# gives 2.67, but PostgreSQL rounds `2.675` to 2.68 (also `1.005` → 1.01). A session that sets `extra_float_digits` to 0 or below cuts the text to 15 significant digits, and `Round` loses the ones past that. |
 
 ## Strings
 

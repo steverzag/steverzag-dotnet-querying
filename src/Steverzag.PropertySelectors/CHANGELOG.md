@@ -10,6 +10,10 @@ changes (C# types and members). Every break is listed under **Breaking**, whatev
 
 ## [Unreleased]
 
+### Breaking
+- Targets `net10.0` (decision 159). `net9.0` went out of support on 2026-11-10; `0.14.1-preview` is the last release for it.
+  Upgrade notes: an app on .NET 9 moves to .NET 10, as QueryShaper did in `0.14.0-preview`.
+
 ## [0.14.1-preview] - 2026-12-16
 
 **Update to this version if clients send you selectors:** it fixes a crash any of them can cause. Targets `net9.0`. Fixes only
